@@ -1,0 +1,216 @@
+"use client"
+
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { 
+  Monitor, 
+  Smartphone, 
+  Tablet, 
+  Maximize2,
+  RotateCw,
+  Grid3x3
+} from 'lucide-react'
+
+interface DevicePreviewProps {
+  htmlContent: string
+  className?: string
+}
+
+const devices = [
+  {
+    id: 'desktop',
+    name: 'Desktop',
+    width: 1920,
+    height: 1080,
+    icon: Monitor,
+    scale: 0.25
+  },
+  {
+    id: 'laptop',
+    name: 'Laptop',
+    width: 1366,
+    height: 768,
+    icon: Monitor,
+    scale: 0.35
+  },
+  {
+    id: 'tablet',
+    name: 'Tablet',
+    width: 768,
+    height: 1024,
+    icon: Tablet,
+    scale: 0.5
+  },
+  {
+    id: 'mobile',
+    name: 'Mobile',
+    width: 375,
+    height: 812,
+    icon: Smartphone,
+    scale: 0.8
+  }
+]
+
+const orientations = [
+  { id: 'portrait', name: 'Portrait' },
+  { id: 'landscape', name: 'Landscape' }
+]
+
+export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProps) {
+  const [selectedDevice, setSelectedDevice] = useState('desktop')
+  const [orientation, setOrientation] = useState('landscape')
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  const currentDevice = devices.find(d => d.id === selectedDevice) || devices[0]
+  
+  const getDeviceDimensions = () => {
+    const device = devices.find(d => d.id === selectedDevice) || devices[0]
+    if (orientation === 'portrait') {
+      return {
+        width: device.height,
+        height: device.width,
+        scale: device.scale * 0.8
+      }
+    }
+    return {
+      width: device.width,
+      height: device.height,
+      scale: device.scale
+    }
+  }
+
+  const dimensions = getDeviceDimensions()
+  const deviceFrame = {
+    width: dimensions.width + 40, // Add padding for frame
+    height: dimensions.height + 80,
+    scale: dimensions.scale
+  }
+
+  return (
+    <Card className={`${className} ${isFullscreen ? 'fixed inset-0 z-50 rounded-none' : ''}`}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+        <div className="flex items-center space-x-4">
+          <div>
+            <Select value={selectedDevice} onValueChange={setSelectedDevice}>
+              <SelectTrigger className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {devices.map((device) => (
+                  <SelectItem key={device.id} value={device.id}>
+                    <div className="flex items-center">
+                      <device.icon className="w-4 h-4 mr-2" />
+                      {device.name}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div>
+            <Select value={orientation} onValueChange={setOrientation}>
+              <SelectTrigger className="w-28">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {orientations.map((orient) => (
+                  <SelectItem key={orient.id} value={orient.id}>
+                    {orient.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setOrientation(orientation === 'portrait' ? 'landscape' : 'portrait')}
+          >
+            <RotateCw className="w-4 h-4" />
+          </Button>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsFullscreen(!isFullscreen)}
+          >
+            <Maximize2 className="w-4 h-4" />
+          </Button>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              // Grid view for multiple devices
+              console.log('Grid view coming soon')
+            }}
+          >
+            <Grid3x3 className="w-4 h-4" />
+          </Button>
+        </div>
+      </CardHeader>
+
+      <CardContent className="p-0">
+        <div className="relative bg-gray-100 rounded-lg overflow-hidden" style={{ height: isFullscreen ? '100vh' : '600px' }}>
+          {/* Device Frame */}
+          <div 
+            className="absolute inset-0 flex items-center justify-center"
+            style={{
+              background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)',
+            }}
+          >
+            <div 
+              className="relative bg-white rounded-lg shadow-2xl overflow-hidden"
+              style={{
+                width: `${deviceFrame.width * deviceFrame.scale}px`,
+                height: `${deviceFrame.height * deviceFrame.scale}px`,
+                border: '8px solid #2d2d2d',
+                borderRadius: '12px'
+              }}
+            >
+              {/* Device Notch/Camera */}
+              {selectedDevice === 'mobile' && (
+                <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-32 h-6 bg-black rounded-b-2xl"></div>
+              )}
+              
+              {/* Screen Content */}
+              <div 
+                className="bg-white overflow-hidden"
+                style={{
+                  width: `${dimensions.width * dimensions.scale}px`,
+                  height: `${dimensions.height * dimensions.scale}px`,
+                  transform: 'scale(1)',
+                  transformOrigin: 'top left'
+                }}
+              >
+                <iframe
+                  srcDoc={htmlContent}
+                  className="w-full h-full border-0"
+                  title="Device Preview"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                />
+              </div>
+
+              {/* Device Controls */}
+              <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-2">
+                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+
+          {/* Device Info Overlay */}
+          <div className="absolute top-4 left-4 bg-black/80 text-white px-3 py-1 rounded-full text-xs font-medium">
+            {currentDevice.name} • {dimensions.width}×{dimensions.height}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

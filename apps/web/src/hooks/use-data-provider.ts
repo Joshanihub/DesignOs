@@ -1,0 +1,200 @@
+"use client"
+
+import { useState, useEffect, useCallback } from 'react'
+import { useUser } from '@clerk/nextjs'
+import { toast } from '@/components/ui/use-toast'
+import { useSafeFetch } from '@/hooks/use-safe-fetch'
+import { 
+  getDynamicContent, 
+  filterContent, 
+  sortContent,
+  getFeaturedProjects,
+  getGalleryItems
+} from '@/lib/dynamic-data'
+import type { ProjectData, DesignData } from '@/lib/flow-system'
+
+// Data Provider Hook
+export const useDataProvider = () => {
+  const { isSignedIn, user } = useUser()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { safeFetch } = useSafeFetch('data-provider')
+
+  // Generic data fetcher with error handling
+  const fetchData = useCallback(async <T,>(
+    dataFn: () => Promise<T> | T,
+    errorMessage: string
+  ): Promise<T | null> => {
+    try {
+      setLoading(true)
+      setError(null)
+      const result = await dataFn()
+      return result
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : errorMessage
+      setError(errorMsg)
+      toast({
+        title: "Error",
+        description: errorMsg,
+        variant: "destructive",
+      })
+      return null
+    } finally {
+      setLoading(false)
+    }
+  }, [toast])
+
+  // Design-specific data operations
+  const saveDesign = useCallback(async (design: Partial<DesignData>) => {
+    if (!isSignedIn || !user?.id) {
+      throw new Error('You must be signed in to save designs')
+    }
+
+    return fetchData(async () => {
+      return await safeFetch('/api/designs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...design,
+          userId: user.id,
+          createdAt: new Date().toISOString(),
+        }),
+        operationId: 'save-design',
+        timeout: 15000
+      })
+    }, 'Failed to save design')
+  }, [isSignedIn, user?.id, fetchData, safeFetch])
+
+  const loadDesigns = useCallback(async (filters?: {
+    search?: string
+    category?: string
+    tags?: string[]
+    limit?: number
+  }) => {
+    if (!isSignedIn || !user?.id) {
+      return []
+    }
+
+    return fetchData(async () => {
+      const params = new URLSearchParams()
+      if (filters?.search) params.append('search', filters.search)
+      if (filters?.category) params.append('category', filters.category)
+      if (filters?.limit) params.append('limit', filters.limit.toString())
+
+      const data = await safeFetch(`/api/designs?${params.toString()}`, {
+        operationId: 'load-designs',
+        timeout: 20000
+      })
+      
+      return data.designs || []
+    }, 'Failed to load designs')
+  }, [isSignedIn, user?.id, fetchData, safeFetch])
+
+  const deleteDesign = useCallback(async (designId: string) => {
+    if (!isSignedIn || !user?.id) {
+      throw new Error('You must be signed in to delete designs')
+    }
+
+    return fetchData(async () => {
+      return await safeFetch(`/api/designs/${designId}`, {
+        method: 'DELETE',
+        operationId: 'delete-design',
+        timeout: 10000
+      })
+    }, 'Failed to delete design')
+  }, [isSignedIn, user?.id, fetchData, safeFetch])
+
+  const updateDesign = useCallback(async (designId: string, updates: Partial<DesignData>) => {
+    if (!isSignedIn || !user?.id) {
+      throw new Error('You must be signed in to update designs')
+    }
+
+    return fetchData(async () => {
+      return await safeFetch(`/api/designs/${designId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+        operationId: 'update-design',
+        timeout: 15000
+      })
+    }, 'Failed to update design')
+  }, [isSignedIn, user?.id, fetchData, safeFetch])
+
+  // Project operations
+  const saveProject = useCallback(async (project: Partial<ProjectData>) => {
+    if (!isSignedIn || !user?.id) {
+      throw new Error('You must be signed in to save projects')
+    }
+
+    return fetchData(async () => {
+      return await safeFetch('/api/projects', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...project,
+          userId: user.id,
+          createdAt: new Date().toISOString(),
+        }),
+        operationId: 'save-project',
+        timeout: 15000
+      })
+    }, 'Failed to save project')
+  }, [isSignedIn, user?.id, fetchData, safeFetch])
+
+  // Gallery and featured content
+  const getGalleryData = useCallback(async () => {
+    return getGalleryItems()
+  }, [])
+
+  const getFeaturedData = useCallback(async () => {
+    return getFeaturedProjects()
+  }, [])
+
+  // Dynamic content getters
+  const getContent = useCallback((key: keyof typeof getDynamicContent) => {
+    const contentFn = getDynamicContent[key]
+    return typeof contentFn === 'function' ? contentFn() : contentFn
+  }, [])
+
+  // Filter and sort utilities
+  const filterDesigns = useCallback((designs: DesignData[], filters: Parameters<typeof filterContent>[1]) => {
+    return filterContent(designs, filters)
+  }, [])
+
+  const sortDesigns = useCallback((designs: DesignData[], sortBy: Parameters<typeof sortContent>[1], order?: Parameters<typeof sortContent>[2]) => {
+    return sortContent(designs, sortBy, order)
+  }, [])
+
+  return {
+    // State
+    loading,
+    error,
+    
+    // Design operations
+    saveDesign,
+    loadDesigns,
+    deleteDesign,
+    updateDesign,
+    
+    // Project operations
+    saveProject,
+    
+    // Content operations
+    getGalleryData,
+    getFeaturedData,
+    getContent,
+    
+    // Utilities
+    filterDesigns,
+    sortDesigns,
+    fetchData,
+  }
+}
+
+export type UseDataProviderReturn = ReturnType<typeof useDataProvider>

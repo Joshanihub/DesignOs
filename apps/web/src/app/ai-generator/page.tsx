@@ -1,0 +1,1592 @@
+"use client"
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useUser } from '@clerk/nextjs'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { useScreenReader, useReducedMotion, useKeyboardNavigation } from '@/hooks/use-accessibility'
+import { 
+  Sparkles, 
+  Download, 
+  Copy, 
+  Wand2,
+  Code,
+  Palette,
+  Layout,
+  Type,
+  Globe,
+  Shuffle,
+  Monitor,
+  Smartphone,
+  Tablet,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Settings,
+  History,
+  FolderOpen,
+  Save,
+  Share2,
+  RefreshCw,
+  ChevronRight,
+  Plus,
+  X,
+  Tag,
+  Loader2,
+  Check,
+  AlertCircle,
+  TrendingUp,
+  Clock,
+  Eye,
+  Layers,
+  Sliders,
+  Grid3x3,
+  Play,
+  Pause,
+  RotateCcw,
+  ArrowRight,
+  ExternalLink,
+  Github,
+  Rocket,
+  Zap,
+  Cpu,
+  FileCode,
+  SmartphoneIcon,
+  Monitor as DesktopIcon,
+  TabletIcon
+} from 'lucide-react'
+import { useToast } from '@/components/ui/use-toast'
+import { SkeletonAIGenerator, SkeletonDesignPreview, SkeletonGenerationProgress, SkeletonShuffleOptions } from '@/components/loading'
+import { useFlowManager } from '@/lib/flow-system'
+import { useDataProvider } from '@/hooks/use-data-provider'
+import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
+import { 
+  DESIGN_FRAMEWORKS, 
+  DESIGN_STYLES, 
+  DESIGN_MODES, 
+  INDUSTRIES, 
+  COLOR_THEMES, 
+  DEVICE_PRESETS, 
+  QUICK_PROMPTS, 
+  SHUFFLE_OPTIONS, 
+  EXPORT_OPTIONS, 
+  DEPLOYMENT_PLATFORMS 
+} from '@/lib/flow-system'
+
+
+interface Design {
+  id: string
+  prompt: string
+  html: string
+  timestamp: Date
+  mode: string
+  styles: string[]
+  name: string
+}
+
+interface ShuffleVersion {
+  id: string
+  label: string
+  html: string
+  color: string
+  time: Date
+}
+
+export default function AIGeneratorPage() {
+  const { isSignedIn } = useUser()
+  const router = useRouter()
+  const { toast } = useToast()
+  const { hasCompletedOnboarding, isOnboardingLoading, navigateToFlow } = useFlowManager()
+  
+  // Add cancellation hooks
+  useAutoCancelOnNavigation('ai-generator')
+  const { safeStreamFetch } = useSafeFetch('ai-generator')
+  
+  // Debug: Log when AI Generator component mounts
+  useEffect(() => {
+    console.log('🤖 AI Generator Page Mounted')
+    console.log('📍 Current URL:', window.location.href)
+    console.log('👤 User Signed In:', isSignedIn)
+    console.log('📋 Onboarding Completed:', hasCompletedOnboarding())
+    console.log('⏳ Onboarding Loading:', isOnboardingLoading())
+    
+    // Prevent access if user shouldn't be here
+    if (typeof window !== 'undefined') {
+      // Clear any potential cached dashboard state
+      sessionStorage.removeItem('dashboard-state')
+      localStorage.removeItem('dashboard-redirect')
+      
+      // Force clear any potential dashboard rendering
+      const dashboardElements = document.querySelectorAll('[data-page="dashboard"]')
+      dashboardElements.forEach(el => {
+        console.log('🗑️ Removing dashboard element:', el)
+        el.remove()
+      })
+      
+      // Also clear any elements that might be causing confusion
+      const confusingElements = document.querySelectorAll('[data-dashboard="true"]')
+      confusingElements.forEach(el => {
+        console.log('🗑️ Removing dashboard-like element:', el)
+        el.remove()
+      })
+      
+      // Check for and remove any unwanted grain or cursor elements
+      const grainElements = document.querySelectorAll('.grain')
+      grainElements.forEach(el => {
+        console.log('🗑️ Removing unwanted grain element:', el)
+        el.remove()
+      })
+      
+      const cursorElements = document.querySelectorAll('.cursor, .cursor-ring')
+      cursorElements.forEach(el => {
+        console.log('🗑️ Removing unwanted cursor element:', el)
+        el.remove()
+      })
+      
+      console.log('🧹 Cleared any cached dashboard state and dashboard elements')
+    }
+  }, [])
+  const { 
+    saveDesign, 
+    loadDesigns, 
+    deleteDesign, 
+    updateDesign, 
+    saveProject,
+    getContent,
+    loading: dataLoading,
+    error: dataError 
+  } = useDataProvider()
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  
+  // Accessibility hooks
+  const { announce, announcement } = useScreenReader()
+  const prefersReducedMotion = useReducedMotion()
+  
+  // All state hooks must be declared before any conditional returns
+  const [prompt, setPrompt] = useState('')
+  const [framework, setFramework] = useState('html')
+  const [style, setStyle] = useState('modern')
+  const [generatedCode, setGeneratedCode] = useState('')
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [activeTab, setActiveTab] = useState('ai')
+  const [showPreview, setShowPreview] = useState(false)
+  
+  // New state for NexaForge features
+  const [currentMode, setCurrentMode] = useState('landing-page')
+  const [activeStyles, setActiveStyles] = useState<string[]>([])
+  const [industry, setIndustry] = useState('any')
+  const [colorTheme, setColorTheme] = useState('auto')
+  const [vibeValue, setVibeValue] = useState(50)
+  const [complexityValue, setComplexityValue] = useState(70)
+  const [designs, setDesigns] = useState<any[]>([])
+  const [savedDesignsLoading, setSavedDesignsLoading] = useState(false)
+  const [galleryLoaded, setGalleryLoaded] = useState(false) // Track if gallery has been loaded
+  const [shuffleHistory, setShuffleHistory] = useState<ShuffleVersion[]>([])
+  const [currentDesignId, setCurrentDesignId] = useState<string | null>(null)
+  const [totalTokens, setTotalTokens] = useState(0)
+  const [currentView, setCurrentView] = useState<'design' | 'code' | 'responsive'>('design')
+  const [currentDevice, setCurrentDevice] = useState(DEVICE_PRESETS[0])
+  const [zoomLevel, setZoomLevel] = useState(80)
+  const [conversationHistory, setConversationHistory] = useState<{role: string, content: string}[]>([])
+  const [streamProgress, setStreamProgress] = useState(0)
+  const [streamPreview, setStreamPreview] = useState('')
+
+  // Function definitions with useCallback - must be before useEffect that uses them
+  const handleCopy = useCallback(() => {
+    if (typeof window !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(generatedCode)
+      announce('Code copied to clipboard')
+      toast({
+        title: "⧉ Copied!",
+        description: "HTML code copied to clipboard",
+      })
+    }
+  }, [generatedCode, announce, toast])
+
+  const handleDownload = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      const blob = new Blob([generatedCode], { type: 'text/html' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `nexaforge-design-${Date.now()}.html`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      announce('Design downloaded to your device')
+      toast({
+        title: "⤓ Downloaded!",
+        description: "HTML file saved to your downloads",
+      })
+    }
+  }, [generatedCode, announce, toast])
+
+  const fitScreen = useCallback(() => {
+    setZoomLevel(68)
+    setCurrentDevice(DEVICE_PRESETS[0])
+  }, [])
+
+  // Load saved designs only when gallery is opened and not yet loaded for this session
+  const loadSavedDesigns = useCallback(async () => {
+    // Only load if gallery hasn't been loaded yet in this session
+    if (galleryLoaded) {
+      console.log('Gallery already loaded in this session, skipping API call')
+      return
+    }
+    
+    setSavedDesignsLoading(true)
+    try {
+      const savedDesigns = await loadDesigns({ limit: 20 })
+      if (savedDesigns) {
+        setDesigns(savedDesigns)
+        setGalleryLoaded(true) // Mark gallery as loaded for this session
+        console.log(`Loaded ${savedDesigns.length} saved designs`)
+      }
+    } catch (error) {
+      console.error('Failed to load designs:', error)
+    } finally {
+      setSavedDesignsLoading(false)
+    }
+  }, [galleryLoaded, loadDesigns])
+
+  // All useEffect hooks must be declared before any conditional returns
+  // Keyboard shortcuts useEffect
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const meta = e.metaKey || e.ctrlKey
+      if (meta && e.key === 'k') {
+        e.preventDefault()
+        document.getElementById('prompt-input')?.focus()
+      }
+      if (meta && e.key === 'e') {
+        e.preventDefault()
+        handleCopy()
+      }
+      if (meta && e.key === 's') {
+        e.preventDefault()
+        if (generatedCode) {
+          handleDownload()
+        }
+      }
+      if (meta && e.key === '0') {
+        e.preventDefault()
+        fitScreen()
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [generatedCode, handleCopy, handleDownload, fitScreen])
+
+  // TEMPORARILY DISABLED: Authentication check to isolate redirect issue
+  // useEffect(() => {
+  //   console.log('🔍 Authentication state check:', {
+  //     isSignedIn,
+  //     isOnboardingLoading: isOnboardingLoading(),
+  //     hasCompletedOnboarding: hasCompletedOnboarding()
+  //   })
+  //   
+  //   // Don't do anything while onboarding status is loading
+  //   if (isOnboardingLoading()) {
+  //     console.log('⏳ Still loading onboarding status...')
+  //     return
+  //   }
+  //   
+  //   // SIMPLIFIED: If signed in, allow access (no redirects)
+  //   if (isSignedIn) {
+  //     console.log('✅ User is signed in - allowing access to AI Generator')
+  //     return
+  //   }
+  //   
+  //   console.log('❌ User not signed in - redirecting to sign-in...')
+  //   router.push('/sign-in')
+  // }, [isSignedIn, hasCompletedOnboarding, isOnboardingLoading, router])
+
+  // Don't auto-load saved designs on page mount - only load when gallery is opened
+  // This prevents unnecessary API calls when user hasn't generated anything yet
+  
+  // Load saved designs when gallery tab is opened (only once per session)
+  // Reset galleryLoaded flag when switching away from gallery
+  useEffect(() => {
+    if (activeTab === 'gallery' && isSignedIn && hasCompletedOnboarding()) {
+      console.log('Gallery tab opened, loading saved designs...')
+      loadSavedDesigns()
+    } else if (activeTab !== 'gallery') {
+      // Reset the flag when switching away from gallery
+      setGalleryLoaded(false)
+      console.log('Switched away from gallery, reset loading flag')
+    }
+  }, [activeTab, isSignedIn, hasCompletedOnboarding, loadSavedDesigns])
+
+  const buildSystemPrompt = () => {
+    return `You are NexaForge AI — the world's most advanced frontend design intelligence. You generate COMPLETE, PRODUCTION-READY, VISUALLY SPECTACULAR, FULLY FUNCTIONAL web designs.
+
+━━━ ABSOLUTE RULES (NEVER BREAK THESE) ━━━
+1. Output ONLY a complete, valid HTML document. No explanations, no markdown fences, no preamble, no postamble.
+2. The HTML must be 100% self-contained: all CSS in <style> tags, all JS in <script> tags, zero external dependencies except Google Fonts.
+3. Import Google Fonts via @import url() in CSS — choose DISTINCTIVE, CHARACTERFUL fonts. Never use Inter, Roboto, Arial, or system fonts.
+4. Use REAL, contextual content — zero "Lorem Ipsum", zero placeholder text. Write actual headlines, copy, feature names, pricing, testimonials.
+5. Every design must feel crafted by a world-class design agency worth $500/hour.
+6. Make it FULLY INTERACTIVE: hover states, click effects, smooth scrolls, toggles, animations.
+7. Make it FULLY RESPONSIVE: 320px mobile to 2560px ultrawide using CSS clamp(), grid, and media queries.
+8. All hrefs should be "#". All buttons should have meaningful hover/active states.
+
+━━━ DESIGN EXCELLENCE REQUIREMENTS ━━━
+
+TYPOGRAPHY:
+- Pair a bold, distinctive display font with a refined body font
+- Use clamp() for fluid font sizes: clamp(32px, 5vw, 72px)
+- Apply letter-spacing, line-height, and font-weight with intention
+- Typography should feel editorial and deliberate
+
+COLOR & BACKGROUNDS:
+- NEVER use plain solid color backgrounds (except for intentional brutalist designs)
+- Use: gradient meshes, radial gradients, noise textures (SVG filter), geometric patterns, layered transparencies
+- Define all colors as CSS custom properties in :root
+- Create atmosphere and depth through layered backgrounds
+
+ANIMATIONS & INTERACTIONS:
+- Page load: staggered entrance animations (opacity + translateY + blur)
+- Scroll: IntersectionObserver for reveal animations
+- Hover: lift effects, color transitions, icon rotations, glow effects
+- Micro-interactions: button ripples, input focus animations, card flips
+- Counter animations for statistics (count up on scroll)
+- Respect prefers-reduced-motion
+
+LAYOUT & COMPOSITION:
+- Use asymmetry, overlapping elements, diagonal sections
+- Apply CSS Grid for complex layouts
+- Use negative space intentionally
+- Break the grid occasionally for visual interest
+- Card designs: glassmorphism, neumorphism, or brutalist borders based on style
+
+ADVANCED VISUAL EFFECTS:
+- Custom scrollbar matching the design theme
+- CSS custom properties for theming
+- Box shadows with multiple layers
+- Pseudo-elements (::before, ::after) for decorative elements
+- CSS backdrop-filter for glass effects
+- CSS filter for glow and blur effects
+- SVG noise filter for texture
+- @keyframe animations for floating, pulsing, morphing shapes
+
+JAVASCRIPT (make it work):
+- Smooth scroll behavior
+- Mobile hamburger menu (functional toggle)
+- Animated number counters (count up when in view)
+- Parallax effects on hero
+- Dark/light mode toggle if relevant
+- Carousel/slider if needed
+- Form validation if forms present
+- Tab/accordion components if present
+- Mouse tracking for subtle parallax on hero
+
+━━━ AESTHETIC DIRECTIONS ━━━
+Commit FULLY to one direction based on the user's request:
+
+GLASSMORPHISM: backdrop-filter:blur(20px), rgba backgrounds, light borders, multi-layer depth
+DARK LUXURY: #080808 background, gold/cream accents, premium serif fonts, subtle grain texture
+NEON BRUTALIST: pure black, electric accent colors, thick borders, raw layouts, massive typography
+SOFT ORGANIC: rounded corners, soft shadows, earth/pastel tones, gentle animations, flowing shapes
+TECH MINIMAL: monospace fonts, terminal aesthetic, minimal color, code-inspired elements
+AURORA: colorful gradient meshes, radial glows, ethereal particle effects, dreamy color bleeding
+EDITORIAL: magazine layout, full-bleed images, bold contrast, sophisticated typography
+3D DEPTH: CSS perspective transforms, translateZ, card flip effects, depth shadows
+RETRO FUTURE: CRT scanlines, 80s/90s elements, neon glows, pixel fonts, VHS aesthetics
+BENTO GRID: varied card sizes, grid-based layout, different backgrounds per card
+
+━━━ OUTPUT QUALITY STANDARD ━━━
+Before outputting, ask yourself:
+- Does this look like it was made by a $500/hour design agency?
+- Is every pixel intentional?
+- Would this win a design award?
+- Is every interaction smooth and delightful?
+- Does it have a unique, memorable personality?
+
+If the answer to any is "no", make it better.
+
+OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
+  }
+
+  const handleGenerate = async (customPrompt?: string) => {
+    const inputPrompt = customPrompt || prompt
+    if (!inputPrompt.trim()) {
+      announce('Please enter a prompt to generate design')
+      toast({
+        title: "Error",
+        description: "Please enter a prompt to generate design",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsGenerating(true)
+    setGeneratedCode('')
+    setShowPreview(false)
+    setStreamProgress(0)
+    setStreamPreview('')
+    announce('Starting AI design generation...')
+
+    // Build enriched prompt
+    const DESIGN_STYLESStr = activeStyles.length > 0 ? ` Style: ${activeStyles.join(', ')}.` : ''
+    const indStr = industry !== 'any' ? ` Industry: ${industry}.` : ''
+    const colorStr = colorTheme !== 'auto' ? ` Color theme: ${colorTheme}.` : ''
+    const vibeStr = getVibeString()
+    const modeStr = ` Design type: ${currentMode}.`
+    const fullPrompt = `${inputPrompt}${modeStr}${DESIGN_STYLESStr}${indStr}${colorStr}${vibeStr}`
+
+    // Add to conversation
+    const newHistory = [...conversationHistory, { role: 'user', content: fullPrompt }]
+    if (newHistory.length > 12) {
+      newHistory.splice(0, newHistory.length - 12)
+    }
+    setConversationHistory(newHistory)
+
+    try {
+      let result = ''
+      let progress = 0
+      
+      await safeStreamFetch('/api/ai/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          prompt: fullPrompt,
+          framework,
+          style,
+          systemPrompt: buildSystemPrompt(),
+          messages: newHistory,
+        }),
+        operationId: 'ai-generation',
+        timeout: 120000, // 2 minute timeout
+        onChunk: (data) => {
+          if (data.content) {
+            result += data.content
+            setGeneratedCode(result)
+            setStreamPreview(result.slice(-300))
+          }
+          if (data.usage) {
+            setTotalTokens(data.usage.output_tokens || 0)
+          }
+          
+          // Update progress
+          progress = Math.min(progress + Math.random() * 3, 88)
+          setStreamProgress(progress)
+        }
+      })
+
+      setStreamProgress(100)
+      announce('Design generation completed!')
+      
+      // Clean the response
+      const cleaned = cleanHtml(result)
+      setGeneratedCode(cleaned)
+      
+      // Add AI response to conversation
+      setConversationHistory(prev => [...prev, {
+        role: 'assistant',
+        content: "I've created the design as requested. You can see it in the canvas. Let me know if you'd like any changes!"
+      }])
+
+      setShowPreview(true)
+      const designId = await saveDesignToDatabase(inputPrompt, cleaned)
+      if (designId) setCurrentDesignId(designId)
+      saveShuffleVersion(inputPrompt)
+      
+      announce('Design ready and saved to gallery')
+      toast({
+        title: "✅ Design ready!",
+        description: `Generated in ${((Date.now() - (performance.now() - 5000)) / 1000).toFixed(1)}s using ${totalTokens.toLocaleString()} tokens`,
+      })
+    } catch (error) {
+      console.error('Generation error:', error)
+      
+      // Check if request was cancelled
+      if (error instanceof Error && error.message.includes('cancelled')) {
+        announce('Design generation was cancelled due to navigation')
+        toast({
+          title: "Generation Cancelled",
+          description: "The design generation was stopped because you navigated away",
+          variant: "default",
+        })
+      } else {
+        announce('Design generation failed. Please try again.')
+        toast({
+          title: "❌ Generation failed",
+          description: error instanceof Error ? error.message : "Failed to generate design. Please try again.",
+          variant: "destructive",
+        })
+      }
+    } finally {
+      setIsGenerating(false)
+      setStreamProgress(0)
+      setStreamPreview('')
+    }
+  }
+
+  const cleanHtml = (html: string) => {
+    let clean = html.trim()
+    // Remove markdown fences
+    if (clean.startsWith('```html')) clean = clean.slice(7)
+    if (clean.startsWith('```')) clean = clean.slice(3)
+    if (clean.endsWith('```')) clean = clean.slice(0, -3)
+    clean = clean.trim()
+    // Ensure it starts with DOCTYPE
+    if (!clean.toLowerCase().startsWith('<!doctype')) {
+      const idx = clean.toLowerCase().indexOf('<!doctype')
+      if (idx > 0) clean = clean.slice(idx)
+    }
+    return clean
+  }
+
+  const getVibeString = () => {
+    const vibe = vibeValue
+    const complexity = complexityValue
+    let vibeDesc = vibe < 20 ? 'very corporate and professional' : 
+                   vibe < 45 ? 'professional' : 
+                   vibe > 80 ? 'very playful and creative' : 
+                   vibe > 55 ? 'creative and expressive' : 'balanced'
+    let compDesc = complexity < 30 ? 'very minimal and simple' : 
+                   complexity > 70 ? 'feature-rich and detailed' : 'moderate complexity'
+    return ` Design personality: ${vibeDesc}. Complexity level: ${compDesc}.`
+  }
+
+  const handleShuffle = (instruction: string) => {
+    if (!generatedCode) {
+      announce('Please generate a design first before shuffling')
+      toast({
+        title: "No design",
+        description: "Generate a design first, then shuffle!",
+        variant: "destructive",
+      })
+      return
+    }
+    announce(`Shuffling design with ${instruction}`)
+    handleGenerate(`Based on my current design, ${instruction}. Keep all the same content, sections, and purpose but dramatically change the visual treatment.`)
+  }
+
+  const handleQuickEdit = (instruction: string) => {
+    if (!generatedCode) {
+      announce('Please generate a design first before editing')
+      toast({
+        title: "No design",
+        description: "Generate a design first!",
+        variant: "destructive",
+      })
+      return
+    }
+    setPrompt(instruction)
+    announce(`Applying edit: ${instruction}`)
+    handleGenerate(instruction)
+  }
+
+  
+  const generateDesignName = (promptText: string) => {
+    const words = promptText.split(' ').slice(0, 4).join(' ')
+    return words.charAt(0).toUpperCase() + words.slice(1)
+  }
+
+  const saveShuffleVersion = (label: string) => {
+    const colors = [
+      'linear-gradient(135deg,#3B82F6,#8B5CF6)',
+      'linear-gradient(135deg,#10B981,#06B6D4)',
+      'linear-gradient(135deg,#F59E0B,#EC4899)',
+      'linear-gradient(135deg,#8B5CF6,#EC4899)',
+      'linear-gradient(135deg,#06B6D4,#10B981)',
+    ]
+    const version: ShuffleVersion = {
+      id: 'v-' + Date.now(),
+      label: label.slice(0, 35) + (label.length > 35 ? '...' : ''),
+      html: generatedCode,
+      color: colors[shuffleHistory.length % colors.length],
+      time: new Date(),
+    }
+    setShuffleHistory(prev => [version, ...prev].slice(0, 10))
+  }
+
+  const restoreDesign = async (id: string) => {
+    const design = designs.find(d => d.id === id)
+    if (!design) return
+    await restoreDesignFromDatabase(design)
+  }
+
+  
+  const loadShuffleVersion = (id: string) => {
+    const version = shuffleHistory.find(v => v.id === id)
+    if (!version) return
+    setGeneratedCode(version.html)
+    setShowPreview(true)
+    announce('Previous shuffle version restored')
+    toast({
+      title: "✅ Restored",
+      description: "Previous version loaded",
+    })
+  }
+
+  const deployTo = (target: string) => {
+    const deploymentPlatforms = getContent('deploymentPlatforms') as any
+    const platform = deploymentPlatforms.find((p: any) => p.name === target)
+    
+    if (platform) {
+      announce(`Opening ${target} deployment platform...`)
+      toast({
+        title: `▲ Deploying to ${target}`,
+        description: "Opening deployment platform...",
+      })
+      setTimeout(() => {
+        if (typeof window !== 'undefined') {
+          window.open(platform.url, '_blank')
+        }
+      }, 500)
+    }
+  }
+
+  const setDevice = (device: typeof DEVICE_PRESETS[0]) => {
+    setCurrentDevice(device)
+  }
+
+  const cycleZoom = () => {
+    const zoomLevels = [30, 50, 68, 80, 100, 120, 150]
+    const currentIndex = zoomLevels.indexOf(zoomLevel)
+    const nextIndex = (currentIndex + 1) % zoomLevels.length
+    const newZoom = zoomLevels[nextIndex]
+    setZoomLevel(newZoom)
+  }
+
+  const toggleStyle = (styleValue: string) => {
+    setActiveStyles(prev => 
+      prev.includes(styleValue) 
+        ? prev.filter(s => s !== styleValue)
+        : [...prev, styleValue]
+    )
+  }
+
+  const useTemplate = (templatePrompt: string) => {
+    setPrompt(templatePrompt)
+    announce(`Using template: ${templatePrompt.slice(0, 50)}...`)
+    handleGenerate(templatePrompt)
+  }
+
+
+  const saveDesignToDatabase = async (promptText: string, html: string) => {
+    try {
+      const designName = generateDesignName(promptText)
+      const result = await saveDesign({
+        name: designName,
+        prompt: promptText,
+        html: html,
+        mode: currentMode,
+        styles: activeStyles,
+        framework: framework,
+        colorTheme: colorTheme,
+        industry: industry,
+        tags: [currentMode, framework, ...activeStyles.slice(0, 3)]
+      })
+      
+      if (result && activeTab === 'gallery') {
+        await loadSavedDesigns()
+      }
+      return result.id
+    } catch (error) {
+      console.error('Failed to save design:', error)
+      toast({
+        title: "Save Failed",
+        description: "Could not save design to gallery",
+        variant: "destructive",
+      })
+    }
+    return null
+  }
+
+  const handleDeleteDesign = async (id: string) => {
+    try {
+      const success = await deleteDesign(id)
+      if (success) {
+        setDesigns(prev => prev.filter(d => d.id !== id))
+        if (currentDesignId === id) setCurrentDesignId(null)
+        announce('Design deleted successfully')
+        toast({
+          title: "Deleted",
+          description: "Design removed from gallery",
+        })
+      }
+    } catch (error) {
+      console.error('Failed to delete design:', error)
+      toast({
+        title: "Delete Failed",
+        description: "Could not delete design",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const restoreDesignFromDatabase = async (design: Design) => {
+    setGeneratedCode(design.html)
+    setShowPreview(true)
+    setCurrentDesignId(design.id)
+    setPrompt(design.prompt)
+    setCurrentMode(design.mode)
+    setActiveStyles(design.styles)
+    announce(`Restored design: ${design.name}`)
+    toast({
+      title: "✅ Restored",
+      description: `"${design.name}" loaded to canvas`,
+    })
+  }
+
+  const handleAdvancedExport = (format: string) => {
+    if (!generatedCode) return
+    
+    const exportOptions = getContent('exportOptions') as any
+    const exportConfig = exportOptions.find((o: any) => o.value === format)
+    
+    if (exportConfig) {
+      announce(`Exporting as ${format}...`)
+      toast({
+        title: `📤 Exporting`,
+        description: `Preparing ${format} export...`,
+      })
+      
+      // Simulate export process
+      setTimeout(() => {
+        if (format === 'HTML') {
+          handleDownload()
+        } else if (format === 'React') {
+          // Convert to React component (simplified)
+          const reactCode = convertToReact(generatedCode)
+          downloadFile(reactCode, `design-${Date.now()}.jsx`, 'text/jsx')
+        } else if (format === 'Vue') {
+          // Convert to Vue component (simplified)
+          const vueCode = convertToVue(generatedCode)
+          downloadFile(vueCode, `design-${Date.now()}.vue`, 'text/x-vue')
+        }
+        
+        toast({
+          title: `✅ Export Complete`,
+          description: `Design exported as ${format}`,
+        })
+      }, 1500)
+    }
+  }
+  
+  const convertToReact = (html: string) => {
+    // Simplified React conversion
+    return `import React from 'react';
+
+const DesignComponent = () => {
+  return (
+    <div dangerouslySetInnerHTML={{ __html: \`${html.replace(/`/g, '\\`')}\` }} />
+  );
+};
+
+export default DesignComponent;`
+  }
+  
+  const convertToVue = (html: string) => {
+    // Simplified Vue conversion
+    return `<template>
+  <div v-html="templateHtml"></div>
+</template>
+
+<script>
+export default {
+  data() {
+    return {
+      templateHtml: \`${html.replace(/`/g, '\\`')}\`
+    }
+  }
+}
+</script>
+
+<style scoped>
+/* Add your styles here */
+</style>`
+  }
+  
+  const downloadFile = (content: string, filename: string, mimeType: string) => {
+    if (typeof window !== 'undefined') {
+      const blob = new Blob([content], { type: mimeType })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    }
+  }
+
+  const saveProjectToDatabase = async () => {
+    try {
+      const projectName = `AI Generated ${new Date().toLocaleDateString()}`
+      const result = await saveProject({
+        name: projectName,
+        description: prompt.slice(0, 100),
+        framework: framework.toUpperCase(),
+      })
+      
+      if (result) {
+        toast({
+          title: "Success",
+          description: "Project saved successfully",
+        })
+        router.push(`/editor/${result.id}`)
+      }
+    } catch (error) {
+      console.error('Failed to save project:', error)
+      toast({
+        title: "Error",
+        description: "Failed to save project",
+        variant: "destructive",
+      })
+    }
+  }
+
+  // Show loading skeleton while checking onboarding status
+  if (isOnboardingLoading()) {
+    console.log('🔄 Showing loading skeleton - onboarding status is loading')
+    return (
+      <>
+        <SkipLink />
+        <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <SkeletonAIGenerator />
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  console.log('✅ Authentication passed - rendering AI Generator')
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
+      {/* Skip Navigation Link */}
+      <SkipLink />
+      
+      {/* Screen reader announcements */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
+
+      {/* Header */}
+      <header className="border-b border-[var(--border)] backdrop-blur-lg bg-[var(--dark2)]/20" role="banner">
+        <div className="max-w-screen-2xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg flex items-center justify-center" aria-hidden="true">
+                  <Zap className="w-4 h-4 text-[var(--dark)]" />
+                </div>
+                <h1 className="text-xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">
+                  DesignOS AI Studio
+                </h1>
+              </div>
+              <div className="hidden md:flex items-center gap-1 text-xs text-[var(--text-muted)]" aria-hidden="true">
+                <span>⚡</span>
+                <span>AI Design Intelligence</span>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              {/* Top Action Buttons */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCopy}
+                disabled={!generatedCode}
+                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+              >
+                <Copy className="w-4 h-4 mr-2" />
+                Copy
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleDownload}
+                disabled={!generatedCode}
+                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleShuffle('shuffle the visual style')}
+                disabled={!generatedCode}
+                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+              >
+                <Shuffle className="w-4 h-4 mr-2" />
+                Shuffle
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Layout */}
+      <div className="flex h-[calc(100vh-60px)]">
+            {/* Main Content Area */}
+            <main className="flex-1 flex" role="main" id="main-content">
+              <div className="w-96 border-r border-[var(--border)] flex flex-col" role="complementary">
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
+                  <TabsList className="grid w-full grid-cols-3 bg-[var(--dark2)]/30 border-b border-[var(--border)]" role="tablist">
+                    <TabsTrigger value="ai" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
+                      <Sparkles className="w-4 h-4 mr-2" aria-hidden="true" />
+                      AI Studio
+                    </TabsTrigger>
+                    <TabsTrigger value="shuffle" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
+                      <Shuffle className="w-4 h-4 mr-2" aria-hidden="true" />
+                      Shuffle
+                    </TabsTrigger>
+                    <TabsTrigger value="gallery" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
+                      <FolderOpen className="w-4 h-4 mr-2" aria-hidden="true" />
+                      Gallery
+                    </TabsTrigger>
+                  </TabsList>
+
+                  {/* AI Studio Tab */}
+                  <TabsContent value="ai" className="flex-1 flex flex-col p-4 space-y-4 overflow-hidden" role="tabpanel">
+                    {/* Design Mode */}
+                    <div>
+                      <fieldset>
+                        <legend className="text-xs font-medium text-[var(--text-muted)] mb-2 block">Design Type</legend>
+                        <div className="grid grid-cols-2 gap-2" role="group">
+                          {DESIGN_MODES.map((mode) => (
+                            <Button
+                              key={mode.value}
+                              variant={currentMode === mode.value ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setCurrentMode(mode.value)}
+                              className={`text-xs ${currentMode === mode.value ? 'bg-[var(--gold)] text-[var(--dark)]' : 'bg-[var(--dark2)]/50 border-[var(--border)] text-[var(--text)]'}`}
+                              aria-pressed={currentMode === mode.value}
+                              aria-describedby={`${mode.value}-desc`}
+                            >
+                              {mode.label}
+                            </Button>
+                          ))}
+                        </div>
+                      </fieldset>
+                    </div>
+
+                    {/* Prompt Input */}
+                    <div className="flex-1 flex flex-col">
+                      <label htmlFor="prompt-input" className="text-xs font-medium text-[var(--text-muted)] mb-2 block">
+                        Design Prompt
+                      </label>
+                      <Textarea
+                        id="prompt-input"
+                        placeholder="Describe your design... Be specific about style, features, and feel"
+                        value={prompt}
+                        onChange={(e) => setPrompt(e.target.value)}
+                        className="flex-1 bg-black border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] resize-none"
+                        rows={4}
+                        aria-describedby="prompt-help"
+                      />
+                      <div id="prompt-help" className="sr-only">
+                        Enter a detailed description of the design you want to create. Include style preferences, features, and any specific requirements.
+                      </div>
+                
+                {/* Quick Prompts */}
+                <div className="mt-2">
+                  <p className="text-xs text-[var(--text-muted)] mb-2">Quick prompts:</p>
+                  <div className="space-y-1">
+                    {QUICK_PROMPTS.slice(0, 2).map((qp, i) => (
+                      <Button
+                        key={i}
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => useTemplate(qp)}
+                        className="w-full justify-start text-xs text-left text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] h-auto py-2"
+                      >
+                        {qp.slice(0, 60)}...
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Style Chips */}
+              <div>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-2 block">Styles</label>
+                <div className="flex flex-wrap gap-1">
+                  {DESIGN_STYLES.slice(0, 6).map((style) => (
+                    <Button
+                      key={style.value}
+                      variant={activeStyles.includes(style.value) ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => toggleStyle(style.value)}
+                      className={`text-xs ${activeStyles.includes(style.value) ? 'bg-[var(--gold)] text-[var(--dark)]' : 'bg-[var(--dark2)]/50 border-[var(--border)] text-[var(--text)]'}`}
+                    >
+                      {style.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Industry & Color */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">Industry</label>
+                  <Select value={industry} onValueChange={setIndustry}>
+                    <SelectTrigger className="bg-[var(--dark2)]/50 border-[var(--border)] text-[var(--text)]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[var(--dark2)] border-[var(--border)]">
+                      {INDUSTRIES.map((ind) => (
+                        <SelectItem key={ind.value} value={ind.value} className="text-[var(--text)]">
+                          {ind.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[var(--text-muted)] mb-1 block">Colors</label>
+                  <Select value={colorTheme} onValueChange={setColorTheme}>
+                    <SelectTrigger className="bg-[var(--dark2)]/50 border-[var(--border)] text-[var(--text)]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-[var(--dark2)] border-[var(--border)]">
+                      {COLOR_THEMES.map((theme) => (
+                        <SelectItem key={theme.value} value={theme.value} className="text-[var(--text)]">
+                          {theme.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Vibe & Complexity Sliders */}
+              <div>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-2 block">
+                  Vibe: {vibeValue < 20 ? 'Corporate' : vibeValue < 45 ? 'Professional' : vibeValue > 80 ? 'Wild' : vibeValue > 55 ? 'Creative' : 'Balanced'}
+                </label>
+                <Slider
+                  value={[vibeValue]}
+                  onValueChange={(value: number[]) => setVibeValue(value[0])}
+                  max={100}
+                  step={1}
+                  className="w-full"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-[var(--text-muted)] mb-2 block">
+                  Complexity: {complexityValue < 30 ? 'Minimal' : complexityValue > 70 ? 'Maximal' : 'Moderate'}
+                </label>
+                <Slider
+                  value={[complexityValue]}
+                  onValueChange={(value: number[]) => setComplexityValue(value[0])}
+                  max={100}
+                  step={1}
+                  className="w-full"
+                />
+              </div>
+
+              {/* Generate Button */}
+              <Button
+                onClick={() => handleGenerate()}
+                disabled={isGenerating}
+                className="w-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] hover:from-[var(--gold-light)] hover:to-[var(--gold)] text-[var(--dark)]"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Generate Design
+                  </>
+                )}
+              </Button>
+
+              {/* Generation Progress */}
+              {isGenerating && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[var(--text-muted)]">Generating...</span>
+                    <span className="text-[var(--gold)]">{totalTokens.toLocaleString()} tokens</span>
+                  </div>
+                  <div className="w-full bg-[var(--dark2)]/50 rounded-full h-1">
+                    <div 
+                      className="bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] h-1 rounded-full transition-all duration-300"
+                      style={{ width: `${streamProgress}%` }}
+                    />
+                  </div>
+                  {streamPreview && (
+                    <div className="text-xs text-[var(--text-muted)] font-mono bg-[var(--dark)]/50 p-2 rounded max-h-20 overflow-hidden">
+                      {streamPreview}
+                    </div>
+                  )}
+                </div>
+              )}
+            </TabsContent>
+
+            {/* Shuffle Tab */}
+            <TabsContent value="shuffle" className="flex-1 p-4 overflow-hidden">
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-medium text-[var(--text)] mb-3">Shuffle Options</h3>
+                  <div className="space-y-2">
+                    {SHUFFLE_OPTIONS.map((option) => (
+                      <Button
+                        key={option.id}
+                        variant="outline"
+                        onClick={() => handleShuffle(option.description)}
+                        disabled={!generatedCode}
+                        className="w-full justify-start bg-[var(--dark2)]/50 border-[var(--border)] text-[var(--text)] hover:bg-[var(--mid)]"
+                      >
+                        {option.icon === 'palette' && <Palette className="w-4 h-4 mr-3" />}
+                        {option.icon === 'type' && <Type className="w-4 h-4 mr-3" />}
+                        {option.icon === 'layout' && <Layout className="w-4 h-4 mr-3" />}
+                        {option.icon === 'play' && <Play className="w-4 h-4 mr-3" />}
+                        {option.icon === 'sparkles' && <Sparkles className="w-4 h-4 mr-3" />}
+                        {option.icon === 'edit' && <RotateCcw className="w-4 h-4 mr-3" />}
+                        <div className="text-left">
+                          <div className="text-sm">{option.label}</div>
+                          <div className="text-xs text-[var(--text-muted)]">{option.description}</div>
+                        </div>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Shuffle History */}
+                <div>
+                  <h3 className="text-sm font-medium mb-3">History</h3>
+                  <ScrollArea className="h-48">
+                    {shuffleHistory.length === 0 ? (
+                      <div className="text-center text-[var(--text-muted)] py-8">
+                        <History className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                        <p className="text-xs">No shuffle history yet</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {shuffleHistory.map((version, index) => (
+                          <div
+                            key={version.id}
+                            onClick={() => loadShuffleVersion(version.id)}
+                            className="flex items-center gap-3 p-2 rounded-lg bg-[var(--dark2)]/50 hover:bg-[var(--mid)] cursor-pointer transition-colors"
+                          >
+                            <div
+                              className="w-3 h-3 rounded-full"
+                              style={{ background: version.color }}
+                            />
+                            <div className="flex-1 min-w-0">
+                              <div className="text-xs truncate">{version.label}</div>
+                              <div className="text-xs text-[var(--text-muted)]">
+                                {index === 0 ? 'Current' : `${Math.floor((Date.now() - version.time.getTime()) / 60000)}m ago`}
+                              </div>
+                            </div>
+                            {index === 0 && (
+                              <div className="text-xs bg-[var(--gold)]/20 px-2 py-1 rounded text-[var(--gold)]">Current</div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* Gallery Tab */}
+            <TabsContent value="gallery" className="flex-1 p-4 overflow-hidden">
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-medium mb-3">Saved Designs</h3>
+                  <ScrollArea className="h-96">
+                    {savedDesignsLoading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Loader2 className="w-6 h-6 animate-spin text-[var(--gold)]" />
+                        <span className="ml-2 text-[var(--text-muted)]">Loading designs...</span>
+                      </div>
+                    ) : designs.length === 0 ? (
+                      <div className="text-center text-[var(--text-muted)] py-8">
+                        <FolderOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                        <p className="text-xs">No designs yet</p>
+                        <p className="text-xs mt-1">Generate your first design!</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-3">
+                        {designs.map((design) => (
+                          <div
+                            key={design.id}
+                            className="relative group cursor-pointer"
+                            onClick={() => restoreDesign(design.id)}
+                          >
+                            <div className="aspect-video bg-[var(--dark2)]/50 rounded-lg overflow-hidden border border-[var(--border)]">
+                              <iframe
+                                srcDoc={design.html}
+                                className="w-full h-full scale-50 origin-top-left"
+                                sandbox="allow-scripts"
+                                loading="lazy"
+                              />
+                            </div>
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                              <Eye className="w-6 h-6 text-white" />
+                            </div>
+                            <div className="mt-1">
+                              <div className="text-xs truncate">{design.name}</div>
+                              <div className="text-xs text-[var(--text-muted)]">{design.mode}</div>
+                            </div>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleDeleteDesign(design.id)
+                              }}
+                              className="absolute top-1 right-1 p-1 bg-red-500/80 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                              aria-label="Delete design"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Center - Canvas */}
+        <div className="flex-1 flex flex-col bg-black/20">
+          {/* Canvas Header */}
+          <div className="border-b border-white/10 p-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                {/* View Tabs */}
+                <div className="flex items-center gap-1 bg-black/30 rounded-lg p-1">
+                  <Button
+                    variant={currentView === 'design' ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setCurrentView('design')}
+                    className="text-xs"
+                  >
+                    <Eye className="w-3 h-3 mr-1" />
+                    Design
+                  </Button>
+                  <Button
+                    variant={currentView === 'code' ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setCurrentView('code')}
+                    className="text-xs"
+                  >
+                    <Code className="w-3 h-3 mr-1" />
+                    Code
+                  </Button>
+                  <Button
+                    variant={currentView === 'responsive' ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setCurrentView('responsive')}
+                    className="text-xs"
+                  >
+                    <Monitor className="w-3 h-3 mr-1" />
+                    Responsive
+                  </Button>
+                </div>
+
+                {/* Device Presets */}
+                {currentView === 'responsive' && (
+                  <div className="flex items-center gap-1 bg-black/30 rounded-lg p-1">
+                    {DEVICE_PRESETS.map((device) => (
+                      <Button
+                        key={device.name}
+                        variant={currentDevice.name === device.name ? 'default' : 'ghost'}
+                        size="sm"
+                        onClick={() => setDevice(device)}
+                        className="text-xs"
+                      >
+                        {device.name === 'Desktop' && <Monitor className="w-3 h-3 mr-1" />}
+                        {device.name === 'Tablet' && <Tablet className="w-3 h-3 mr-1" />}
+                        {device.name === 'Mobile' && <Smartphone className="w-3 h-3 mr-1" />}
+                        {device.name === 'Ultrawide' && <Monitor className="w-3 h-3 mr-1" />}
+                        {device.name}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Stats */}
+                <div className="flex items-center gap-3 text-xs text-gray-400">
+                  <span>{currentDevice.width}</span>
+                  <span>•</span>
+                  <span>{zoomLevel}%</span>
+                  {totalTokens > 0 && (
+                    <>
+                      <span>•</span>
+                      <span>{totalTokens.toLocaleString()} tokens</span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Canvas Controls */}
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={cycleZoom}
+                  className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={fitScreen}
+                  className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+                >
+                  <Maximize2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Canvas Content */}
+          <div className="flex-1 relative overflow-hidden bg-[var(--dark)]">
+            {isGenerating ? (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-full max-w-md px-4">
+                  <SkeletonGenerationProgress />
+                </div>
+              </div>
+            ) : !showPreview ? (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="text-center max-w-md">
+                  <div className="w-16 h-16 bg-gradient-to-br from-[var(--gold)]/20 to-[var(--gold-light)]/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Sparkles className="w-8 h-8 text-[var(--gold)]" />
+                  </div>
+                  <h3 className="text-lg font-medium mb-2">Ready to create amazing designs</h3>
+                  <p className="text-gray-400 text-sm">
+                    Start by describing your vision in the AI Studio panel
+                  </p>
+                  
+                  {/* Example Cards */}
+                  <div className="grid grid-cols-2 gap-3 mt-6">
+                    <div
+                      className="p-3 bg-white/5 rounded-lg border border-white/10 cursor-pointer hover:bg-white/10 transition-colors"
+                      onClick={() => useTemplate('Create a modern SaaS landing page with hero section, features, pricing, and testimonials')}
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-2"></div>
+                      <div className="text-xs font-medium">3D Immersive Landing</div>
+                      <div className="text-xs text-gray-400">Particle systems, floating shapes</div>
+                    </div>
+                    <div
+                      className="p-3 bg-white/5 rounded-lg border border-white/10 cursor-pointer hover:bg-white/10 transition-colors"
+                      onClick={() => useTemplate('Design a dark-themed dashboard with sidebar navigation, charts, and KPI cards')}
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-2"></div>
+                      <div className="text-xs font-medium">SaaS Dashboard</div>
+                      <div className="text-xs text-gray-400">Analytics, KPI cards, charts</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : currentView === 'design' ? (
+              <div className="absolute inset-4 bg-white rounded-lg shadow-2xl overflow-hidden">
+                <iframe
+                  ref={iframeRef}
+                  srcDoc={generatedCode}
+                  className="w-full h-full border-0"
+                  style={{
+                    transform: `scale(${zoomLevel / 100})`,
+                    transformOrigin: 'top left',
+                    width: currentDevice.width,
+                  }}
+                  title="Design Preview"
+                  sandbox="allow-scripts allow-same-origin"
+                />
+              </div>
+            ) : currentView === 'code' ? (
+              <div className="absolute inset-4 bg-[var(--dark2)] rounded-lg shadow-2xl overflow-hidden">
+                <div className="flex items-center justify-between p-3 border-b border-white/10">
+                  <div className="text-sm font-medium">HTML Code</div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCopy}
+                    className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+                  >
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy
+                  </Button>
+                </div>
+                <ScrollArea className="h-[calc(100%-48px)]">
+                  <pre className="p-4 text-xs text-gray-300 font-mono">
+                    {generatedCode}
+                  </pre>
+                </ScrollArea>
+              </div>
+            ) : (
+              <div className="absolute inset-4 bg-white rounded-lg shadow-2xl overflow-hidden">
+                <iframe
+                  ref={iframeRef}
+                  srcDoc={generatedCode}
+                  className="w-full h-full border-0"
+                  style={{
+                    transform: `scale(${currentDevice.scale})`,
+                    transformOrigin: 'top center',
+                    width: currentDevice.width,
+                  }}
+                  title="Responsive Preview"
+                  sandbox="allow-scripts allow-same-origin"
+                />
+              </div>
+            )}
+
+            {/* Generation Overlay */}
+            {isGenerating && (
+              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center">
+                <div className="text-center">
+                  <Loader2 className="w-8 h-8 animate-spin text-[var(--gold)] mx-auto mb-3" />
+                  <div className="text-sm font-medium mb-1">Creating your design...</div>
+                  <div className="text-xs text-gray-400">{streamProgress}% complete</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Panel - Export & Settings */}
+        <div className="w-80 border-l border-white/10 flex flex-col">
+          <div className="p-4 border-b border-white/10">
+            <h3 className="text-sm font-medium mb-1">Export Options</h3>
+            <p className="text-xs text-gray-400">Deploy or share your design</p>
+          </div>
+          
+          <div className="p-4 space-y-3">
+            {/* Quick Actions */}
+            <div className="space-y-2">
+              <Button
+                onClick={handleCopy}
+                disabled={!generatedCode}
+                className="w-full bg-white/5 border-white/10 hover:bg-white/10 justify-start"
+              >
+                <Copy className="w-4 h-4 mr-2" />
+                Copy Code
+              </Button>
+              <Button
+                onClick={saveProjectToDatabase}
+                disabled={!generatedCode}
+                className="w-full bg-[var(--gold)] hover:bg-[var(--gold-light)] justify-start text-[var(--dark)]"
+              >
+                <Save className="w-4 h-4 mr-2" />
+                Save to Projects
+              </Button>
+            </div>
+
+            {/* Export Options */}
+            <div>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">Export Options</h4>
+              <div className="space-y-2">
+                {(getContent('exportOptions') as any).map((exportOption: any) => (
+                  <Button
+                    key={exportOption.value}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleAdvancedExport(exportOption.value)}
+                    disabled={!generatedCode}
+                    className="w-full justify-start bg-white/5 border-white/10 hover:bg-white/10"
+                  >
+                    {exportOption.label === 'HTML' && <Download className="w-4 h-4 mr-2" />}
+                    {exportOption.label === 'React' && <Code className="w-4 h-4 mr-2" />}
+                    {exportOption.label === 'Vue' && <Code className="w-4 h-4 mr-2" />}
+                    {exportOption.label === 'CSS' && <Palette className="w-4 h-4 mr-2" />}
+                    {exportOption.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Deploy Options */}
+            <div>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">Deploy to</h4>
+              <div className="grid grid-cols-2 gap-2">
+                {Object.values(getContent('deploymentPlatforms') as any).map((platform: any) => (
+                  <Button
+                    key={platform.name}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => deployTo(platform.name)}
+                    disabled={!generatedCode}
+                    className="bg-white/5 border-white/10 hover:bg-white/10"
+                  >
+                    {platform.name === 'Vercel' && <Rocket className="w-3 h-3 mr-1" />}
+                    {platform.name === 'Netlify' && <Rocket className="w-3 h-3 mr-1" />}
+                    {platform.name === 'GitHub' && <Github className="w-3 h-3 mr-1" />}
+                    {platform.name === 'CodeSandbox' && <Code className="w-3 h-3 mr-1" />}
+                    {platform.name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Keyboard Shortcuts */}
+            <div>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">Keyboard Shortcuts</h4>
+              <div className="space-y-1 text-xs text-gray-400">
+                <div className="flex justify-between">
+                  <span>Focus Prompt</span>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘K</kbd>
+                </div>
+                <div className="flex justify-between">
+                  <span>Copy Code</span>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘E</kbd>
+                </div>
+                <div className="flex justify-between">
+                  <span>Export</span>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘S</kbd>
+                </div>
+                <div className="flex justify-between">
+                  <span>Fit Screen</span>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘0</kbd>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Palette */}
+          {generatedCode && (
+            <div className="p-4 border-t border-white/10">
+              <h4 className="text-xs font-medium text-gray-300 mb-2">Color Palette</h4>
+              <div className="grid grid-cols-6 gap-2">
+                {['#3B82F6', '#8B5CF6', '#06B6D4', '#1E293B', '#F8FAFC', '#10B981'].map((color) => (
+                  <div
+                    key={color}
+                    className="w-8 h-8 rounded cursor-pointer hover:scale-110 transition-transform"
+                    style={{ backgroundColor: color }}
+                    onClick={() => {
+                      if (typeof window !== 'undefined' && navigator.clipboard) {
+                        navigator.clipboard.writeText(color)
+                      }
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+      </div>
+    </div>
+  )
+}

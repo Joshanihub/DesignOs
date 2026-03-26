@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  clerkId             String               @unique
+  email               String               @unique
+  name                String
+  avatar              String?
+  plan                Plan                 @default(FREE)
+  aiGenerationsUsed   Int                  @default(0)
+  aiGenerationsLimit  Int                  @default(10)
+  stripeCustomerId    String?
+  styleProfile        Json?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  aiGenerations       AIGeneration[]
+  comments            Comment[]
+  organizationMembers OrganizationMember[]
+  ownedOrganizations  Organization[]       @relation("OrganizationOwner")
+  projectVersions     ProjectVersion[]
+  projects            Project[]
+
+  @@map("users")
+}
+
+model Organization {
+  id                   String               @id @default(cuid())
+  name                 String
+  slug                 String               @unique
+  plan                 Plan                 @default(FREE)
+  ownerId              String
+  stripeSubscriptionId String?
+  seats                Int                  @default(1)
+  brandKit             Json?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  members              OrganizationMember[]
+  owner                User                 @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  projects             Project[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           Role         @default(VIEWER)
+  joinedAt       DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+model Project {
+  id                  String            @id @default(cuid())
+  name                String
+  slug                String            @unique
+  description         String?
+  thumbnail           String?
+  htmlContent         String            @default("")
+  cssContent          String?
+  jsContent           String?
+  componentTree       Json
+  designTokens        Json
+  framework           Framework         @default(HTML)
+  isPublished         Boolean           @default(false)
+  publishedUrl        String?
+  publishedAt         DateTime?
+  isPasswordProtected Boolean           @default(false)
+  publishPassword     String?
+  userId              String
+  organizationId      String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  aiGenerations       AIGeneration[]
+  comments            Comment[]
+  analytics           ProjectAnalytics?
+  versions            ProjectVersion[]
+  organization        Organization?     @relation(fields: [organizationId], references: [id])
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shuffleHistory      ShuffleHistory[]
+
+  @@map("projects")
+}
+
+model ProjectVersion {
+  id            String   @id @default(cuid())
+  projectId     String
+  name          String
+  description   String?
+  htmlContent   String
+  cssContent    String?
+  jsContent     String?
+  componentTree Json
+  designTokens  Json
+  createdBy     String
+  createdAt     DateTime @default(now())
+  creator       User     @relation(fields: [createdBy], references: [id])
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_versions")
+}
+
+model Component {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  description String?
+  thumbnail   String?
+  htmlCode    String
+  cssCode     String?
+  jsCode      String?
+  reactCode   String?
+  tags        String[]
+  isPremium   Boolean  @default(false)
+  usageCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@map("components")
+}
+
+model ShuffleHistory {
+  id             String      @id @default(cuid())
+  projectId      String
+  mode           ShuffleMode
+  resultSnapshot Json
+  wasKept        Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  project        Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("shuffle_history")
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  projectId  String
+  elementId  String?
+  content    String
+  authorId   String
+  isResolved Boolean  @default(false)
+  parentId   String?
+  createdAt  DateTime @default(now())
+  author     User     @relation(fields: [authorId], references: [id])
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model AIGeneration {
+  id             String   @id @default(cuid())
+  userId         String
+  projectId      String?
+  prompt         String
+  model          String
+  tokensUsed     Int
+  generationTime Int
+  rating         Int?
+  createdAt      DateTime @default(now())
+  project        Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_generations")
+}
+
+model ProjectAnalytics {
+  id               String   @id @default(cuid())
+  projectId        String   @unique
+  viewCount        Int      @default(0)
+  deviceBreakdown  Json     @default("{}")
+  geographicData   Json     @default("{}")
+  clickHeatmap     Json     @default("{}")
+  conversionEvents Json     @default("{}")
+  timeOnPage       Float    @default(0)
+  lastUpdated      DateTime @default(now())
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_analytics")
+}
+
+enum Plan {
+  FREE
+  PRO
+  TEAM
+  ENTERPRISE
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum Framework {
+  HTML
+  REACT
+  VUE
+  NEXTJS
+}
+
+enum ShuffleMode {
+  LAYOUT
+  COLOR
+  TYPOGRAPHY
+  FULL
+  SUBTLE
+}

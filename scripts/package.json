@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "secrets:scan": "node scripts/scan-secrets.js",
+    "secrets:check": "git diff --cached --name-only | node scripts/scan-secrets.js",
+    "pre-commit": "npm run secrets:check"
+  },
+  "devDependencies": {
+    "chalk": "^4.1.2"
+  }
+}
