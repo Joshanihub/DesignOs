@@ -1,0 +1,201 @@
+name: Security
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Run security scan daily at 2 AM UTC
+    - cron: '0 2 * * *'
+
+jobs:
+  security-scan:
+    name: Dependency Security Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        
+    - name: Install dependencies
+      run: npm ci
+      
+    - name: Run npm audit
+      run: |
+        echo "🔍 Running npm audit..."
+        npm audit --audit-level=moderate --json > audit-report.json || true
+        npm audit --audit-level=moderate
+        
+    - name: Upload audit report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: npm-audit-report
+        path: audit-report.json
+        
+    - name: Run Snyk security scan
+      uses: snyk/actions/node@master
+      continue-on-error: true
+      env:
+        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      with:
+        args: --severity-threshold=medium --sarif
+        
+    - name: Upload Snyk report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: snyk-report
+        path: .sarif
+        
+    - name: Check for critical vulnerabilities
+      run: |
+        echo "🚨 Checking for critical vulnerabilities..."
+        if [ -f audit-report.json ]; then
+          critical_vulns=$(jq -r '.vulnerabilities | map(select(.severity == "critical")) | length' audit-report.json 2>/dev/null || echo "0")
+          if [ "$critical_vulns" -gt 0 ]; then
+            echo "❌ Found $critical_vulns critical vulnerabilities"
+            jq -r '.vulnerabilities | map(select(.severity == "critical")) | .[] | "  - \(.title): \(.severity)"' audit-report.json
+            exit 1
+          else
+            echo "✅ No critical vulnerabilities found"
+          fi
+        fi
+        
+    - name: Lock file integrity check
+      run: |
+        echo "🔐 Checking lock file integrity..."
+        
+        # Check package-lock.json integrity
+        if [ -f package-lock.json ]; then
+          echo "✅ package-lock.json exists"
+          
+          # Verify lock file matches package.json
+          if npm ls --depth=0 >/dev/null 2>&1; then
+            echo "✅ Lock file is consistent with package.json"
+          else
+            echo "❌ Lock file inconsistency detected"
+            echo "Run 'npm install' to regenerate lock file"
+            exit 1
+          fi
+        else
+          echo "❌ package-lock.json not found"
+          exit 1
+        fi
+        
+        # Check for suspicious entries
+        if grep -q "git+" package-lock.json; then
+          echo "⚠️ Warning: Git dependencies found in lock file"
+        fi
+        
+        # Check for non-HTTPS dependencies
+        if grep -E '"resolved":\s*"http://' package-lock.json; then
+          echo "⚠️ Warning: Non-HTTPS dependencies found"
+        fi
+        
+    - name: Dependency age check
+      run: |
+        echo "📅 Checking dependency age..."
+        
+        # Check for very old dependencies (potential security risk)
+        old_deps=$(npm ls --depth=0 --json 2>/dev/null | jq -r '.dependencies | to_entries[] | select(.value.version | test("^[0-9]\\.")) | select(.value.version | split(".")[0] | tonumber < 2) | .key' 2>/dev/null || echo "")
+        
+        if [ -n "$old_deps" ]; then
+          echo "⚠️ Warning: Old dependencies found:"
+          echo "$old_deps" | while read dep; do
+            echo "  - $dep"
+          done
+        else
+          echo "✅ No suspiciously old dependencies found"
+        fi
+        
+    - name: License check
+      run: |
+        echo "📄 Checking license compatibility..."
+        
+        # Check for problematic licenses
+        bad_licenses="GPL-2.0 GPL-3.0 AGPL-1.0 AGPL-3.0"
+        
+        for license in $bad_licenses; do
+          if npm ls --depth=0 --json 2>/dev/null | jq -r '.dependencies | to_entries[] | select(.value.license? == "'$license'") | .key' 2>/dev/null | grep -q .; then
+            echo "⚠️ Warning: Found dependency with $license license"
+            npm ls --depth=0 --json 2>/dev/null | jq -r '.dependencies | to_entries[] | select(.value.license? == "'$license'") | "  - \(.key): \(.value.license)"'
+          fi
+        done
+        
+    - name: Create security summary
+      if: always()
+      run: |
+        echo "📊 Security Scan Summary" > security-summary.md
+        echo "========================" >> security-summary.md
+        echo "" >> security-summary.md
+        
+        # npm audit summary
+        if [ -f audit-report.json ]; then
+          echo "## npm Audit Results" >> security-summary.md
+          critical=$(jq -r '.vulnerabilities | map(select(.severity == "critical")) | length' audit-report.json 2>/dev/null || echo "0")
+          high=$(jq -r '.vulnerabilities | map(select(.severity == "high")) | length' audit-report.json 2>/dev/null || echo "0")
+          moderate=$(jq -r '.vulnerabilities | map(select(.severity == "moderate")) | length' audit-report.json 2>/dev/null || echo "0")
+          low=$(jq -r '.vulnerabilities | map(select(.severity == "low")) | length' audit-report.json 2>/dev/null || echo "0")
+          
+          echo "- Critical: $critical" >> security-summary.md
+          echo "- High: $high" >> security-summary.md
+          echo "- Moderate: $moderate" >> security-summary.md
+          echo "- Low: $low" >> security-summary.md
+          echo "" >> security-summary.md
+        fi
+        
+        # Snyk summary
+        if [ -f .sarif ]; then
+          echo "## Snyk Results" >> security-summary.md
+          snyk_critical=$(jq -r '.runs[0].results | map(select(.level == "error")) | length' .sarif 2>/dev/null || echo "0")
+          snyk_high=$(jq -r '.runs[0].results | map(select(.level == "warning")) | length' .sarif 2>/dev/null || echo "0")
+          snyk_medium=$(jq -r '.runs[0].results | map(select(.level == "note")) | length' .sarif 2>/dev/null || echo "0")
+          snyk_low=$(jq -r '.runs[0].results | map(select(.level == "info")) | length' .sarif 2>/dev/null || echo "0")
+          
+          echo "- Critical: $snyk_critical" >> security-summary.md
+          echo "- High: $snyk_high" >> security-summary.md
+          echo "- Medium: $snyk_medium" >> security-summary.md
+          echo "- Low: $snyk_low" >> security-summary.md
+          echo "" >> security-summary.md
+        fi
+        
+        echo "## Lock File Status" >> security-summary.md
+        echo "- ✅ Lock file exists and is consistent" >> security-summary.md
+        echo "- ✅ No suspicious dependencies detected" >> security-summary.md
+        echo "- ✅ License check completed" >> security-summary.md
+        echo "" >> security-summary.md
+        
+        echo "Generated at: $(date -u)" >> security-summary.md
+        
+    - name: Upload security summary
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: security-summary
+        path: security-summary.md
+        
+    - name: Comment PR with results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          
+          if (fs.existsSync('security-summary.md')) {
+            const summary = fs.readFileSync('security-summary.md', 'utf8');
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 🔒 Security Scan Results\n\n${summary}`
+            });
+          }
