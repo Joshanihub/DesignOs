@@ -1,6 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { Anthropic } from '@anthropic-ai/sdk';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from 'next/server'
+import { currentUser } from '@clerk/nextjs/server'
+import Anthropic from '@anthropic-ai/sdk'
+import { z } from 'zod'
+import { rateLimit, getClientIp } from '@/lib/security'
+import { RateLimitError } from '@/lib/errors'
+import { ensureUserInDatabase, db } from '@/lib/user-sync'
 
 const CopyGenerationInputSchema = z.object({
   design: z.object({
@@ -44,8 +48,18 @@ const anthropic = new Anthropic({
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const validatedInput = CopyGenerationInputSchema.parse(body);
+    const user = await currentUser()
+    
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Rate limiting
+    const clientIp = getClientIp(request)
+    await rateLimit(`ai_copy:${user.id}:${clientIp}`, 'AI_COPY')
+
+    const body = await request.json()
+    const validatedInput = CopyGenerationInputSchema.parse(body)
 
     const systemPrompt = `You are a senior copywriter with 10+ years of experience writing compelling copy for digital products.
 You specialize in conversion-focused copy that drives action while maintaining brand voice and clarity.
@@ -108,12 +122,15 @@ Brand Guidelines:
 
 Create compelling, conversion-focused copy that drives action while maintaining brand consistency.`;
 
+    // Ensure user exists in database
+    const dbUser = await ensureUserInDatabase(user.id)
+
     const response = await anthropic.messages.create({
       model: 'claude-3-sonnet-20240229',
       max_tokens: 4000,
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }]
-    });
+    })
 
     const content = response.content[0];
     if (content.type !== 'text') {
@@ -129,21 +146,50 @@ Create compelling, conversion-focused copy that drives action while maintaining 
 
     const validatedOutput = CopyGenerationOutputSchema.parse(copyData);
 
-    return NextResponse.json(validatedOutput);
+    // Record copy generation in database (commented out until model is added)
+    // await db.copyGeneration.create({
+    //   data: {
+    //     userId: dbUser.id,
+    //     designType: validatedInput.design.type,
+    //     industry: validatedInput.design.industry,
+    //     tone: validatedInput.design.tone,
+    //     headline: validatedOutput.headline,
+    //     subheadline: validatedOutput.subheadline,
+    //     bodyCopy: validatedOutput.bodyCopy,
+    //     callToAction: validatedOutput.callToAction,
+    //     metadata: {
+    //       readabilityScore: validatedOutput.metadata.readabilityScore,
+    //       toneScore: validatedOutput.metadata.toneScore,
+    //       persuasionScore: validatedOutput.metadata.persuasionScore,
+    //       clarityScore: validatedOutput.metadata.clarityScore,
+    //       targetAudience: validatedInput.design.targetAudience,
+    //       purpose: validatedInput.design.purpose
+    //     }
+    //   }
+    // })
+
+    return NextResponse.json(validatedOutput)
 
   } catch (error) {
-    console.error('Copy generation error:', error);
+    console.error('Copy generation error:', error)
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: 'Invalid input format', details: error.errors },
         { status: 400 }
-      );
+      )
+    }
+
+    if (error instanceof RateLimitError) {
+      return NextResponse.json(
+        { error: 'Rate limit exceeded', type: 'rate_limit' },
+        { status: 429 }
+      )
     }
 
     return NextResponse.json(
-      { error: 'Failed to generate copy' },
+      { error: 'Failed to generate copy', type: 'server_error' },
       { status: 500 }
-    );
+    )
   }
 }

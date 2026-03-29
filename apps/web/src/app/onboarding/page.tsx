@@ -72,8 +72,13 @@ export default function OnboardingPage() {
     return () => clearTimeout(timer)
   }, [announce])
 
-  if (!isSignedIn) {
-    router.push('/sign-in')
+  useEffect(() => {
+    if (isSignedIn === false) {
+      router.replace('/sign-in')
+    }
+  }, [isSignedIn, router])
+
+  if (isSignedIn === false) {
     return null
   }
 

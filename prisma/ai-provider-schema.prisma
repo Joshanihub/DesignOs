@@ -1,0 +1,159 @@
+import { PrismaClient } from '@prisma/client'
+
+// AI Provider System Schema
+export const aiProviderSchema = `
+-- AI Provider Configuration
+model AIProvider {
+  id          String   @id @default(cuid())
+  name        String   // "Anthropic", "OpenAI", "Google", etc.
+  type        String   // "anthropic", "openai", "google", etc.
+  isActive    Boolean  @default(true)
+  priority    Int      @default(1) // Lower number = higher priority
+  models      Json     // Available models and their capabilities
+  config      Json     // Provider-specific config
+  healthStatus Json    // Current health status
+  lastHealthCheck DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  keys        AIProviderKey[]
+  healthLogs  ProviderHealthLog[]
+  requestLogs RequestLog[]
+
+  @@map("ai_providers")
+}
+
+-- Provider API Keys (App-managed)
+model AIProviderKey {
+  id          String   @id @default(cuid())
+  providerId  String
+  name        String   // Human-readable name for the key
+  keyHash     String   // Hashed version of the key
+  encryptedKey String  // Encrypted key at rest
+  isActive    Boolean  @default(true)
+  tier        String   // "primary", "secondary", "fallback"
+  limits      Json?    // Usage limits, quotas, etc.
+  metadata    Json?    // Additional provider-specific data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  usageLogs   UsageLog[]
+
+  @@map("ai_provider_keys")
+}
+
+-- User-owned API Keys
+model UserAPIKey {
+  id          String   @id @default(cuid())
+  userId      String
+  providerId  String
+  providerType String  // "anthropic", "openai", etc.
+  name        String   // User-defined label
+  keyHash     String   // Hashed version for lookup
+  encryptedKey String  // Encrypted key at rest
+  isActive    Boolean  @default(true)
+  permissions Json?    // What this key can be used for
+  metadata    Json?    // Usage stats, preferences, etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lastUsedAt  DateTime?
+
+  // Relations
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageLogs   UsageLog[]
+
+  @@map("user_api_keys")
+}
+
+-- Provider Health Monitoring
+model ProviderHealthLog {
+  id          String   @id @default(cuid())
+  providerId  String
+  keyId       String?  // Which key was tested
+  status      String   // "healthy", "degraded", "failed"
+  responseTimeMs Int?
+  errorType   String?  // "rate_limit", "quota_exceeded", "network_error", etc.
+  errorMessage String?
+  metadata    Json?    // Additional context
+  createdAt   DateTime @default(now())
+
+  // Relations
+  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_health_logs")
+}
+
+-- Request Logging
+model RequestLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  providerId  String
+  keyId       String?  // Which key was used
+  keyType     String   // "app_managed", "user_owned"
+  requestId   String   // Unique request identifier
+  model       String   // AI model used
+  tokensUsed  Int?
+  responseTimeMs Int?
+  status      String   // "success", "failed", "fallback"
+  errorType   String?
+  errorMessage String?
+  metadata    Json?    // Request context, retry attempts, etc.
+  createdAt   DateTime @default(now())
+
+  // Relations
+  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("request_logs")
+}
+
+-- Usage Tracking
+model UsageLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  providerKeyId String? // App-managed key
+  userKeyId   String?  // User-owned key
+  tokensUsed  Int
+  cost        Float?   // Estimated cost in USD
+  model       String
+  metadata    Json?    // Additional usage context
+  createdAt   DateTime @default(now())
+
+  // Relations
+  providerKey AIProviderKey? @relation(fields: [providerKeyId], references: [id], onDelete: SetNull)
+  userKey     UserAPIKey? @relation(fields: [userKeyId], references: [id], onDelete: SetNull)
+
+  @@map("usage_logs")
+}
+
+-- Audit Logs
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String   // "key_created", "key_deleted", "provider_switched", etc.
+  resourceType String  // "api_key", "provider", "user"
+  resourceId  String?
+  details     Json     // Action details
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+-- Update existing User model
+model User {
+  // ... existing fields ...
+  
+  // New relations for AI provider system
+  apiKeys     UserAPIKey[]
+  requestLogs RequestLog[]
+  auditLogs   AuditLog[]
+}
+`

@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server'
 import { GET, POST } from '@/app/api/projects/route'
-import { db } from '@nexaforge/db'
+import { db } from '@designos/db'
 
 // Mock the database
-jest.mock('@nexaforge/db', () => ({
+jest.mock('@designos/db', () => ({
   db: {
     user: {
       findUnique: jest.fn(),

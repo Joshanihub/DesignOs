@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { RateLimiter, getRateLimitConfig, RATE_LIMITS } from './rate-limiter';
+import { RateLimiter, getRateLimitConfig, RATE_LIMITS, RateLimitConfig } from './rate-limiter';
 
 interface RateLimitMiddlewareOptions {
   keyGenerator?: (req: NextRequest) => string;
@@ -12,7 +12,6 @@ interface RateLimitMiddlewareOptions {
 function getClientIP(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0] || 
          req.headers.get('x-real-ip') || 
-         req.ip || 
          'unknown';
 }
 
@@ -44,7 +43,7 @@ export function createRateLimitMiddleware(
           return options.onLimitReached(req, res, { result, config });
         }
 
-        return NextResponse.json(
+        const response = NextResponse.json(
           {
             error: 'Rate limit exceeded',
             message: result.message,
@@ -55,11 +54,13 @@ export function createRateLimitMiddleware(
           },
           {
             status: 429,
-            headers: {
-              'Retry-After': result.retryAfter?.toString(),
-            },
-          }
+          },
         );
+        
+        if (result.retryAfter) {
+          response.headers.set('Retry-After', result.retryAfter.toString());
+        }
+        return response;
       }
 
       // Continue to next middleware
@@ -159,7 +160,7 @@ export function withRateLimit(
           return options.onLimitReached(req, res, { result: rateLimitResult, config });
         }
 
-        return NextResponse.json(
+        const response = NextResponse.json(
           {
             error: 'Rate limit exceeded',
             message: rateLimitResult.message,
@@ -170,11 +171,13 @@ export function withRateLimit(
           },
           {
             status: 429,
-            headers: {
-              'Retry-After': rateLimitResult.retryAfter?.toString(),
-            },
-          }
+          },
         );
+        
+        if (rateLimitResult.retryAfter) {
+          response.headers.set('Retry-After', rateLimitResult.retryAfter.toString());
+        }
+        return response;
       }
 
       res.headers.set('X-RateLimit-Limit', rateLimitResult.limit.toString());

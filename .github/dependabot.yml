@@ -1,0 +1,136 @@
+version: 2
+updates:
+  # Enable version updates for npm
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "security-team"
+    assignees:
+      - "security-team"
+    commit-message:
+      prefix: "security"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "security"
+    
+    # Security updates only for production dependencies
+    allow:
+      - dependency-type: "production"
+    
+    # Group updates for better review
+    groups:
+      security-patches:
+        dependency-type: "production"
+        update-types:
+          - "security"
+        patterns:
+          - "*"
+      
+      minor-updates:
+        update-types:
+          - "minor"
+        dependency-type: "production"
+        patterns:
+          - "*"
+      
+      patch-updates:
+        update-types:
+          - "patch"
+        dependency-type: "production"
+        patterns:
+          - "*"
+    
+    # Ignore major updates for stability
+    ignore:
+      - dependency-name: "*"
+        update-types: ["major"]
+    
+    # Special handling for critical security packages
+    package-rules:
+      - package-ecosystem: "npm"
+        dependency-type: "production"
+        match-update-types: ["security"]
+        # Auto-merge security patches for trusted packages
+        auto-merge: true
+        # Require approval for security updates
+        reviewers:
+          - "security-team"
+        assignees:
+          - "security-team"
+
+  # Enable version updates for GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "security-team"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    
+    # Group updates for GitHub Actions
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    
+    # Auto-merge patch updates for GitHub Actions
+    package-rules:
+      - match-update-types: ["patch"]
+        auto-merge: true
+
+  # Enable version updates for Docker
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 3
+    reviewers:
+      - "security-team"
+    commit-message:
+      prefix: "docker"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "docker"
+
+# Global configuration
+registries:
+  npm:
+    type: "npm-registry"
+    url: "https://registry.npmjs.org"
+    replaces-base: true
+
+# Security alert configuration
+security-updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "security-team"
+    assignees:
+      - "security-team"
+    commit-message:
+      prefix: "security"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "security"
+      - "critical"

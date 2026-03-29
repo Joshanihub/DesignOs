@@ -454,6 +454,7 @@ export default function HomePage() {
           <li><a href="#features" onClick={(e) => handleSmoothScroll(e, '#features')} className="interactive" role="menuitem">Features</a></li>
           <li><a href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="interactive" role="menuitem">Tools</a></li>
           <li><a href="#gallery" onClick={(e) => handleSmoothScroll(e, '#gallery')} className="interactive" role="menuitem">Gallery</a></li>
+          <li><Link href="/build-spec" className="interactive" role="menuitem">Build Spec</Link></li>
           <li><a href="#about" onClick={(e) => handleSmoothScroll(e, '#about')} className="interactive" role="menuitem">About</a></li>
         </ul>
         <button 
@@ -619,7 +620,7 @@ export default function HomePage() {
                   {project.status === 'published' && <span className="sold-out-badge">Published</span>}
                 </div>
                 <button className="btn-tickets">
-                  {project.status === 'published' ? 'View Project' : 'Coming Soon'}
+                  {project.status === 'published' ? 'View Project' : 'In Development'}
                 </button>
               </div>
             ))
@@ -688,6 +689,7 @@ export default function HomePage() {
                   getButtonText()
                 )}
               </button>
+              <Link href="/build-spec" className="btn-ghost-gold interactive">Read Build Spec</Link>
               <Link href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="btn-ghost-gold interactive">Explore Tools</Link>
             </div>
           </div>

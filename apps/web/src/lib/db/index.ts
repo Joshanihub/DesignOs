@@ -1,1 +1,1 @@
-export { db } from '@nexaforge/db'
+export * from '@designos/db'

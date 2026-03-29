@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/components/ui/use-toast'
+import { SubscriptionManager } from '@/components/billing/subscription-manager'
 import { 
   Crown,
   Check,
@@ -15,7 +16,8 @@ import {
   Zap,
   Star,
   TrendingUp,
-  Calendar
+  Calendar,
+  Settings
 } from 'lucide-react'
 
 const plans = [
@@ -27,16 +29,85 @@ const plans = [
     interval: 'month',
     popular: false,
     features: [
-      'AI generations',
+      '10 AI generations per month',
       'Basic design templates',
       'Export to HTML/CSS',
-      'Community support'
+      'Community support',
+      '1 project',
+      'Basic analytics'
     ],
     limitations: [
       'Limited generations per month',
       'Basic templates only',
-      'No priority support'
+      'No priority support',
+      'No collaboration features',
+      'No custom branding'
     ]
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    price: 29,
+    priceId: null, // Will be populated from Stripe
+    interval: 'month',
+    popular: true,
+    savings: 'Save 20% with annual billing',
+    features: [
+      '100 AI generations per month',
+      'Premium design templates',
+      'Export to React, Vue, Next.js',
+      'Priority email support',
+      'Unlimited projects',
+      'Advanced analytics',
+      'Custom domain publishing',
+      'Component library access'
+    ],
+    limitations: []
+  },
+  {
+    id: 'team',
+    name: 'Team',
+    price: 49,
+    priceId: null, // Will be populated from Stripe
+    interval: 'month',
+    popular: false,
+    savings: 'Perfect for small teams',
+    features: [
+      '500 AI generations per month',
+      'Everything in Pro',
+      'Team collaboration',
+      'Real-time editing',
+      'Comments & annotations',
+      '5 team members',
+      'Team project sharing',
+      'Version control',
+      'White-label options'
+    ],
+    limitations: [
+      'Additional members $10/month'
+    ]
+  },
+  {
+    id: 'enterprise',
+    name: 'Enterprise',
+    price: 99,
+    priceId: null, // Will be populated from Stripe
+    interval: 'month',
+    popular: false,
+    savings: 'Custom solutions for large teams',
+    features: [
+      'Unlimited AI generations',
+      'Everything in Team',
+      'Unlimited team members',
+      'Advanced security (SSO)',
+      'Custom integrations',
+      'Dedicated account manager',
+      'SLA guarantee',
+      'Custom training',
+      'API access',
+      'On-premise option'
+    ],
+    limitations: []
   }
 ]
 
@@ -46,22 +117,25 @@ function BillingPageContent() {
   const searchParams = useSearchParams()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [products, setProducts] = useState<any[]>([])
-
-  if (!isSignedIn) {
-    router.push('/sign-in')
-    return null
-  }
+  const [displayPlans, setDisplayPlans] = useState(plans)
 
   const success = searchParams.get('success')
   const canceled = searchParams.get('canceled')
 
   useEffect(() => {
+    if (isSignedIn === false) {
+      router.replace('/sign-in')
+      return
+    }
+
+    if (!isSignedIn) {
+      return
+    }
+
     // Fetch Stripe products
     fetch('/api/stripe/products')
       .then(res => res.json())
       .then(data => {
-        setProducts(data.products || [])
         // Update plans with real pricing data
         const updatedPlans = plans.map(plan => {
           if (plan.id === 'pro') {
@@ -73,6 +147,17 @@ function BillingPageContent() {
                 ...plan,
                 priceId: proProduct.prices[0].id,
                 price: proProduct.prices[0].amount / 100
+              }
+            }
+          } else if (plan.id === 'team') {
+            const teamProduct = data.products.find((p: any) => 
+              p.name?.toLowerCase().includes('team') || p.prices?.[0]?.amount === 4900
+            )
+            if (teamProduct?.prices?.[0]) {
+              return {
+                ...plan,
+                priceId: teamProduct.prices[0].id,
+                price: teamProduct.prices[0].amount / 100
               }
             }
           } else if (plan.id === 'enterprise') {
@@ -89,7 +174,7 @@ function BillingPageContent() {
           }
           return plan
         })
-        // Update the plans array state if needed
+        setDisplayPlans(updatedPlans)
       })
       .catch(err => console.error('Failed to fetch products:', err))
 
@@ -106,10 +191,9 @@ function BillingPageContent() {
         variant: "destructive",
       })
     }
-  }, [success, canceled])
+  }, [success, canceled, isSignedIn, router, toast])
 
   if (!isSignedIn) {
-    router.push('/sign-in')
     return null
   }
 
@@ -185,9 +269,20 @@ function BillingPageContent() {
           </Card>
         )}
 
+        {/* Subscription Management */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-[var(--text)]">
+              <Settings className="w-6 h-6 mr-2 inline text-[var(--gold)]" />
+              Subscription Management
+            </h2>
+          </div>
+          <SubscriptionManager />
+        </div>
+
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-          {plans.map((plan) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+          {displayPlans.map((plan) => (
             <Card 
               key={plan.id} 
               className={`relative ${

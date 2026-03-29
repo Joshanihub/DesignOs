@@ -26,22 +26,20 @@
   ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "db:generate"],
-      "outputs": ["!.next/cache/**", ".next/**", "!.next/cache/**", "dist/**", "!.next/cache/**"],
+      "dependsOn": ["db:generate"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
       "env": ["DATABASE_URL", "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "NEXT_PUBLIC_ALGOLIA_SEARCH_KEY", "NEXT_PUBLIC_POSTHOG_KEY"],
       "inputs": ["$TURBO_DEFAULT$", ".env.local"]
     },
     "dev": {
       "cache": false,
       "persistent": true,
-      "dependsOn": ["db:generate"]
+      "passThruArgs": true
     },
     "lint": {
-      "dependsOn": ["^build"],
       "outputs": ["node_modules/.cache/.eslintcache"]
     },
     "type-check": {
-      "dependsOn": ["^build"],
       "outputs": ["node_modules/.cache/tsbuildinfo.json"]
     },
     "clean": {
@@ -63,7 +61,6 @@
       "dependsOn": ["db:generate"]
     },
     "test": {
-      "dependsOn": ["build"],
       "outputs": ["coverage/**"]
     },
     "test:watch": {

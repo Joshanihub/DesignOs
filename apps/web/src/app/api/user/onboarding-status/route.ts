@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { PrismaClient } from '@prisma/client'
 
+export const dynamic = 'force-dynamic'
+
 let db: PrismaClient
 let dbConnectionError: Error | null = null
 
@@ -10,7 +12,7 @@ function getDatabase() {
     try {
       db = new PrismaClient()
       // Test the connection
-      db.$connect().catch((error) => {
+        db.$connect().catch((error) => {
         console.error('Database connection failed:', error)
         dbConnectionError = error
         db = null as any
@@ -28,11 +30,8 @@ export async function GET() {
     const { userId } = await auth()
     
     if (!userId) {
-      console.log('Onboarding status check: No userId found')
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
-
-    console.log('Checking onboarding status for user:', userId)
 
     // Initialize onboarding status
     let hasCompletedOnboarding = false
@@ -42,7 +41,6 @@ export async function GET() {
     // Helper function to check Clerk metadata
     const checkClerkMetadata = async (): Promise<{ completed: boolean; name: string | null }> => {
       try {
-        console.log('Checking Clerk metadata for user:', userId)
         const { clerkClient } = await import('@clerk/nextjs/server')
         const client = await clerkClient()
         const clerkUser = await client.users.getUser(userId)
@@ -51,7 +49,6 @@ export async function GET() {
           ? `${clerkUser.firstName} ${clerkUser.lastName}` 
           : clerkUser.username || null
         
-        console.log('Clerk metadata result:', { completed, name, metadata: clerkUser.publicMetadata })
         return { completed, name }
       } catch (error) {
         console.error('Clerk metadata check failed:', error)
@@ -128,8 +125,6 @@ export async function GET() {
         })
       }
     }
-
-    console.log('Final onboarding status result:', { hasCompletedOnboarding, userName, fallback: fallbackUsed ? 'clerk_metadata' : 'database' })
 
     return NextResponse.json({
       hasCompletedOnboarding,

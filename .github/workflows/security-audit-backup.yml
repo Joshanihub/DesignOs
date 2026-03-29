@@ -1,0 +1,248 @@
+name: Security Audit
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Run security audit weekly on Sundays at 2 AM UTC
+    - cron: '0 2 * * 0'
+    # Run daily security scan
+    - cron: '0 6 * * *'
+
+jobs:
+  security-audit:
+    name: Comprehensive Security Audit
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+        
+    - name: Install dependencies
+      run: npm ci
+      
+    - name: Run OWASP ZAP Baseline Scan
+      uses: zaproxy/action-baseline@v0.10.0
+      with:
+        target: 'http://localhost:3000'
+        rules_file_name: '.zap/rules.tsv'
+        cmd_options: '-a'
+        
+    - name: CodeQL Analysis
+      uses: github/codeql-action/init@v3
+      with:
+        languages: typescript
+        queries: security-and-quality
+      continue-on-error: true
+        
+    - name: Autobuild
+      uses: github/codeql-action/autobuild@v3
+      continue-on-error: true
+      
+    - name: Perform CodeQL Analysis
+      uses: github/codeql-action/analyze@v3
+      with:
+        category: "/language:typescript"
+      continue-on-error: true
+        
+    - name: Run Semgrep Security Scan
+      uses: returntocorp/semgrep-action@v1
+      with:
+        config: >-
+          p/security-audit
+          p/secrets
+          p/owasp-top-ten
+          p/cwe-top-25
+          p/jwt
+          p/nosecret
+      continue-on-error: true
+        
+    - name: Run Snyk Security Scan
+      uses: snyk/actions/node@master
+      continue-on-error: true
+      env:
+        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      with:
+        args: --severity-threshold=medium --sarif-file-output=snyk-report.sarif
+        
+    - name: Run npm Audit
+      run: npm audit --audit-level=moderate --json > audit-report.json || true
+      continue-on-error: true
+      
+    - name: Check for High-Risk Dependencies
+      run: |
+        echo "🔍 Checking for high-risk dependencies..."
+        npm ls --depth=0 --json > package-tree.json
+        node scripts/check-risky-deps.js || true
+        
+    - name: Check for Hardcoded Secrets
+      run: |
+        echo "🔍 Scanning for hardcoded secrets..."
+        node scripts/scan-secrets.js || true
+        
+    - name: Check File Permissions
+      run: |
+        echo "🔒 Checking file permissions..."
+        find . -type f -perm /o+w -ls || true
+        
+    - name: Check Environment Variable Exposure
+      run: |
+        echo "🔍 Checking environment variable exposure..."
+        node scripts/check-env-exposure.js || true
+        
+    - name: Generate Security Report
+      run: |
+        echo "📊 Generating security report..."
+        node scripts/generate-security-report.js || true
+        
+    - name: Upload Security Reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: security-audit-report
+        path: |
+          reports/zap-report.html
+          reports/semgrep-report.sarif
+          snyk-report.sarif
+          audit-report.json
+          package-tree.json
+        retention-days: 30
+        
+    - name: Comment PR with Results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          
+          if (fs.existsSync('reports/security-summary.md')) {
+            const summary = fs.readFileSync('reports/security-summary.md', 'utf8');
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 🔒 Security Audit Results\n\n${summary}`
+            });
+          }
+
+  penetration-testing:
+    name: Penetration Testing
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup OWASP ZAP
+      run: |
+        docker pull owasp/zap2docker-stable
+        docker run --rm -t owasp/zap2docker-stable zap-baseline.py -t http://localhost:3000 || true
+        
+    - name: Run Nuclei Scan
+      uses: projectdiscovery/nuclei-action@v2
+      with:
+        target: 'http://localhost:3000'
+        templates: 'cves,vulnerabilities,misconfigurations,exposures,technologies'
+        output: 'nuclei-report.json'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        
+    - name: Upload Nuclei Report
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: nucleus-report
+        path: nuclei-report.json
+        
+    - name: Create Pen Testing Report
+      run: |
+        echo "🔍 Creating penetration testing report..."
+        node scripts/create-pentest-report.js || true
+
+  security-monitoring:
+    name: Continuous Security Monitoring
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Security Metrics Collection
+      run: |
+        echo "📊 Collecting security metrics..."
+        node scripts/collect-security-metrics.js || true
+        
+    - name: Update Security Dashboard
+      run: |
+        echo "📊 Updating security dashboard..."
+        node scripts/update-security-dashboard.js || true
+        git add docs/security-dashboard.md || true
+        git commit -m "Update security dashboard" || true
+        
+    - name: Alert on Security Issues
+      if: failure()
+      run: |
+        echo "🚨 Security issues detected!"
+        node scripts/security-alerts.js || true
+
+  security-fixes:
+    name: Security Fixes
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'security')
+  
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Run Security Scan
+      run: |
+        npm run security:full || true
+        
+    - name: Create Fix PR Comment
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          
+          if (fs.existsSync('security-summary.md')) {
+            const summary = fs.readFileSync('security-summary.md', 'utf8');
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `🚨 High priority security issues found:\n\n${summary}`
+            });
+          }
+
+  security-incident:
+    name: Security Incident Response
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'SECURITY INCIDENT')
+  
+    steps:
+    - name: Immediate Lock Down
+      run: |
+        echo "🚨 Security incident detected - initiating lockdown procedures..."
+        node scripts/security-lockdown.js || true
+        
+    - name: Create Incident Report
+      run: |
+        echo "🚨 Creating security incident report..."
+        node scripts/create-incident-report.js || true
+        
+    - name: Notify Security Team
+      run: |
+        echo "🚨 Notifying security team..."
+        node scripts/notify-security-team.js || true
+        
+    - name: Block Deployment
+      run: |
+        echo "🚨 Blocking deployment due to security incident..."
+        exit 1

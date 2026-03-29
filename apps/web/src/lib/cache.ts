@@ -15,7 +15,7 @@ export class CacheService {
   static async get<T>(key: string): Promise<T | null> {
     try {
       const data = await redis.get(key);
-      return data ? JSON.parse(data) : null;
+      return data && typeof data === 'string' ? JSON.parse(data) : null;
     } catch (error) {
       console.error('Cache get error:', error);
       return null;
@@ -75,8 +75,8 @@ export class CacheService {
       const current = await redis.zcard(key);
 
       if (current >= limit) {
-        const oldest = await redis.zrange(key, 0, 1, 'WITHSCORES');
-        const resetTime = oldest.length > 0 ? parseInt(oldest[1]) + window : now + window;
+        const oldest = await redis.zrange(key, 0, 1, { withScores: true });
+        const resetTime = oldest.length > 0 ? parseInt(String(oldest[1])) + window : now + window;
         
         return {
           allowed: false,
@@ -86,7 +86,7 @@ export class CacheService {
       }
 
       // Add current request
-      await redis.zadd(key, now, `${now}-${Math.random()}`);
+      await redis.zadd(key, { score: now, member: identifier });
       await redis.expire(key, window);
 
       return {

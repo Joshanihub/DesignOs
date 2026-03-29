@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { stripe } from '@/lib/stripe'
-import { prisma } from '@designos/db'
-import { currentUser } from '@clerk/nextjs/server'
+import { db } from '@designos/db'
 import { z } from 'zod'
 import { CacheService } from '@/lib/cache'
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
+export const dynamic = 'force-dynamic'
 
 // Schemas for validation
 const CustomerCreatedSchema = z.object({
@@ -193,7 +193,6 @@ const CustomerSubscriptionTrialWillEndSchema = z.object({
   current_period_start: z.number(),
   current_period_end: z.number(),
   trial_start: z.number(),
-  trial_end: z.number(),
 })
 
 const CustomerSubscriptionDeletedSchema = z.object({
@@ -337,6 +336,10 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now()
   
   try {
+    if (!webhookSecret) {
+      return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 500 })
+    }
+
     const body = await req.text()
     const headersList = await headers()
     const signature = headersList.get('stripe-signature')
@@ -441,8 +444,9 @@ export async function POST(req: NextRequest) {
       await logWebhookEvent(type, { duration, processed: true }, 'success')
       
       return NextResponse.json({ received: true, duration })
-    } catch (error) {
-      await logWebhookEvent(type, { error: error.message }, 'error', error)
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+      await logWebhookEvent(type, { error: errorMessage }, 'error', error)
       throw error
     }
   } catch (error) {
@@ -457,7 +461,7 @@ async function handleCustomerCreated(customerData: any) {
     
     // Find user by email and update Stripe customer ID
     if (validatedData.email) {
-      await prisma.user.updateMany({
+      await db.user.updateMany({
         where: { email: validatedData.email },
         data: { stripeCustomerId: validatedData.id },
       })
@@ -478,7 +482,7 @@ async function handleCustomerUpdated(customerData: any) {
     
     // Update user record if email/name changed
     if (validatedData.email) {
-      await prisma.user.updateMany({
+      await db.user.updateMany({
         where: { email: validatedData.email },
         data: { stripeCustomerId: validatedData.id },
       })
@@ -498,7 +502,7 @@ async function handleCustomerDeleted(customerData: any) {
     const validatedData = CustomerDeletedSchema.parse(customerData)
     
     // Remove Stripe customer ID from user record
-    await prisma.user.updateMany({
+    await db.user.updateMany({
       where: { stripeCustomerId: validatedData.id },
       data: { stripeCustomerId: null },
     })
@@ -518,7 +522,7 @@ async function handleSubscriptionCreated(subscriptionData: any) {
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
     
     // Update user's plan and Stripe customer ID
-    await prisma.user.updateMany({
+    await db.user.updateMany({
       where: { stripeCustomerId: validatedData.customer },
       data: {
         plan,
@@ -542,7 +546,7 @@ async function handleSubscriptionUpdated(subscriptionData: any) {
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
     
     // Update user's plan
-    await prisma.user.updateMany({
+    await db.user.updateMany({
       where: { stripeCustomerId: validatedData.customer },
       data: {
         plan,
@@ -565,7 +569,7 @@ async function handleSubscriptionDeleted(subscriptionData: any) {
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits('FREE')
     
     // Downgrade user to free plan
-    await prisma.user.updateMany({
+    await db.user.updateMany({
       where: { stripeCustomerId: validatedData.customer },
       data: {
         plan: 'FREE',
@@ -620,7 +624,7 @@ async function handlePaymentSucceeded(invoiceData: any) {
       const plan = determinePlanFromSubscription(subscription)
       const { limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
       
-      await prisma.user.updateMany({
+      await db.user.updateMany({
         where: { stripeCustomerId: validatedData.customer },
         data: {
           aiGenerationsUsed: 0,
@@ -657,7 +661,7 @@ async function handleCheckoutCompleted(sessionData: any) {
     
     // Create a project from checkout session if needed
     if (validatedData.metadata?.projectId) {
-      await prisma.project.update({
+      await db.project.update({
         where: { id: validatedData.metadata.projectId },
         data: { isPublished: true },
       })

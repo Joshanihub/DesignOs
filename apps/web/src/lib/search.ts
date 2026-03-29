@@ -1,43 +1,54 @@
 import { searchClient } from '@algolia/client-search';
 
-// Initialize Algolia client
-const algoliaClient = searchClient(
-  process.env.ALGOLIA_APP_ID!,
-  process.env.ALGOLIA_ADMIN_API_KEY!
-);
+// Initialize Algolia client with fallback
+let algoliaClient: any = null;
+let designsIndex: any = null;
+let componentsIndex: any = null;
+let templatesIndex: any = null;
 
-// Design gallery index
-const designsIndex = {
-  search: (query: string, options?: any) => algoliaClient.search({
-    requests: [{ indexName: 'designs', query, ...options }]
-  }).then((response: any) => response.results[0]),
-  getObject: (objectID: string) => algoliaClient.getObject({ indexName: 'designs', objectID }),
-  saveObject: (object: any) => algoliaClient.saveObject({ indexName: 'designs', body: object }),
-  partialUpdateObject: (object: any) => algoliaClient.partialUpdateObject({ indexName: 'designs', objectID: object.objectID, ...object }),
-  deleteObject: (objectID: string) => algoliaClient.deleteObject({ indexName: 'designs', objectID })
-};
+try {
+  if (process.env.ALGOLIA_APP_ID && process.env.ALGOLIA_ADMIN_API_KEY) {
+    algoliaClient = searchClient(
+      process.env.ALGOLIA_APP_ID,
+      process.env.ALGOLIA_ADMIN_API_KEY!
+    );
 
-// Components index  
-const componentsIndex = {
-  search: (query: string, options?: any) => algoliaClient.search({
-    requests: [{ indexName: 'components', query, ...options }]
-  }).then((response: any) => response.results[0]),
-  getObject: (objectID: string) => algoliaClient.getObject({ indexName: 'components', objectID }),
-  saveObject: (object: any) => algoliaClient.saveObject({ indexName: 'components', body: object }),
-  partialUpdateObject: (object: any) => algoliaClient.partialUpdateObject({ indexName: 'components', objectID: object.objectID, ...object }),
-  deleteObject: (objectID: string) => algoliaClient.deleteObject({ indexName: 'components', objectID })
-};
+    // Design gallery index
+    designsIndex = {
+      search: (query: string, options?: any) => algoliaClient.search({
+        requests: [{ indexName: 'designs', query, ...options }]
+      }).then((response: any) => response.results[0]),
+      getObject: (objectID: string) => algoliaClient.getObject({ indexName: 'designs', objectID }),
+      saveObject: (object: any) => algoliaClient.saveObject({ indexName: 'designs', body: object }),
+      partialUpdateObject: (object: any) => algoliaClient.partialUpdateObject({ indexName: 'designs', objectID: object.objectID, ...object }),
+      deleteObject: (objectID: string) => algoliaClient.deleteObject({ indexName: 'designs', objectID })
+    };
 
-// Templates index
-const templatesIndex = {
-  search: (query: string, options?: any) => algoliaClient.search({
-    requests: [{ indexName: 'templates', query, ...options }]
-  }).then((response: any) => response.results[0]),
-  getObject: (objectID: string) => algoliaClient.getObject({ indexName: 'templates', objectID }),
-  saveObject: (object: any) => algoliaClient.saveObject({ indexName: 'templates', body: object }),
-  partialUpdateObject: (object: any) => algoliaClient.partialUpdateObject({ indexName: 'templates', objectID: object.objectID, ...object }),
-  deleteObject: (objectID: string) => algoliaClient.deleteObject({ indexName: 'templates', objectID })
-};
+    // Components index  
+    componentsIndex = {
+      search: (query: string, options?: any) => algoliaClient.search({
+        requests: [{ indexName: 'components', query, ...options }]
+      }).then((response: any) => response.results[0]),
+      getObject: (objectID: string) => algoliaClient.getObject({ indexName: 'components', objectID }),
+      saveObject: (object: any) => algoliaClient.saveObject({ indexName: 'components', body: object }),
+      partialUpdateObject: (object: any) => algoliaClient.partialUpdateObject({ indexName: 'components', objectID: object.objectID, ...object }),
+      deleteObject: (objectID: string) => algoliaClient.deleteObject({ indexName: 'components', objectID })
+    };
+
+    // Templates index
+    templatesIndex = {
+      search: (query: string, options?: any) => algoliaClient.search({
+        requests: [{ indexName: 'templates', query, ...options }]
+      }).then((response: any) => response.results[0]),
+      getObject: (objectID: string) => algoliaClient.getObject({ indexName: 'templates', objectID }),
+      saveObject: (object: any) => algoliaClient.saveObject({ indexName: 'templates', body: object }),
+      partialUpdateObject: (object: any) => algoliaClient.partialUpdateObject({ indexName: 'templates', objectID: object.objectID, ...object }),
+      deleteObject: (objectID: string) => algoliaClient.deleteObject({ indexName: 'templates', objectID })
+    };
+  }
+} catch (error) {
+  console.warn('Algolia not configured, search functionality will be limited:', error);
+}
 
 export interface SearchOptions {
   query?: string;
@@ -62,6 +73,20 @@ export interface SearchResult {
 export class SearchService {
   // Design gallery search
   static async searchDesigns(options: SearchOptions = {}): Promise<SearchResult> {
+    if (!designsIndex) {
+      console.warn('Algolia not configured, returning empty search results');
+      return {
+        hits: [],
+        nbHits: 0,
+        page: 0,
+        nbPages: 0,
+        hitsPerPage: options.hitsPerPage || 20,
+        processingTimeMS: 0,
+        query: options.query || '',
+        params: ''
+      };
+    }
+
     try {
       const searchParams = {
         query: options.query || '',
@@ -93,6 +118,20 @@ export class SearchService {
 
   // Component library search
   static async searchComponents(options: SearchOptions = {}): Promise<SearchResult> {
+    if (!componentsIndex) {
+      console.warn('Algolia not configured, returning empty search results');
+      return {
+        hits: [],
+        nbHits: 0,
+        page: 0,
+        nbPages: 0,
+        hitsPerPage: options.hitsPerPage || 20,
+        processingTimeMS: 0,
+        query: options.query || '',
+        params: ''
+      };
+    }
+
     try {
       const searchParams = {
         query: options.query || '',
@@ -352,6 +391,10 @@ export class SearchService {
   static async healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; latency: number }> {
     const start = Date.now();
     try {
+      if (!designsIndex) {
+        return { status: 'unhealthy', latency: Date.now() - start };
+      }
+      
       await designsIndex.search('');
       const latency = Date.now() - start;
       return { status: 'healthy', latency };

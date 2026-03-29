@@ -45,7 +45,7 @@ export interface Project {
   jsContent?: string
   componentTree: Record<string, any>
   designTokens: Record<string, any>
-  framework: 'HTML' | 'REACT' | 'VUE' | 'NEXTJS'
+  framework: 'HTML' | 'REACT' | 'VUE' | 'NEXTJS' | 'ANGULAR'
   isPublished: boolean
   publishedUrl?: string
   publishedAt?: Date

@@ -1,163 +1,271 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@clerk/nextjs/server'
-import Anthropic from '@anthropic-ai/sdk'
+import { withAuth, ValidationSchemas, ErrorCodes, createSuccessResponse } from '@/lib/api/middleware'
+import { NEXAFORGE_DESIGN_SYSTEM_PROMPT } from '@/lib/ai-prompts'
+import { Anthropic } from '@anthropic-ai/sdk'
+import { db } from '@designos/db'
 import { z } from 'zod'
-import { rateLimit, getClientIp, validateInput, sanitizeQuery } from '@/lib/security'
-import { RateLimitError, ValidationError } from '@/lib/errors'
-import { SecureDatabase } from '@/lib/database-security'
+import { 
+  withErrorHandler,
+  AuthenticationError,
+  AuthorizationError,
+  RateLimitError,
+  AIServiceError,
+  ValidationError,
+  createErrorResponse
+} from '@/lib/error-handler'
 
+// Initialize Anthropic client
 const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
+  apiKey: process.env.ANTHROPIC_API_KEY!,
 })
 
-const MASTER_PROMPT = `You are a frontend design AI assistant.
-Generate production-ready, responsive web designs based on user requirements.
+// Extended validation schema for AI generation
+const aiGenerationValidationSchema = ValidationSchemas.aiGeneration.extend({
+  options: z.object({
+    quality: z.enum(['standard', 'premium', 'ultra']).default('standard'),
+    iterations: z.number().min(1).max(5).default(1),
+    includeAnalytics: z.boolean().default(false),
+  }).optional(),
+})
 
-PRINCIPLES:
-1. Generate complete, working HTML with embedded CSS
-2. Ensure designs are responsive and accessible
-3. Use semantic HTML and modern CSS practices
-4. Include proper hover, focus, and active states
-5. Optimize for performance and user experience
+// Quality scoring system
+function calculateQualityScore(
+  prompt: string,
+  response: string,
+  tokensInput: number,
+  tokensOutput: number,
+  generationTime: number
+): number {
+  let score = 50 // Base score
 
-OUTPUT FORMAT: Return valid, self-contained HTML with embedded CSS.
-Include design metadata as an HTML comment.`
+  // Prompt quality factors
+  if (prompt.length >= 50) score += 10
+  if (prompt.length >= 200) score += 10
+  if (prompt.includes('responsive') || prompt.includes('mobile')) score += 5
+  if (prompt.includes('accessibility') || prompt.includes('a11y')) score += 5
+  if (prompt.includes('modern') || prompt.includes('contemporary')) score += 5
 
-export async function POST(request: NextRequest) {
-  try {
-    const user = await currentUser()
-    
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // Response quality factors
+  if (response.length >= 1000) score += 10
+  if (response.includes('<!DOCTYPE html>')) score += 15
+  if (response.includes('<style>')) score += 10
+  if (response.includes('<script>')) score += 5
+  if (response.includes('meta name="viewport"')) score += 5
+  if (response.includes('aria-')) score += 10
+  if (response.includes('responsive') || response.includes('@media')) score += 10
+
+  // Performance factors
+  const tokenRatio = tokensOutput / tokensInput
+  if (tokenRatio >= 2 && tokenRatio <= 10) score += 10
+  if (generationTime < 10000) score += 5 // Under 10 seconds
+
+  // Cap at 100
+  return Math.min(score, 100)
+}
+
+// Anti-slop detection
+function detectAISlop(response: string): { isSlop: boolean; reasons: string[] } {
+  const reasons: string[] = []
+  let isSlop = false
+
+  // Check for generic placeholders
+  const placeholders = [
+    'Lorem ipsum',
+    'placeholder text',
+    'Your content here',
+    'Add your content',
+    'Sample text',
+    'Dummy content',
+  ]
+
+  placeholders.forEach(placeholder => {
+    if (response.toLowerCase().includes(placeholder.toLowerCase())) {
+      reasons.push(`Contains placeholder: ${placeholder}`)
+      isSlop = true
     }
+  })
 
-    // Rate limiting for AI generation
-    const clientIp = getClientIp(request)
-    await rateLimit(`ai_generate:${user.id}:${clientIp}`, 'AI_GENERATE')
+  // Check for incomplete structure
+  if (!response.includes('<!DOCTYPE html>')) {
+    reasons.push('Missing DOCTYPE declaration')
+    isSlop = true
+  }
 
-    const body = await request.json()
-    const { 
-      prompt, 
-      framework = 'HTML', 
-      style = 'modern', 
-      systemPrompt,
-      messages = []
-    } = body
+  if (!response.includes('</html>')) {
+    reasons.push('Incomplete HTML structure')
+    isSlop = true
+  }
 
-    // Normalize framework to uppercase for validation
-    const normalizedFramework = framework.toUpperCase()
+  // Check for missing essential elements
+  if (!response.includes('<head>')) {
+    reasons.push('Missing head section')
+    isSlop = true
+  }
 
-    // Validate inputs with proper schema
-    const validatedPrompt = validateInput(z.string().min(10).max(2000), prompt)
-    const validatedFramework = validateInput(z.enum(['HTML', 'REACT', 'VUE', 'NEXTJS']), normalizedFramework)
-    const validatedStyle = validateInput(z.string().min(1).max(50), style)
+  if (!response.includes('<body>')) {
+    reasons.push('Missing body section')
+    isSlop = true
+  }
 
-    // Sanitize prompt
-    const sanitizedPrompt = sanitizeQuery(validatedPrompt.trim())
-
-    // Track AI generation
-    const startTime = Date.now()
-    const generation = await SecureDatabase.trackAIGeneration(user.id, {
-      prompt: sanitizedPrompt,
-      model: 'claude-3-sonnet-20240229',
-      tokensUsed: 0, // Will be updated after generation
-      generationTime: 0, // Will be updated after generation
-    })
-
-    // Use custom system prompt if provided, otherwise fall back to master prompt
-    const finalSystemPrompt = systemPrompt || MASTER_PROMPT
-
-    // Build messages array - include conversation history if provided
-    const apiMessages: Array<{ role: 'user' | 'assistant'; content: string }> = []
-
-    // Add conversation history if provided
-    if (messages && messages.length > 0) {
-      // Filter to only include the last 10 messages to stay within token limits
-      const recentMessages = messages.slice(-10).map((msg: { role: string, content: string }) => ({
-        role: msg.role as 'user' | 'assistant',
-        content: msg.content
-      }))
-      apiMessages.push(...recentMessages)
+  // Check for generic class names
+  const genericClasses = ['div1', 'div2', 'container1', 'box1', 'element1']
+  genericClasses.forEach(className => {
+    if (response.includes(className)) {
+      reasons.push(`Generic class name: ${className}`)
+      isSlop = true
     }
+  })
 
-    // Add the current generation request
-    apiMessages.push({
-      role: 'user',
-      content: `${finalSystemPrompt}
+  // Check for inline styles (should be in CSS)
+  const inlineStyleCount = (response.match(/style=/g) || []).length
+  if (inlineStyleCount > 5) {
+    reasons.push('Excessive inline styles')
+    isSlop = true
+  }
 
-USER REQUEST:
-Framework: ${validatedFramework}
-Style: ${validatedStyle}
-Prompt: ${sanitizedPrompt}
+  return { isSlop, reasons }
+}
 
-Please generate a complete, production-ready design.`,
-    })
+// Retry mechanism with quality improvement
+type GenerationOptions = {
+  quality?: 'standard' | 'premium' | 'ultra'
+  mode?: string
+  style?: string
+  industry?: string
+  framework?: 'HTML' | 'REACT' | 'NEXTJS' | 'VUE' | 'ANGULAR'
+}
 
-    const stream = await anthropic.messages.create({
-      model: 'claude-3-sonnet-20240229',
-      max_tokens: 6000, // Increased for more complex designs
-      messages: apiMessages,
-      stream: true,
-    })
+async function generateWithRetry(
+  prompt: string,
+  options: GenerationOptions | undefined,
+  maxRetries: number = 3
+): Promise<{ content: string; qualityScore: number; retryCount: number }> {
+  let lastResponse = ''
+  let bestScore = 0
+  let retryCount = 0
 
-    const encoder = new TextEncoder()
-    const readable = new ReadableStream({
-      async start(controller) {
-        try {
-          let totalTokens = 0
-          
-          for await (const chunk of stream) {
-            if (chunk.type === 'content_block_delta' && 'text' in chunk.delta && chunk.delta.text) {
-              totalTokens += chunk.delta.text.length
-              controller.enqueue(
-                encoder.encode(`data: ${JSON.stringify({ content: chunk.delta.text })}\n\n`)
-              )
-            }
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const startTime = Date.now()
+      
+      const message = await anthropic.messages.create({
+        model: 'claude-3-5-sonnet-20241022',
+        max_tokens: options?.quality === 'ultra' ? 4000 : 2000,
+        temperature: attempt === 0 ? 0.7 : 0.9, // Higher temperature for retries
+        system: NEXAFORGE_DESIGN_SYSTEM_PROMPT,
+        messages: [
+          {
+            role: 'user',
+            content: `Create a ${options?.mode || 'modern'} ${options?.style || 'minimalist'} design for a ${options?.industry || 'SaaS'} product. ${prompt}\n\nFramework: ${options?.framework || 'HTML'}\n\nRequirements:\n- Dark theme with gold accents (#FFD700)\n- Fully responsive design\n- Accessibility compliant (ARIA labels, keyboard navigation)\n- Modern CSS with Grid and Flexbox\n- Smooth animations and transitions\n- Loading states and micro-interactions\n- Semantic HTML5 structure\n- Mobile-first approach\n\nGenerate a complete, self-contained HTML document with embedded CSS and JavaScript. No explanations, just the code.`
           }
-          
-          // Update generation with final metrics
-          const generationTime = Date.now() - startTime
-          await SecureDatabase.trackAIGeneration(user.id, {
-            prompt: sanitizedPrompt,
-            model: 'claude-3-sonnet-20240229',
-            tokensUsed: totalTokens,
-            generationTime,
-          })
-          
-          controller.enqueue(encoder.encode('data: [DONE]\n\n'))
-          controller.close()
-        } catch (error) {
-          controller.error(error)
-        }
-      },
-    })
+        ]
+      })
 
-    return new Response(readable, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
-      },
-    })
-  } catch (error) {
-    if (error instanceof RateLimitError) {
-      return NextResponse.json(
-        { error: 'Rate limit exceeded' },
-        { status: 429 }
+      const content = message.content[0]?.type === 'text' ? message.content[0].text : ''
+      const generationTime = Date.now() - startTime
+
+      // Calculate quality score
+      const qualityScore = calculateQualityScore(
+        prompt,
+        content,
+        message.usage.input_tokens,
+        message.usage.output_tokens,
+        generationTime
       )
-    }
 
-    if (error instanceof ValidationError) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      )
-    }
+      // Detect AI slop
+      const slopDetection = detectAISlop(content)
+      
+      // If this is better than previous attempts, use it
+      if (qualityScore > bestScore && !slopDetection.isSlop) {
+        lastResponse = content
+        bestScore = qualityScore
+        retryCount = attempt
+      }
 
-    console.error('AI Generation Error:', error)
-    return NextResponse.json(
-      { error: 'Failed to generate design' },
-      { status: 500 }
-    )
+      // If quality is good enough (80+), break
+      if (qualityScore >= 80 && !slopDetection.isSlop) {
+        break
+      }
+
+      // If this was the last attempt, use the best we have
+      if (attempt === maxRetries && lastResponse) {
+        break
+      }
+
+    } catch (error) {
+      console.error(`Generation attempt ${attempt + 1} failed:`, error)
+      if (attempt === maxRetries) {
+        throw error
+      }
+    }
+  }
+
+  if (!lastResponse) {
+    throw new Error('Failed to generate acceptable content after retries')
+  }
+
+  return {
+    content: lastResponse,
+    qualityScore: bestScore,
+    retryCount,
   }
 }
+
+export const POST = withErrorHandler(async (req: NextRequest) => {
+  return withAuth(req, async (user, _req, context) => {
+    if (!user) {
+      throw new AuthenticationError('Authentication required for AI generation')
+    }
+
+    const { prompt, mode, style, industry, framework, options } = context.validatedData
+    
+    // Check user's AI generation limits
+    if (user.aiGenerationsUsed >= user.aiGenerationsLimit) {
+      throw new RateLimitError('AI generation limit reached for your plan')
+    }
+
+    // Generate design with retry mechanism
+    const startTime = Date.now()
+    const result = await generateWithRetry(prompt, { ...options, mode, style, industry, framework })
+    const generationTime = Date.now() - startTime
+
+    // Save generation to database
+    try {
+      await db.aIGeneration.create({
+        data: {
+          userId: user.id,
+          prompt,
+          enrichedPrompt: prompt, // Use prompt as enriched prompt for now
+          model: mode,
+          tokensInput: 0, // Placeholder - should be calculated from actual API usage
+          tokensOutput: 0, // Placeholder - should be calculated from actual API usage
+          generationMs: generationTime,
+          qualityScore: result.qualityScore,
+          retryCount: result.retryCount,
+        }
+      })
+
+      // Update user's generation count
+      await db.user.update({
+        where: { id: user.id },
+        data: { aiGenerationsUsed: user.aiGenerationsUsed + 1 }
+      })
+    } catch (dbError) {
+      throw new AIServiceError('Failed to save generation', dbError)
+    }
+
+    return createSuccessResponse({
+      content: result.content,
+      metadata: {
+        qualityScore: result.qualityScore,
+        generationTime,
+        retryCount: result.retryCount,
+      }
+    }, { requestId: context?.requestId || 'unknown' })
+  }, {
+    validationSchema: aiGenerationValidationSchema,
+    requireAuth: true,
+    rateLimitType: 'aiGeneration'
+  })
+})

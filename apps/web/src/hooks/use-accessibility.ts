@@ -72,7 +72,7 @@ export function useFocusManagement(isOpen: boolean = false) {
     }
   }, [isOpen, trapFocus])
 
-  return { containerRef, trapFocus }
+  return { containerRef, trapFocus, skipToContent: () => {} }
 }
 
 // Keyboard navigation hook

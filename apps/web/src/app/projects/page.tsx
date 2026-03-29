@@ -1,10 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Plus, Folder, Search, Filter, Grid, List, MoreVertical, Sparkles } from 'lucide-react'
 import { ProjectsClient } from './projects-client'
-
 
 export default async function ProjectsPage() {
   const user = await currentUser()
@@ -19,5 +15,5 @@ export default async function ProjectsPage() {
     redirect('/onboarding')
   }
 
-  return <ProjectsClient user={user} />
+  return <ProjectsClient />
 }

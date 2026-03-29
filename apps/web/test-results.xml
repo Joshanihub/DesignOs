@@ -1,0 +1,632 @@
+<testsuites id="" name="" tests="150" failures="0" skipped="150" errors="0" time="0.6597419999999993">
+<testsuite name="ai-generation.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="chromium" tests="8" failures="0" skipped="8" time="0" errors="0">
+<testcase name="AI Design Generation › should generate AI design from prompt" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should save generated design as project" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should export design in multiple formats" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should handle generation errors gracefully" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should allow design customization" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should shuffle design variations" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should copy design code to clipboard" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should show generation progress" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="auth.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="chromium" tests="7" failures="0" skipped="7" time="0" errors="0">
+<testcase name="Authentication Flow › should allow user to sign up" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should allow existing user to sign in" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should complete onboarding for new users" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should show validation errors for invalid inputs" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle sign out correctly" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should protect protected routes" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle password reset flow" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="projects.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="chromium" tests="15" failures="0" skipped="15" time="0" errors="0">
+<testcase name="Project Management &amp; Publishing › should create new project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should edit existing project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should delete project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should publish project publicly" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should duplicate project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should search and filter projects" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should export project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should upgrade to pro plan" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should cancel subscription" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should show billing history" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should update payment method" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should update profile information" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should change password" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should manage notification preferences" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should delete account" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="ai-generation.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="firefox" tests="8" failures="0" skipped="8" time="0" errors="0">
+<testcase name="AI Design Generation › should generate AI design from prompt" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should save generated design as project" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should export design in multiple formats" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should handle generation errors gracefully" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should allow design customization" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should shuffle design variations" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should copy design code to clipboard" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should show generation progress" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="auth.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="firefox" tests="7" failures="0" skipped="7" time="0" errors="0">
+<testcase name="Authentication Flow › should allow user to sign up" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should allow existing user to sign in" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should complete onboarding for new users" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should show validation errors for invalid inputs" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle sign out correctly" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should protect protected routes" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle password reset flow" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="projects.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="firefox" tests="15" failures="0" skipped="15" time="0" errors="0">
+<testcase name="Project Management &amp; Publishing › should create new project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should edit existing project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should delete project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should publish project publicly" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should duplicate project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should search and filter projects" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should export project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should upgrade to pro plan" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should cancel subscription" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should show billing history" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should update payment method" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should update profile information" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should change password" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should manage notification preferences" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should delete account" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="ai-generation.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="webkit" tests="8" failures="0" skipped="8" time="0" errors="0">
+<testcase name="AI Design Generation › should generate AI design from prompt" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should save generated design as project" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should export design in multiple formats" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should handle generation errors gracefully" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should allow design customization" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should shuffle design variations" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should copy design code to clipboard" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should show generation progress" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="auth.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="webkit" tests="7" failures="0" skipped="7" time="0" errors="0">
+<testcase name="Authentication Flow › should allow user to sign up" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should allow existing user to sign in" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should complete onboarding for new users" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should show validation errors for invalid inputs" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle sign out correctly" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should protect protected routes" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle password reset flow" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="projects.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="webkit" tests="15" failures="0" skipped="15" time="0" errors="0">
+<testcase name="Project Management &amp; Publishing › should create new project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should edit existing project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should delete project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should publish project publicly" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should duplicate project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should search and filter projects" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should export project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should upgrade to pro plan" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should cancel subscription" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should show billing history" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should update payment method" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should update profile information" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should change password" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should manage notification preferences" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should delete account" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="ai-generation.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="Mobile Chrome" tests="8" failures="0" skipped="8" time="0" errors="0">
+<testcase name="AI Design Generation › should generate AI design from prompt" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should save generated design as project" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should export design in multiple formats" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should handle generation errors gracefully" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should allow design customization" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should shuffle design variations" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should copy design code to clipboard" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should show generation progress" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="auth.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="Mobile Chrome" tests="7" failures="0" skipped="7" time="0" errors="0">
+<testcase name="Authentication Flow › should allow user to sign up" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should allow existing user to sign in" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should complete onboarding for new users" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should show validation errors for invalid inputs" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle sign out correctly" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should protect protected routes" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle password reset flow" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="projects.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="Mobile Chrome" tests="15" failures="0" skipped="15" time="0" errors="0">
+<testcase name="Project Management &amp; Publishing › should create new project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should edit existing project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should delete project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should publish project publicly" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should duplicate project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should search and filter projects" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should export project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should upgrade to pro plan" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should cancel subscription" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should show billing history" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should update payment method" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should update profile information" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should change password" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should manage notification preferences" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should delete account" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="ai-generation.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="Mobile Safari" tests="8" failures="0" skipped="8" time="0" errors="0">
+<testcase name="AI Design Generation › should generate AI design from prompt" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should save generated design as project" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should export design in multiple formats" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should handle generation errors gracefully" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should allow design customization" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should shuffle design variations" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should copy design code to clipboard" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="AI Design Generation › should show generation progress" classname="ai-generation.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="auth.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="Mobile Safari" tests="7" failures="0" skipped="7" time="0" errors="0">
+<testcase name="Authentication Flow › should allow user to sign up" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should allow existing user to sign in" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should complete onboarding for new users" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should show validation errors for invalid inputs" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle sign out correctly" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should protect protected routes" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Authentication Flow › should handle password reset flow" classname="auth.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+<testsuite name="projects.spec.ts" timestamp="2026-03-29T06:25:23.188Z" hostname="Mobile Safari" tests="15" failures="0" skipped="15" time="0" errors="0">
+<testcase name="Project Management &amp; Publishing › should create new project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should edit existing project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should delete project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should publish project publicly" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should duplicate project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should search and filter projects" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Project Management &amp; Publishing › should export project" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should upgrade to pro plan" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should cancel subscription" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should show billing history" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="Subscription Management › should update payment method" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should update profile information" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should change password" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should manage notification preferences" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+<testcase name="User Settings › should delete account" classname="projects.spec.ts" time="0">
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+</testsuites>

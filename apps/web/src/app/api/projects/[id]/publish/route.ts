@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
-import { db } from '@nexaforge/db';
+import { db } from '@designos/db';
 import { z } from 'zod';
 
 const publishSchema = z.object({
   isPublished: z.boolean(),
   isPasswordProtected: z.boolean().optional(),
-  publishPassword: z.string().optional(),
-});
+  publishPassword: z.string().min(6).optional(),
+}).refine(
+  (value) => !value.isPasswordProtected || Boolean(value.publishPassword),
+  {
+    message: 'Password is required when password protection is enabled',
+    path: ['publishPassword'],
+  }
+);
 
 export async function POST(
   req: NextRequest,
@@ -52,7 +58,7 @@ export async function POST(
 
     const userPlanLimit = planLimits[user.plan as keyof typeof planLimits]?.publishedProjects || 1;
 
-    if (validatedData.isPublished) {
+    if (validatedData.isPublished && !project.isPublished) {
       const publishedCount = await db.project.count({
         where: {
           userId: user.id,
@@ -68,22 +74,21 @@ export async function POST(
       }
     }
 
-    const publishedUrl = validatedData.isPublished 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/p/${project.slug}`
-      : null;
-
-    const updatedProject = await db.project.update({
+    const updatedProject = await (db as any).project.update({
       where: { id },
       data: {
         ...validatedData,
-        publishedUrl,
+        publishedSlug: validatedData.isPublished ? project.slug : null,
         publishedAt: validatedData.isPublished ? new Date() : null,
+        publishPassword: validatedData.isPasswordProtected ? validatedData.publishPassword : null,
       },
     });
 
     return NextResponse.json({
       project: updatedProject,
-      publishedUrl,
+      publishedUrl: validatedData.isPublished
+        ? `${process.env.NEXT_PUBLIC_APP_URL || 'https://designos.app'}/p/${project.slug}`
+        : null,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

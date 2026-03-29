@@ -20,6 +20,11 @@ import {
 
 // Featured Projects Data - Fetch from database
 export const getFeaturedProjects = async (): Promise<Partial<ProjectData>[]> => {
+  // Skip fetch during SSR
+  if (typeof window === 'undefined') {
+    return []
+  }
+
   try {
     const response = await fetch('/api/projects?limit=6&search=', {
       cache: 'no-store' // Always get fresh data
@@ -85,12 +90,17 @@ export const getDesignTools = () => [
     features: ['Live editing', 'Version control', 'Comments', 'Share links'],
     link: '/dashboard',
     category: 'collaboration',
-    enabled: false // Coming soon
+    enabled: true
   }
 ]
 
 // Gallery Items Data - Fetch from database
 export const getGalleryItems = async () => {
+  // Skip fetch during SSR
+  if (typeof window === 'undefined') {
+    return []
+  }
+
   try {
     const response = await fetch('/api/projects?limit=12&search=', {
       cache: 'no-store'

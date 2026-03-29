@@ -46,7 +46,7 @@ jobs:
       env:
         SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       with:
-        args: --severity-threshold=medium --sarif
+        args: --severity-threshold=medium --sarif-file-output=snyk-results.sarif
         
     - name: Upload Snyk report
       uses: actions/upload-artifact@v4

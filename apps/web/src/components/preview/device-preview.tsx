@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { 
   Monitor, 
@@ -62,11 +62,11 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
   const [selectedDevice, setSelectedDevice] = useState('desktop')
   const [orientation, setOrientation] = useState('landscape')
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [isGridView, setIsGridView] = useState(false)
 
   const currentDevice = devices.find(d => d.id === selectedDevice) || devices[0]
   
-  const getDeviceDimensions = () => {
-    const device = devices.find(d => d.id === selectedDevice) || devices[0]
+  const getDeviceDimensions = (device = currentDevice) => {
     if (orientation === 'portrait') {
       return {
         width: device.height,
@@ -82,10 +82,60 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
   }
 
   const dimensions = getDeviceDimensions()
-  const deviceFrame = {
-    width: dimensions.width + 40, // Add padding for frame
-    height: dimensions.height + 80,
-    scale: dimensions.scale
+
+  const renderDeviceFrame = (device = currentDevice) => {
+    const previewDimensions = getDeviceDimensions(device)
+    const previewFrame = {
+      width: previewDimensions.width + 40,
+      height: previewDimensions.height + 80,
+      scale: isGridView ? Math.min(previewDimensions.scale * 0.7, 0.35) : previewDimensions.scale,
+    }
+
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <div
+          className="relative bg-white rounded-lg shadow-2xl overflow-hidden"
+          style={{
+            width: `${previewFrame.width * previewFrame.scale}px`,
+            height: `${previewFrame.height * previewFrame.scale}px`,
+            border: '8px solid #2d2d2d',
+            borderRadius: '12px'
+          }}
+        >
+          {device.id === 'mobile' && (
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-32 h-6 bg-black rounded-b-2xl"></div>
+          )}
+
+          <div
+            className="bg-white overflow-hidden"
+            style={{
+              width: `${previewDimensions.width * previewDimensions.scale}px`,
+              height: `${previewDimensions.height * previewDimensions.scale}px`,
+              transform: 'scale(1)',
+              transformOrigin: 'top left'
+            }}
+          >
+            <iframe
+              srcDoc={htmlContent}
+              className="w-full h-full border-0"
+              title={`${device.name} Preview`}
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+            />
+          </div>
+
+          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-2">
+            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+            <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+          </div>
+        </div>
+
+        {isGridView && (
+          <div className="bg-black/80 text-white px-3 py-1 rounded-full text-xs font-medium">
+            {device.name} • {previewDimensions.width}×{previewDimensions.height}
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -146,10 +196,7 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              // Grid view for multiple devices
-              console.log('Grid view coming soon')
-            }}
+            onClick={() => setIsGridView(!isGridView)}
           >
             <Grid3x3 className="w-4 h-4" />
           </Button>
@@ -165,50 +212,24 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
               background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)',
             }}
           >
-            <div 
-              className="relative bg-white rounded-lg shadow-2xl overflow-hidden"
-              style={{
-                width: `${deviceFrame.width * deviceFrame.scale}px`,
-                height: `${deviceFrame.height * deviceFrame.scale}px`,
-                border: '8px solid #2d2d2d',
-                borderRadius: '12px'
-              }}
-            >
-              {/* Device Notch/Camera */}
-              {selectedDevice === 'mobile' && (
-                <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-32 h-6 bg-black rounded-b-2xl"></div>
-              )}
-              
-              {/* Screen Content */}
-              <div 
-                className="bg-white overflow-hidden"
-                style={{
-                  width: `${dimensions.width * dimensions.scale}px`,
-                  height: `${dimensions.height * dimensions.scale}px`,
-                  transform: 'scale(1)',
-                  transformOrigin: 'top left'
-                }}
-              >
-                <iframe
-                  srcDoc={htmlContent}
-                  className="w-full h-full border-0"
-                  title="Device Preview"
-                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-                />
+            {isGridView ? (
+              <div className="grid w-full max-w-6xl grid-cols-1 gap-8 px-6 py-8 md:grid-cols-2">
+                {devices.map((device) => (
+                  <div key={device.id} className="flex justify-center">
+                    {renderDeviceFrame(device)}
+                  </div>
+                ))}
               </div>
+            ) : (
+              renderDeviceFrame()
+            )}
+          </div>
 
-              {/* Device Controls */}
-              <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-2">
-                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-              </div>
+          {!isGridView && (
+            <div className="absolute top-4 left-4 bg-black/80 text-white px-3 py-1 rounded-full text-xs font-medium">
+              {currentDevice.name} • {dimensions.width}×{dimensions.height}
             </div>
-          </div>
-
-          {/* Device Info Overlay */}
-          <div className="absolute top-4 left-4 bg-black/80 text-white px-3 py-1 rounded-full text-xs font-medium">
-            {currentDevice.name} • {dimensions.width}×{dimensions.height}
-          </div>
+          )}
         </div>
       </CardContent>
     </Card>

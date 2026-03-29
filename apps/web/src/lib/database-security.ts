@@ -1,4 +1,4 @@
-import { db } from '@nexaforge/db';
+import { db } from '@designos/db';
 import { validateInput, schemas } from './security';
 import { DatabaseError, ValidationError } from './errors';
 
@@ -71,7 +71,7 @@ export class SecureDatabase {
             thumbnail: true,
             framework: true,
             isPublished: true,
-            publishedUrl: true,
+            publishedSlug: true,
             createdAt: true,
             updatedAt: true,
             _count: {
@@ -220,9 +220,11 @@ export class SecureDatabase {
             userId,
             projectId: data.projectId,
             prompt: sanitizedPrompt,
+            enrichedPrompt: sanitizedPrompt,
             model: data.model,
-            tokensUsed: Math.max(0, Math.min(data.tokensUsed, 10000)), // Cap tokens
-            generationTime: Math.max(0, Math.min(data.generationTime, 300000)), // Cap at 5 minutes
+            tokensInput: Math.max(0, Math.min(data.tokensUsed, 10000)),
+            tokensOutput: 0,
+            generationMs: Math.max(0, Math.min(data.generationTime, 300000)),
           },
         }),
         db.user.update({

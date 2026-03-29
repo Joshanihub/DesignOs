@@ -64,6 +64,7 @@ import {
 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import { SkeletonAIGenerator, SkeletonDesignPreview, SkeletonGenerationProgress, SkeletonShuffleOptions } from '@/components/loading'
+import { FallbackDialog } from '@/components/ai/fallback-dialog'
 import { useFlowManager } from '@/lib/flow-system'
 import { useDataProvider } from '@/hooks/use-data-provider'
 import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
@@ -197,6 +198,16 @@ export default function AIGeneratorPage() {
   const [conversationHistory, setConversationHistory] = useState<{role: string, content: string}[]>([])
   const [streamProgress, setStreamProgress] = useState(0)
   const [streamPreview, setStreamPreview] = useState('')
+  
+  // Fallback dialog state
+  const [showFallbackDialog, setShowFallbackDialog] = useState(false)
+  const [fallbackError, setFallbackError] = useState<{
+    type: string
+    message: string
+    provider?: string
+    retryable: boolean
+  } | null>(null)
+  const [isRetrying, setIsRetrying] = useState(false)
 
   // Function definitions with useCallback - must be before useEffect that uses them
   const handleCopy = useCallback(() => {
@@ -233,6 +244,19 @@ export default function AIGeneratorPage() {
     setZoomLevel(68)
     setCurrentDevice(DEVICE_PRESETS[0])
   }, [])
+
+  // Helper functions
+  const getVibeString = () => {
+    const vibe = vibeValue
+    const complexity = complexityValue
+    let vibeDesc = vibe < 20 ? 'very corporate and professional' : 
+                   vibe < 45 ? 'professional' : 
+                   vibe > 80 ? 'very playful and creative' : 
+                   vibe > 55 ? 'creative and expressive' : 'balanced'
+    let compDesc = complexity < 30 ? 'very minimal and simple' : 
+                   complexity > 70 ? 'feature-rich and detailed' : 'moderate complexity'
+    return ` Design personality: ${vibeDesc}. Complexity level: ${compDesc}.`
+  }
 
   // Load saved designs only when gallery is opened and not yet loaded for this session
   const loadSavedDesigns = useCallback(async () => {
@@ -519,7 +543,30 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
           description: "The design generation was stopped because you navigated away",
           variant: "default",
         })
+      } else if (error instanceof Error && (error as any).type) {
+        // Handle structured error from API
+        const structuredError = error as any
+        announce('Design generation failed. Please try again.')
+        
+        // Show fallback dialog for retryable errors
+        if (structuredError.retryable || structuredError.fallbackRecommended) {
+          setFallbackError({
+            type: structuredError.type,
+            message: structuredError.message || error.message,
+            provider: structuredError.provider,
+            retryable: structuredError.retryable
+          })
+          setShowFallbackDialog(true)
+        } else {
+          // Show regular toast for non-retryable errors
+          toast({
+            title: "❌ Generation failed",
+            description: error.message,
+            variant: "destructive",
+          })
+        }
       } else {
+        // Handle generic errors
         announce('Design generation failed. Please try again.')
         toast({
           title: "❌ Generation failed",
@@ -534,6 +581,34 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     }
   }
 
+  // Fallback dialog handlers
+  const handleRetry = useCallback(async () => {
+    if (!fallbackError) return
+    setIsRetrying(true)
+    setShowFallbackDialog(false)
+    
+    // Retry by calling original prompt generation
+    try {
+      await handleGenerate(prompt)
+    } catch (error) {
+      console.error('Retry failed:', error)
+    } finally {
+      setIsRetrying(false)
+    }
+  }, [fallbackError, prompt])
+
+  const handleUseUserKey = useCallback(() => {
+    setShowFallbackDialog(false)
+    // Navigate to settings to add user key
+    window.location.href = '/settings/ai-providers'
+  }, [])
+
+  const handleAddUserKey = useCallback(() => {
+    setShowFallbackDialog(false)
+    // Navigate to settings to add user key
+    window.location.href = '/settings/ai-providers'
+  }, [])
+
   const cleanHtml = (html: string) => {
     let clean = html.trim()
     // Remove markdown fences
@@ -547,18 +622,6 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
       if (idx > 0) clean = clean.slice(idx)
     }
     return clean
-  }
-
-  const getVibeString = () => {
-    const vibe = vibeValue
-    const complexity = complexityValue
-    let vibeDesc = vibe < 20 ? 'very corporate and professional' : 
-                   vibe < 45 ? 'professional' : 
-                   vibe > 80 ? 'very playful and creative' : 
-                   vibe > 55 ? 'creative and expressive' : 'balanced'
-    let compDesc = complexity < 30 ? 'very minimal and simple' : 
-                   complexity > 70 ? 'feature-rich and detailed' : 'moderate complexity'
-    return ` Design personality: ${vibeDesc}. Complexity level: ${compDesc}.`
   }
 
   const handleShuffle = (instruction: string) => {

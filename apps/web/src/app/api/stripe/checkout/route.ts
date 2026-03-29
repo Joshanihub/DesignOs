@@ -1,48 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { auth, currentUser } from '@clerk/nextjs/server'
+import { z } from 'zod'
+
 import { stripe } from '@/lib/stripe'
-import { currentUser } from '@clerk/nextjs/server'
-import { db } from '@/lib/db'
+import { db } from '@designos/db'
+
+const checkoutSchema = z.object({
+  priceId: z.string().min(1),
+  userId: z.string().optional(),
+})
 
 export async function POST(req: NextRequest) {
   try {
-    const { priceId, userId } = await req.json()
-    
-    if (!priceId || !userId) {
-      return NextResponse.json(
-        { error: 'Price ID and User ID are required' },
-        { status: 400 }
-      )
-    }
-
-    const user = await currentUser()
-    if (!user || user.id !== userId) {
+    const { userId } = await auth()
+    if (!userId) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       )
     }
 
-    // Get or create Stripe customer
-    let customerId = (user as any).stripeCustomerId
-    
+    const { priceId } = checkoutSchema.parse(await req.json())
+    const clerkUser = await currentUser()
+
+    if (!clerkUser) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+
+    const dbUser = await db.user.findUnique({
+      where: { clerkId: userId },
+    })
+
+    if (!dbUser) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
+      )
+    }
+
+    let customerId = dbUser.stripeCustomerId
+
     if (!customerId) {
       const customer = await stripe.customers.create({
-        email: user.primaryEmailAddress?.emailAddress,
-        name: `${user.firstName} ${user.lastName || ''}`,
+        email: clerkUser.primaryEmailAddress?.emailAddress,
+        name: [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(' ') || 'DesignOS User',
         metadata: {
-          clerkId: user.id
-        }
+          clerkId: clerkUser.id,
+          dbUserId: dbUser.id,
+        },
       })
+
       customerId = customer.id
-      
-      // Update user with Stripe customer ID
+
       await db.user.update({
-        where: { id: user.id },
-        data: { stripeCustomerId: customerId }
+        where: { id: dbUser.id },
+        data: { stripeCustomerId: customerId },
       })
     }
 
-    // Create checkout session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       payment_method_types: ['card'],
@@ -53,20 +71,29 @@ export async function POST(req: NextRequest) {
         },
       ],
       mode: 'subscription',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/settings?success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/settings?canceled=true`,
+      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?success=true`,
+      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?canceled=true`,
       metadata: {
-        userId: user.id
+        clerkUserId: clerkUser.id,
+        dbUserId: dbUser.id,
       },
       allow_promotion_codes: true,
       billing_address_collection: 'auto',
       customer_update: {
-        address: 'auto'
-      }
+        address: 'auto',
+        name: 'auto',
+      },
     })
 
     return NextResponse.json({ sessionId: session.id })
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: 'Invalid checkout payload', details: error.flatten() },
+        { status: 400 }
+      )
+    }
+
     console.error('Checkout error:', error)
     return NextResponse.json(
       { error: 'Failed to create checkout session' },

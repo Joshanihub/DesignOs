@@ -283,7 +283,17 @@ export class RateLimiter {
 
     try {
       const requests = await this.getRequestsInWindow(key, windowStart);
-      const allRequests = await CacheService.get(key) || [];
+      const allRequests = (await CacheService.get(key)) || [];
+      if (!Array.isArray(allRequests)) {
+        // If it's not an array, treat it as empty
+        const emptyArray: any[] = [];
+        return {
+          totalRequests: 0,
+          requestsInWindow: requests.length,
+          oldestRequest: requests.length > 0 ? requests[0] : null,
+          newestRequest: requests.length > 0 ? requests[requests.length - 1] : null,
+        };
+      }
       
       return {
         totalRequests: allRequests.length,

@@ -1,18 +1,16 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useUser, SignOutButton } from '@clerk/nextjs'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { Switch } from '@/components/ui/switch'
 import { 
   User, 
-  Mail, 
   Bell, 
   Shield, 
   Palette,
@@ -38,9 +36,25 @@ export default function SettingsPage() {
     compactMode: (user?.publicMetadata?.compactMode as boolean) ?? false
   })
 
+  useEffect(() => {
+    if (isSignedIn === false) {
+      router.replace('/sign-in')
+    }
+  }, [isSignedIn, router])
 
-  if (!isSignedIn) {
-    router.push('/sign-in')
+  useEffect(() => {
+    setFormData({
+      firstName: user?.firstName || '',
+      lastName: user?.lastName || '',
+      emailNotifications: (user?.publicMetadata?.emailNotifications as boolean) ?? true,
+      projectUpdates: (user?.publicMetadata?.projectUpdates as boolean) ?? true,
+      marketingEmails: (user?.publicMetadata?.marketingEmails as boolean) ?? false,
+      darkMode: (user?.publicMetadata?.darkMode as boolean) ?? false,
+      compactMode: (user?.publicMetadata?.compactMode as boolean) ?? false
+    })
+  }, [user])
+
+  if (isSignedIn === false) {
     return null
   }
 
@@ -58,7 +72,7 @@ export default function SettingsPage() {
         title: "Profile Updated",
         description: "Your profile has been updated successfully"
       })
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description: "Failed to update profile",
@@ -75,7 +89,7 @@ export default function SettingsPage() {
         // Delete user account via Clerk API
         await user?.delete()
         router.push('/')
-      } catch (error) {
+      } catch {
         toast({
           title: "Error",
           description: "Failed to delete account",

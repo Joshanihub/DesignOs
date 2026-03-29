@@ -1,23 +1,33 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import { z } from 'zod';
 import { NextRequest } from 'next/server';
+import { Redis } from '@upstash/redis';
 import { RateLimitError } from '@/lib/errors';
 
 // Rate limiting storage (in production, use Redis)
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
+let redisClient: Redis | null = null;
 
 // Rate limiting configurations
 export const RATE_LIMITS = {
   API: { windowMs: 15 * 60 * 1000, max: 100 }, // 100 requests per 15 minutes
   AUTH: { windowMs: 15 * 60 * 1000, max: 5 },  // 5 auth attempts per 15 minutes
   AI_GENERATE: { windowMs: 60 * 1000, max: 10 }, // 10 AI generations per minute
+  AI_VISION: { windowMs: 60 * 1000, max: 5 }, // 5 vision analyses per minute
+  AI_CRITIQUE: { windowMs: 60 * 1000, max: 10 }, // 10 critiques per minute
+  AI_COPY: { windowMs: 60 * 1000, max: 15 }, // 15 copy generations per minute
+  AI_CLONE: { windowMs: 60 * 1000, max: 3 }, // 3 clones per minute
+  AI_BRIEF: { windowMs: 60 * 1000, max: 8 }, // 8 briefs per minute
+  AI_TEST_KEY: { windowMs: 60 * 1000, max: 10 }, // 10 key validation requests per minute
   PROJECT_CREATE: { windowMs: 60 * 1000, max: 5 }, // 5 projects per minute
+  PROJECT_REORDER: { windowMs: 60 * 1000, max: 30 }, // 30 reorders per minute
   DESIGNS_READ: { windowMs: 15 * 60 * 1000, max: 200 }, // 200 design reads per 15 minutes
   DESIGNS_WRITE: { windowMs: 60 * 1000, max: 20 }, // 20 design writes per minute
 } as const;
 
 // Input validation schemas
 export const schemas = {
-  userId: z.string().min(1).max(255).regex(/^user_[a-zA-Z0-9]+$/, 'Invalid user ID format'),
+  userId: z.string().min(1).max(255), // Remove strict regex - Clerk IDs vary in format
   projectId: z.string().uuid().min(1).max(255),
   projectName: z.string().min(1).max(100).regex(/^[a-zA-Z0-9\s\-_]+$/),
   projectDescription: z.string().max(1000).optional(),
@@ -26,9 +36,31 @@ export const schemas = {
   searchQuery: z.string().min(1).max(100).regex(/^[a-zA-Z0-9\s\-_]+$/),
   htmlContent: z.string().max(1000000), // 1MB limit
   cssContent: z.string().max(500000),  // 500KB limit
-  framework: z.enum(['HTML', 'REACT', 'VUE', 'NEXTJS']),
+  framework: z.enum(['HTML', 'REACT', 'VUE', 'NEXTJS', 'ANGULAR']),
   plan: z.enum(['FREE', 'PRO']),
 };
+
+function getRedisClient(): Redis | null {
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    return null;
+  }
+
+  if (!redisClient) {
+    redisClient = Redis.fromEnv();
+  }
+
+  return redisClient;
+}
+
+function getEncryptionKey(): Buffer {
+  const configuredSecret = process.env.ENCRYPTION_KEY;
+
+  if (!configuredSecret || configuredSecret.trim().length < 32) {
+    throw new Error('ENCRYPTION_KEY is not configured');
+  }
+
+  return createHash('sha256').update(configuredSecret).digest();
+}
 
 // SQL injection prevention
 export const sanitizeQuery = (query: string): string => {
@@ -49,6 +81,28 @@ export const sanitizeHtml = (html: string): string => {
     .replace(/on\w+\s*=/gi, '');
 };
 
+// URL sanitization
+export const sanitizeUrl = (url: string): string => {
+  // Basic URL sanitization
+  try {
+    // Remove potentially dangerous characters and protocols
+    const sanitized = url
+      .replace(/[<>"'\s]/g, '')
+      .replace(/javascript:/gi, '')
+      .replace(/data:/gi, '')
+      .replace(/vbscript:/gi, '');
+    
+    // Ensure the URL has a protocol
+    if (!sanitized.match(/^https?:\/\//)) {
+      return `https://${sanitized}`;
+    }
+    
+    return sanitized;
+  } catch (error) {
+    throw new Error('Invalid URL format');
+  }
+};
+
 // Rate limiting middleware
 export const rateLimit = async (
   identifier: string,
@@ -57,6 +111,29 @@ export const rateLimit = async (
   const config = RATE_LIMITS[limit];
   const now = Date.now();
   const key = `${limit}:${identifier}`;
+  const redis = getRedisClient();
+
+  if (redis) {
+    const redisWindowSeconds = Math.ceil(config.windowMs / 1000);
+
+    try {
+      const currentCount = await redis.incr(key);
+
+      if (currentCount === 1) {
+        await redis.expire(key, redisWindowSeconds);
+      }
+
+      if (currentCount > config.max) {
+        throw new RateLimitError(`Rate limit exceeded for ${limit}`);
+      }
+
+      return;
+    } catch (error) {
+      if (error instanceof RateLimitError) {
+        throw error;
+      }
+    }
+  }
   
   const record = rateLimitStore.get(key);
   
@@ -146,16 +223,37 @@ export const validatePasswordStrength = (password: string): boolean => {
 // API key validation
 export const validateApiKey = (apiKey: string): boolean => {
   // Basic API key format validation
-  return /^[a-zA-Z0-9_-]{20,}$/.test(apiKey);
+  return /^[A-Za-z0-9_\-:.]{20,}$/.test(apiKey.trim());
 };
 
-// Data encryption utilities (placeholder - use proper encryption in production)
+// Data encryption utilities
 export const encryptSensitiveData = (data: string): string => {
-  // In production, use proper encryption like AES-256
-  return Buffer.from(data).toString('base64');
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+
+  return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
 };
 
 export const decryptSensitiveData = (encryptedData: string): string => {
-  // In production, use proper decryption
-  return Buffer.from(encryptedData, 'base64').toString();
+  const [ivHex, authTagHex, encryptedHex] = encryptedData.split(':');
+
+  if (!ivHex || !authTagHex || !encryptedHex) {
+    throw new Error('Invalid encrypted payload');
+  }
+
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    getEncryptionKey(),
+    Buffer.from(ivHex, 'hex')
+  );
+  decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
+
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(encryptedHex, 'hex')),
+    decipher.final(),
+  ]);
+
+  return decrypted.toString('utf8');
 };

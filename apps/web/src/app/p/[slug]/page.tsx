@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { db } from '@nexaforge/db';
+import { db } from '@designos/db';
 import { RenderProject } from '@/components/project/render-project';
 
 interface PageProps {
@@ -99,13 +99,14 @@ export default async function PublishedProjectPage({
   // Convert database project to match Project type
   const convertedProject = {
     ...project,
+    htmlContent: project.htmlContent || '',
     description: project.description || undefined,
     thumbnail: project.thumbnail || undefined,
     cssContent: project.cssContent || undefined,
     jsContent: project.jsContent || undefined,
     componentTree: (project.componentTree as Record<string, any>) || {},
     designTokens: (project.designTokens as Record<string, any>) || {},
-    publishedUrl: project.publishedUrl || undefined,
+    publishedUrl: (project as any).publishedSlug,
     publishedAt: project.publishedAt || undefined,
     publishPassword: project.publishPassword || undefined,
     organizationId: project.organizationId || undefined,

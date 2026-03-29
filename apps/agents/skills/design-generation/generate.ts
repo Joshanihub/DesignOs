@@ -1,270 +1,252 @@
 import { Anthropic } from '@anthropic-ai/sdk';
-import { z } from 'zod';
 
-const DesignGenerationInputSchema = z.object({
-  prompt: z.string().min(10),
-  mode: z.enum(['landing-page', 'dashboard', 'portfolio', 'mobile-app', 'component']),
-  style: z.string(),
-  framework: z.enum(['html', 'react', 'vue', 'angular', 'svelte']),
-  industry: z.string().optional(),
-  colorTheme: z.string().optional(),
-  brandKit: z.object({
-    colors: z.array(z.string()).optional(),
-    fonts: z.array(z.string()).optional(),
-    logo: z.string().optional()
-  }).optional(),
-  constraints: z.object({
-    maxWidth: z.number().optional(),
-    loadTime: z.number().optional(),
-    accessibility: z.boolean().optional()
-  }).optional()
-});
+interface GenerationContext {
+  prompt: string;
+  designType?: string;
+  industry?: string;
+  aesthetic?: string;
+  colorDirection?: string;
+  technicalConstraints?: string[];
+}
 
-const DesignGenerationOutputSchema = z.object({
-  design: z.object({
-    html: z.string(),
-    css: z.string(),
-    framework: z.string(),
-    assets: z.array(z.object({
-      type: z.string(),
-      url: z.string(),
-      description: z.string()
-    }))
-  }),
-  metadata: z.object({
-    qualityScore: z.number().min(0).max(100),
-    accessibilityScore: z.number().min(0).max(100),
-    performanceScore: z.number().min(0).max(100),
-    originalityScore: z.number().min(0).max(100)
-  }),
-  reasoning: z.string()
-});
+interface GenerationResult {
+  success: boolean;
+  html?: string;
+  metadata?: {
+    title: string;
+    description: string;
+    tags: string[];
+    framework: string;
+    score: number;
+  };
+  score?: number;
+  suggestions?: string[];
+  tools_used?: string[];
+  execution_time?: number;
+}
 
 export class DesignGenerationSkill {
   private anthropic: Anthropic;
-  private qualityThreshold = 80;
-  private maxRetries = 3;
 
-  constructor(apiKey: string) {
-    this.anthropic = new Anthropic({ apiKey });
-  }
-
-  async generate(input: unknown): Promise<z.infer<typeof DesignGenerationOutputSchema>> {
-    const validatedInput = DesignGenerationInputSchema.parse(input);
-    
-    let attempt = 0;
-    let lastError: Error | null = null;
-
-    while (attempt < this.maxRetries) {
-      try {
-        const result = await this.attemptGeneration(validatedInput, attempt);
-        const qualityScore = this.calculateQualityScore(result);
-        
-        if (qualityScore >= this.qualityThreshold) {
-          return {
-            ...result,
-            metadata: {
-              ...result.metadata,
-              qualityScore
-            }
-          };
-        }
-        
-        throw new Error(`Quality score ${qualityScore} below threshold ${this.qualityThreshold}`);
-      } catch (error) {
-        lastError = error as Error;
-        attempt++;
-        
-        if (attempt < this.maxRetries) {
-          validatedInput.prompt = this.refinePrompt(validatedInput.prompt, error as Error);
-        }
-      }
-    }
-
-    throw new Error(`Generation failed after ${this.maxRetries} attempts. Last error: ${lastError?.message}`);
-  }
-
-  private async attemptGeneration(input: z.infer<typeof DesignGenerationInputSchema>, attempt: number) {
-    const systemPrompt = this.buildSystemPrompt(attempt);
-    const userPrompt = this.buildUserPrompt(input);
-
-    const response = await this.anthropic.messages.create({
-      model: 'claude-3-sonnet-20240229',
-      max_tokens: 4000,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }]
+  constructor() {
+    this.anthropic = new Anthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY || '',
     });
-
-    const content = response.content[0];
-    if (content.type !== 'text') {
-      throw new Error('Unexpected response type from Anthropic');
-    }
-
-    return this.parseResponse(content.text);
   }
 
-  private buildSystemPrompt(attempt: number): string {
-    const basePrompt = `
-You are a senior frontend designer with 10 years of experience creating production-ready designs.
-You must follow these design principles:
+  async generate(context: GenerationContext): Promise<GenerationResult> {
+    const startTime = Date.now();
 
-Gestalt Laws: Use proximity, similarity, continuity, closure, and figure-ground intentionally
-Visual Hierarchy: Apply F-pattern and Z-pattern reading flows
-8pt Grid System: All spacing must be multiples of 8px (4, 8, 16, 24, 32, 48, 64, 96)
-Color Theory: Follow 60/30/10 rule (dominant/secondary/accent)
-Typography Scale: Use Major Third (1.250) or Perfect Fourth (1.333) modular scale
-Contrast Ratios: WCAG 2.2 AA minimum (4.5:1 text, 3:1 UI)
-Fitts' Law: Interactive targets minimum 44x44px
-Miller's Law: Limit navigation to 5-9 items max
-Hick's Law: Use progressive disclosure
-Jakob's Law: Use familiar patterns
-Motion Design: Apply Disney 12 Principles
-Emotional Design: Address visceral, behavioral, reflective layers
-
-Technical Requirements:
-- Semantic HTML5 structure
-- CSS custom properties for theming
-- Responsive design with mobile-first approach
-- Accessibility compliance (WCAG 2.2 AA)
-- Performance optimized (sub-2s load time)
-- Clean, maintainable code
-
-Quality Standards:
-- Every design must score 80+/100 on quality rubric
-- No AI slop - each design must feel human-crafted
-- Original and creative, not cookie-cutter templates
-- Contextually appropriate for the industry
-- Technically sound and production-ready
-
-You must respond with a JSON object containing:
-1. design: { html, css, framework, assets }
-2. metadata: { accessibilityScore, performanceScore, originalityScore }
-3. reasoning: Explanation of design decisions
-`;
-
-    if (attempt > 0) {
-      return basePrompt + `\n\nThis is attempt ${attempt + 1}. Previous attempt failed. Focus on improving quality and addressing any issues.`;
-    }
-
-    return basePrompt;
-  }
-
-  private buildUserPrompt(input: z.infer<typeof DesignGenerationInputSchema>): string {
-    return `
-Generate a ${input.mode} design with the following specifications:
-
-Prompt: ${input.prompt}
-Style: ${input.style}
-Framework: ${input.framework}
-Industry: ${input.industry || 'General'}
-Color Theme: ${input.colorTheme || 'Auto'}
-
-${input.brandKit ? `
-Brand Kit:
-- Colors: ${input.brandKit.colors?.join(', ') || 'Not specified'}
-- Fonts: ${input.brandKit.fonts?.join(', ') || 'Not specified'}
-- Logo: ${input.brandKit.logo || 'Not specified'}
-` : ''}
-
-${input.constraints ? `
-Constraints:
-- Max Width: ${input.constraints.maxWidth || 'Not specified'}
-- Load Time: ${input.constraints.loadTime || 'Not specified'}s
-- Accessibility Required: ${input.constraints.accessibility || 'Yes'}
-` : ''}
-
-Create a complete, production-ready design that demonstrates senior-level expertise.
-Focus on visual hierarchy, user experience, and technical excellence.
-The design should be original, creative, and contextually appropriate.
-`;
-  }
-
-  private parseResponse(responseText: string): Omit<z.infer<typeof DesignGenerationOutputSchema>, 'metadata'> & { 
-    metadata: Omit<z.infer<typeof DesignGenerationOutputSchema>['metadata'], 'qualityScore'>
-  } {
     try {
-      const parsed = JSON.parse(responseText);
-      
-      // Validate response structure
-      if (!parsed.design || !parsed.metadata || !parsed.reasoning) {
-        throw new Error('Invalid response structure');
-      }
+      const enrichedContext = this.enrichContext(context);
+      const prompt = this.buildPrompt(enrichedContext);
 
-      return parsed;
+      const response = await this.anthropic.messages.create({
+        model: 'claude-3-5-sonnet-20241022',
+        max_tokens: 4000,
+        messages: [
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+      });
+
+      const html = this.extractHTML(response.content[0].type === 'text' ? response.content[0].text : '');
+      const score = await this.calculateQualityScore(html);
+
+      const result: GenerationResult = {
+        success: true,
+        html,
+        metadata: {
+          title: this.extractTitle(html),
+          description: this.extractDescription(html),
+          tags: this.generateTags(enrichedContext),
+          framework: 'html',
+          score,
+        },
+        score,
+        suggestions: this.generateSuggestions(score, html),
+        tools_used: [],
+        execution_time: Date.now() - startTime,
+      };
+
+      return result;
     } catch (error) {
-      throw new Error(`Failed to parse response: ${error}`);
+      return {
+        success: false,
+        suggestions: [`Error: ${error instanceof Error ? error.message : 'Unknown error'}`],
+        execution_time: Date.now() - startTime,
+      };
     }
   }
 
-  private calculateQualityScore(result: any): number {
+  private enrichContext(context: GenerationContext): GenerationContext {
+    return {
+      ...context,
+      colorDirection: context.colorDirection || 'dark with gold accents',
+      designType: context.designType || this.inferDesignType(context.prompt),
+      industry: context.industry || this.inferIndustry(context.prompt),
+      aesthetic: context.aesthetic || this.inferAesthetic(context.prompt),
+    };
+  }
+
+  private buildPrompt(context: GenerationContext): string {
+    return `
+You are a senior designer creating a production-quality HTML design for DesignOS.
+
+REQUIREMENTS:
+- Design Type: ${context.designType}
+- Industry: ${context.industry}
+- Aesthetic: ${context.aesthetic}
+- Color Scheme: ${context.colorDirection} (following DesignOS dark theme with gold accents)
+- Technical Constraints: ${context.technicalConstraints?.join(', ') || 'none'}
+
+DESIGNOS STANDARDS:
+- Use CSS custom properties: --dark, --dark2, --mid, --gold, --gold-light, --text, --text-muted, --border
+- Dark backgrounds with gold accents
+- Responsive design (320px to 2560px)
+- Semantic HTML5 structure
+- Smooth animations and hover states
+- All interactive elements must be functional
+- No Lorem Ipsum - use real content
+
+QUALITY REQUIREMENTS:
+- Typography: Clear hierarchy, distinctive fonts
+- Layout: Creative composition, visual interest
+- Color: Cohesive palette, proper contrast
+- Animation: Smooth entrances, meaningful interactions
+- Interactivity: Working buttons, forms, navigation
+- Code Quality: Clean, semantic, maintainable
+
+Generate a complete, single HTML file with embedded CSS and JavaScript that meets all requirements. Focus on creating a professional, modern design that showcases advanced web development capabilities.
+
+User request: ${context.prompt}
+`;
+  }
+
+  private extractHTML(text: string): string {
+    const htmlMatch = text.match(/```html\n([\s\S]*?)\n```/) || text.match(/<html[\s\S]*<\/html>/);
+    return htmlMatch ? htmlMatch[1] || htmlMatch[0] : text;
+  }
+
+  private async calculateQualityScore(html: string): Promise<number> {
     let score = 0;
-    const weights = {
-      visualAppeal: 25,
-      usability: 20,
-      technicalQuality: 20,
-      originality: 15,
-      brandConsistency: 10,
-      contextRelevance: 10
+    const maxScore = 100;
+
+    // Typography (15 points)
+    if (html.includes('<h1>') && html.includes('<h2>')) score += 5;
+    if (html.includes('font-family') || html.includes('font')) score += 5;
+    if (html.includes('font-size') || html.includes('text-size')) score += 5;
+
+    // Layout (15 points)
+    if (html.includes('display: flex') || html.includes('display: grid')) score += 5;
+    if (html.includes('position:') || html.includes('layout')) score += 5;
+    if (html.includes('width:') && html.includes('height:')) score += 5;
+
+    // Color (15 points)
+    if (html.includes('--gold') || html.includes('gold')) score += 5;
+    if (html.includes('--dark') || html.includes('background')) score += 5;
+    if (html.includes('color:') && html.includes('background-color')) score += 5;
+
+    // Animation (15 points)
+    if (html.includes('transition') || html.includes('animation')) score += 8;
+    if (html.includes(':hover') || html.includes('transform')) score += 7;
+
+    // Interactivity (15 points)
+    if (html.includes('<button') || html.includes('onclick')) score += 5;
+    if (html.includes('<form') || html.includes('input')) score += 5;
+    if (html.includes('addEventListener') || html.includes('event')) score += 5;
+
+    // Responsiveness (15 points)
+    if (html.includes('@media') || html.includes('responsive')) score += 8;
+    if (html.includes('max-width') || html.includes('min-width')) score += 7;
+
+    // Code Quality (10 points)
+    if (html.includes('<!DOCTYPE html>') && html.includes('<html')) score += 5;
+    if (html.includes('<head>') && html.includes('<body>')) score += 5;
+
+    return Math.min(score, maxScore);
+  }
+
+  private extractTitle(html: string): string {
+    const titleMatch = html.match(/<title>(.*?)<\/title>/);
+    return titleMatch ? titleMatch[1] : 'Generated Design';
+  }
+
+  private extractDescription(html: string): string {
+    const descMatch = html.match(/<meta name="description" content="(.*?)"/);
+    return descMatch ? descMatch[1] : 'Generated by DesignOS Agent';
+  }
+
+  private generateTags(context: GenerationContext): string[] {
+    const tags = [context.designType || 'web-design', context.industry || 'general'];
+    if (context.aesthetic) tags.push(context.aesthetic);
+    tags.push('designos', 'dark-theme', 'responsive');
+    return tags;
+  }
+
+  private generateSuggestions(score: number, html: string): string[] {
+    const suggestions = [];
+    if (score < 80) {
+      suggestions.push('Consider adding more sophisticated animations');
+    }
+    if (!html.includes('--gold')) {
+      suggestions.push('Add DesignOS gold accent colors');
+    }
+    if (!html.includes('@media')) {
+      suggestions.push('Implement responsive design breakpoints');
+    }
+    return suggestions;
+  }
+
+  private inferDesignType(prompt: string): string {
+    const types = {
+      landing: ['landing', 'homepage', 'front page', 'home'],
+      dashboard: ['dashboard', 'admin', 'panel', 'control'],
+      portfolio: ['portfolio', 'gallery', 'showcase', 'work'],
+      ecommerce: ['shop', 'store', 'product', 'buy', 'cart'],
+      blog: ['blog', 'article', 'post', 'news'],
     };
 
-    // Visual appeal assessment
-    score += this.assessVisualAppeal(result.design) * (weights.visualAppeal / 100);
-    
-    // Usability assessment
-    score += this.assessUsability(result.design) * (weights.usability / 100);
-    
-    // Technical quality assessment
-    score += result.metadata.accessibilityScore * (weights.technicalQuality / 100);
-    score += result.metadata.performanceScore * (weights.technicalQuality / 100);
-    
-    // Originality assessment
-    score += result.metadata.originalityScore * (weights.originality / 100);
-    
-    // Brand consistency assessment
-    score += this.assessBrandConsistency(result.design) * (weights.brandConsistency / 100);
-    
-    // Context relevance assessment
-    score += this.assessContextRelevance(result.design) * (weights.contextRelevance / 100);
-
-    return Math.round(score);
+    for (const [type, keywords] of Object.entries(types)) {
+      if (keywords.some(keyword => prompt.toLowerCase().includes(keyword))) {
+        return type;
+      }
+    }
+    return 'landing';
   }
 
-  private assessVisualAppeal(design: any): number {
-    // Implement visual appeal assessment logic
-    // Check for visual hierarchy, balance, color harmony, etc.
-    return 85; // Placeholder
+  private inferIndustry(prompt: string): string {
+    const industries = {
+      tech: ['tech', 'software', 'app', 'startup'],
+      finance: ['finance', 'bank', 'investment', 'money'],
+      healthcare: ['health', 'medical', 'doctor', 'hospital'],
+      creative: ['design', 'art', 'creative', 'agency'],
+      education: ['education', 'school', 'course', 'learn'],
+    };
+
+    for (const [industry, keywords] of Object.entries(industries)) {
+      if (keywords.some(keyword => prompt.toLowerCase().includes(keyword))) {
+        return industry;
+      }
+    }
+    return 'general';
   }
 
-  private assessUsability(design: any): number {
-    // Implement usability assessment logic
-    // Check for navigation clarity, interaction patterns, etc.
-    return 85; // Placeholder
-  }
+  private inferAesthetic(prompt: string): string {
+    const aesthetics = {
+      modern: ['modern', 'contemporary', 'clean', 'minimal'],
+      bold: ['bold', 'strong', 'vibrant', 'dynamic'],
+      elegant: ['elegant', 'sophisticated', 'luxury', 'premium'],
+      playful: ['playful', 'fun', 'colorful', 'creative'],
+    };
 
-  private assessBrandConsistency(design: any): number {
-    // Implement brand consistency assessment logic
-    // Check for consistent use of brand elements
-    return 85; // Placeholder
-  }
-
-  private assessContextRelevance(design: any): number {
-    // Implement context relevance assessment logic
-    // Check for industry and audience appropriateness
-    return 85; // Placeholder
-  }
-
-  private refinePrompt(originalPrompt: string, error: Error): string {
-    return `${originalPrompt}
-
-Previous attempt failed with: ${error.message}
-
-Please improve:
-1. Visual hierarchy and design principles
-2. Code quality and accessibility
-3. Originality and creativity
-4. Technical implementation
-5. Overall quality to achieve 80+/100 score
-
-Focus on creating a senior-level, production-ready design that demonstrates expertise.`;
+    for (const [aesthetic, keywords] of Object.entries(aesthetics)) {
+      if (keywords.some(keyword => prompt.toLowerCase().includes(keyword))) {
+        return aesthetic;
+      }
+    }
+    return 'modern';
   }
 }

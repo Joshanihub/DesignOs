@@ -11,6 +11,7 @@ const customJestConfig = {
   moduleNameMapping: {
     // Handle module aliases (this will be automatically configured for you based on your tsconfig.json paths)
     '^@/(.*)$': '<rootDir>/apps/web/src/$1',
+    '^@designos/(.*)$': '<rootDir>/packages/$1/src/$1',
     '^@nexaforge/(.*)$': '<rootDir>/packages/$1/src/$1',
   },
   testEnvironment: 'jest-environment-jsdom',

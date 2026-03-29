@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { createBillingPortalSession } from '@/lib/stripe';
-import { db } from '@nexaforge/db';
+import { db } from '@designos/db';
 
 export async function POST(req: NextRequest) {
   try {

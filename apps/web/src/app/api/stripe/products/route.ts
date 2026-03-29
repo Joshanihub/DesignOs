@@ -1,8 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripe'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
+    if (!process.env.STRIPE_SECRET_KEY) {
+      return NextResponse.json({ products: [] })
+    }
+
     const products = await stripe.products.list({
       active: true,
       limit: 10,

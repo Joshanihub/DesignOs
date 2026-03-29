@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Project } from '@nexaforge/types';
+import { Project } from '@designos/types';
 
 interface RenderProjectProps {
   project: Project;

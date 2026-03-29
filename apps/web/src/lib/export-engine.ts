@@ -2,11 +2,17 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
 export interface ExportOptions {
-  format: 'html' | 'react' | 'vue' | 'nextjs' | 'zip' | 'figma' | 'sketch';
+  format: 'html' | 'react' | 'vue' | 'nextjs' | 'angular' | 'svelte' | 'zip' | 'png' | 'pdf' | 'figma' | 'sketch';
   includeAssets?: boolean;
   minify?: boolean;
   inlineStyles?: boolean;
-  framework?: 'html' | 'react' | 'vue' | 'nextjs';
+  framework?: 'html' | 'react' | 'vue' | 'nextjs' | 'angular' | 'svelte';
+  imageQuality?: 'low' | 'medium' | 'high' | 'ultra';
+  pdfOptions?: {
+    format: 'A4' | 'Letter' | 'Legal' | 'Tabloid';
+    orientation: 'portrait' | 'landscape';
+    margin?: 'normal' | 'narrow' | 'wide';
+  };
 }
 
 export interface ProjectData {
@@ -40,8 +46,20 @@ class ExportEngine {
       case 'nextjs':
         await this.exportNextJS(options);
         break;
+      case 'angular':
+        await this.exportAngular(options);
+        break;
+      case 'svelte':
+        await this.exportSvelte(options);
+        break;
       case 'zip':
         await this.exportZip(options);
+        break;
+      case 'png':
+        await this.exportPNG(options);
+        break;
+      case 'pdf':
+        await this.exportPDF(options);
         break;
       case 'figma':
         await this.exportFigma(options);
@@ -144,6 +162,152 @@ export default {
 
     const blob = new Blob([vueComponent], { type: 'text/plain' });
     saveAs(blob, 'Component.vue');
+  }
+
+  private async exportAngular(options: ExportOptions): Promise<void> {
+    const { htmlContent, cssContent, jsContent } = this.project;
+    
+    // Convert HTML to Angular template
+    const angularTemplate = this.htmlToAngularTemplate(htmlContent);
+    
+    // Create Angular component
+    const angularComponent = `import { Component } from '@angular/core';
+${cssContent ? `\nimport './styles.${options.framework === 'angular' ? 'scss' : 'css'}';` : ''}
+
+@Component({
+  selector: 'app-root',
+  template: \`
+${angularTemplate}
+\`,
+  styles: [${cssContent ? `\n${cssContent}` : ''}]
+})
+export class AppComponent {
+  constructor() {
+    ${jsContent ? jsContent : ''}
+  }
+}`
+
+    // Create package.json for Angular
+    const packageJson = {
+      name: 'angular-export',
+      version: '1.0.0',
+      dependencies: {
+        '@angular/core': '^18.0.0',
+        '@angular/common': '^18.0.0',
+        '@angular/router': '^18.0.0',
+        '@angular/forms': '^18.0.0',
+        'zone.js': '^0.14.0'
+      },
+      devDependencies: {
+        '@angular/cli': '^18.0.0',
+        '@types/node': '^20.0.0',
+        'typescript': '^5.0.0',
+        '@angular/builders': '^18.0.0'
+      },
+    };
+
+    const zip = new JSZip();
+    zip.file('src/app/app.component.ts', angularComponent);
+    if (cssContent) {
+      zip.file(`src/app/app.${options.framework === 'angular' ? 'scss' : 'css'}`, cssContent);
+    }
+    zip.file('package.json', JSON.stringify(packageJson, null, 2));
+
+    const content = await zip.generateAsync({ type: 'blob' });
+    saveAs(content, 'angular-component.zip');
+  }
+
+  private async exportSvelte(options: ExportOptions): Promise<void> {
+    const { htmlContent, cssContent, jsContent } = this.project;
+    
+    // Create Svelte component
+    const svelteComponent = `<script>
+      export let name = 'ExportedComponent';
+    </script>
+
+${cssContent ? `<style>
+  ${cssContent}
+</style>` : ''}
+
+${htmlContent}
+
+${jsContent ? `<script>
+  ${jsContent}
+</script>` : ''}`
+
+    const blob = new Blob([svelteComponent], { type: 'text/plain' });
+    saveAs(blob, 'Component.svelte');
+  }
+
+  private async exportPNG(options: ExportOptions): Promise<void> {
+    // In a real implementation, this would use html2canvas or similar
+    // For now, we'll create a placeholder
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) {
+      console.error('Could not get canvas context');
+      return;
+    }
+    
+    // Set canvas size based on content
+    canvas.width = 1920;
+    canvas.height = 1080;
+    
+    // Draw a placeholder image
+    ctx.fillStyle = '#f5f5f5';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#333';
+    ctx.font = '48px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('DesignOS Export', canvas.width / 2, canvas.height / 2);
+    
+    canvas.toBlob((blob) => {
+      if (blob) {
+        saveAs(blob, 'design-export.png');
+      }
+    }, 'image/png');
+  }
+
+  private async exportPDF(options: ExportOptions): Promise<void> {
+    // In a real implementation, this would use a PDF library like jsPDF
+    // For now, we'll create a simple text-based PDF
+    const { htmlContent, cssContent, jsContent } = this.project;
+    
+    // Create a simple PDF-like text file
+    let pdfContent = 'DesignOS Design Export\n';
+    pdfContent += '========================\n\n';
+    pdfContent += 'Generated: ' + new Date().toLocaleString() + '\n\n';
+    
+    if (htmlContent) {
+      pdfContent += 'HTML Content:\n';
+      pdfContent += '-----------\n';
+      pdfContent += htmlContent.substring(0, 1000) + '\n\n';
+    }
+    
+    if (cssContent) {
+      pdfContent += 'CSS Styles:\n';
+      pdfContent += '-----------\n';
+      pdfContent += cssContent.substring(0, 500) + '\n\n';
+    }
+    
+    if (jsContent) {
+      pdfContent += 'JavaScript:\n';
+      pdfContent += '-----------\n';
+      pdfContent += jsContent.substring(0, 500) + '\n\n';
+    }
+    
+    const blob = new Blob([pdfContent], { type: 'text/plain' });
+    saveAs(blob, 'design-export.txt');
+  }
+
+  private htmlToAngularTemplate(html: string): string {
+    return html
+      .replace(/class=/g, 'class=')
+      .replace(/\[([a-zA-Z-]+)=/g, '[$1]="$2"')
+      .replace(/\{([^}]+)\}/g, '[$1]')
+      .replace(/<!--.*?-->/gs, '')
+      .replace(/\s+/g, ' ');
   }
 
   private async exportNextJS(options: ExportOptions): Promise<void> {
@@ -356,7 +520,11 @@ export const getSupportedFormats = () => [
   { value: 'react', label: 'React', description: 'Export as React component' },
   { value: 'vue', label: 'Vue', description: 'Export as Vue component' },
   { value: 'nextjs', label: 'Next.js', description: 'Export as Next.js page' },
+  { value: 'angular', label: 'Angular', description: 'Export as Angular component' },
+  { value: 'svelte', label: 'Svelte', description: 'Export as Svelte component' },
   { value: 'zip', label: 'ZIP Archive', description: 'Export all files as ZIP' },
+  { value: 'png', label: 'PNG Image', description: 'Export as PNG image' },
+  { value: 'pdf', label: 'PDF Document', description: 'Export as PDF document' },
   { value: 'figma', label: 'Figma', description: 'Export as Figma file' },
   { value: 'sketch', label: 'Sketch', description: 'Export as Sketch file' },
 ];

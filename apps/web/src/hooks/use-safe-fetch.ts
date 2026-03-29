@@ -130,7 +130,25 @@ export function useSafeFetch(componentId: string) {
       })
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+        // Try to parse structured error response
+        let errorData
+        try {
+          errorData = await response.json()
+        } catch {
+          // If JSON parsing fails, use status text
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+        }
+        
+        // Create structured error with fallback information
+        const error = new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
+        ;(error as any).type = errorData.type || 'http_error'
+        ;(error as any).status = response.status
+        ;(error as any).retryable = errorData.retryable ?? false
+        ;(error as any).fallbackRecommended = errorData.fallbackRecommended ?? false
+        ;(error as any).fallbackOptions = errorData.fallbackOptions
+        ;(error as any).provider = errorData.provider
+        
+        throw error
       }
 
       const reader = response.body?.getReader()

@@ -1,0 +1,153 @@
+{
+  "timestamp": "2026-03-28T09:26:02.167Z",
+  "score": 50,
+  "analysis": {
+    "owaspTop10": {
+      "A01": {
+        "name": "Broken Access Control",
+        "description": "Verify proper authentication and authorization",
+        "status": "pass",
+        "issues": [],
+        "recommendations": []
+      },
+      "A02": {
+        "name": "Cryptographic Failures",
+        "description": "Check for proper encryption and secure data handling",
+        "status": "fail",
+        "issues": [
+          "No environment configuration found"
+        ],
+        "recommendations": [
+          "Set up environment variables"
+        ]
+      },
+      "A03": {
+        "name": "Injection",
+        "status": "error",
+        "error": "Cannot read properties of undefined (reading 'status')"
+      },
+      "A04": {
+        "name": "Insecure Design",
+        "description": "Review security architecture and controls",
+        "status": "pass",
+        "issues": [],
+        "recommendations": []
+      },
+      "A05": {
+        "name": "Security Misconfiguration",
+        "description": "Check for proper security configurations",
+        "status": "pass",
+        "issues": [],
+        "recommendations": []
+      },
+      "A06": {
+        "name": "Vulnerable Components",
+        "status": "error",
+        "error": "Cannot read properties of undefined (reading 'passed')"
+      },
+      "A07": {
+        "name": "Identity & Authentication Failures",
+        "description": "Verify proper user authentication",
+        "status": "pass",
+        "issues": [],
+        "recommendations": []
+      },
+      "A08": {
+        "name": "Software & Data Integrity Failures",
+        "description": "Check for proper data validation and integrity",
+        "status": "pass",
+        "issues": [],
+        "recommendations": []
+      },
+      "A09": {
+        "name": "Logging & Monitoring Failures",
+        "description": "Verify proper logging and monitoring",
+        "status": "fail",
+        "issues": [
+          "Missing error logging/monitoring"
+        ],
+        "recommendations": [
+          "Implement proper logging and monitoring"
+        ]
+      },
+      "A10": {
+        "name": "Server-Side Request Forgery (SSRF)",
+        "description": "Check for SSRF protection",
+        "status": "fail",
+        "issues": [
+          "Potential SSRF vulnerabilities"
+        ],
+        "recommendations": [
+          "Implement URL allowlist for external requests"
+        ]
+      }
+    },
+    "dependencies": {
+      "vulnerabilities": {},
+      "totalVulnerabilities": 0,
+      "criticalVulnerabilities": 0,
+      "highVulnerabilities": 0,
+      "moderateVulnerabilities": 0,
+      "lowVulnerabilities": 0,
+      "status": "completed"
+    },
+    "cspValidation": {
+      "hasCSP": false,
+      "config": {},
+      "status": "fail",
+      "recommendations": [
+        "Implement Content Security Policy headers"
+      ]
+    },
+    "xssProtection": {
+      "checks": [
+        {
+          "name": "X-XSS-Protection Header",
+          "status": "fail",
+          "issues": []
+        },
+        {
+          "name": "Input Sanitization",
+          "status": "fail",
+          "issues": []
+        },
+        {
+          "name": "Output Encoding",
+          "status": "pass",
+          "issues": []
+        },
+        {
+          "name": "React XSS Protection",
+          "status": "pass",
+          "issues": []
+        }
+      ],
+      "overallStatus": "fail"
+    },
+    "csrfProtection": {
+      "hasCSRFProtection": false,
+      "status": "warning",
+      "recommendations": [
+        "Consider implementing CSRF protection for state-changing operations"
+      ]
+    },
+    "sqlInjection": {
+      "risksFound": 0,
+      "riskFiles": [],
+      "status": "pass",
+      "recommendations": []
+    },
+    "recommendations": [],
+    "score": 50
+  },
+  "recommendations": [
+    "Set up environment variables",
+    "Implement proper logging and monitoring",
+    "Implement URL allowlist for external requests",
+    "Implement Content Security Policy"
+  ],
+  "nextSteps": [
+    "Focus on implementing missing security controls",
+    "Implement Content Security Policy headers"
+  ]
+}

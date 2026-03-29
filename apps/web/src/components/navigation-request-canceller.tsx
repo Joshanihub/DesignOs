@@ -14,13 +14,13 @@ export function NavigationRequestCanceller() {
   useEffect(() => {
     if (previousPathname.current !== pathname) {
       const cancelled = requestUtils.cancelAll()
-      console.log(`🧹 Navigation detected: ${previousPathname.current} → ${pathname}`)
-      console.log(`🚫 Cancelled ${cancelled} active requests due to navigation`)
+      console.debug(`🧹 Navigation detected: ${previousPathname.current} → ${pathname}`)
+      console.debug(`🚫 Cancelled ${cancelled} active requests due to navigation`)
       
       // Clear any pending operations
       if (cancelled > 0) {
         // Optional: Show toast notification for cancelled operations
-        console.log('⚠️ Some operations were cancelled due to navigation')
+        console.debug('⚠️ Some operations were cancelled due to navigation')
       }
     }
     previousPathname.current = pathname
@@ -36,7 +36,7 @@ export function NavigationRequestCanceller() {
     const handleRouteChange = () => {
       // Cancel requests immediately when route change starts
       const cancelled = requestUtils.cancelAll()
-      console.log(`🛣️ Route change initiated: ${cancelled} requests cancelled`)
+      console.debug(`🛣️ Route change initiated: ${cancelled} requests cancelled`)
     }
 
     // Wrap router methods
@@ -73,7 +73,7 @@ export function NavigationRequestCanceller() {
   useEffect(() => {
     const handlePageUnload = () => {
       requestUtils.cancelAll()
-      console.log('🧹 Page unloading: All requests cancelled')
+      console.debug('🧹 Page unloading: All requests cancelled')
     }
 
     window.addEventListener('beforeunload', handlePageUnload)
@@ -99,7 +99,7 @@ export function usePageRequestCleanup(pageId: string) {
       // Cancel page-specific requests when component unmounts
       const cancelled = requestUtils.cancelByPattern(pageId)
       if (cancelled > 0) {
-        console.log(`🧹 Page cleanup: Cancelled ${cancelled} requests for ${pageId}`)
+        console.debug(`🧹 Page cleanup: Cancelled ${cancelled} requests for ${pageId}`)
       }
     }
   }, [pageId, pathname])
@@ -112,7 +112,7 @@ export function usePageRequestCleanup(pageId: string) {
       // This runs when component unmounts (navigating away)
       if (pathname !== currentPath) {
         const cancelled = requestUtils.cancelByPattern(pageId)
-        console.log(`🚫 Leaving page ${pageId}: ${cancelled} requests cancelled`)
+        console.debug(`🚫 Leaving page ${pageId}: ${cancelled} requests cancelled`)
       }
     }
   }, [pageId, pathname])

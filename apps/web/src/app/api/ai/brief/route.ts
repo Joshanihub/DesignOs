@@ -1,6 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { Anthropic } from '@anthropic-ai/sdk';
-import { z } from 'zod';
+import { NextRequest, NextResponse } from 'next/server'
+import { currentUser } from '@clerk/nextjs/server'
+import Anthropic from '@anthropic-ai/sdk'
+import { z } from 'zod'
+import { rateLimit, getClientIp } from '@/lib/security'
+import { RateLimitError } from '@/lib/errors'
+import { ensureUserInDatabase, db } from '@/lib/user-sync'
 
 const BriefGenerationInputSchema = z.object({
   idea: z.string().min(10),
@@ -81,8 +85,18 @@ const anthropic = new Anthropic({
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const validatedInput = BriefGenerationInputSchema.parse(body);
+    const user = await currentUser()
+    
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Rate limiting
+    const clientIp = getClientIp(request)
+    await rateLimit(`ai_brief:${user.id}:${clientIp}`, 'AI_BRIEF')
+
+    const body = await request.json()
+    const validatedInput = BriefGenerationInputSchema.parse(body)
 
     const systemPrompt = `You are a senior product manager and design strategist with 15+ years of experience creating comprehensive project briefs.
 You excel at transforming rough ideas into detailed, actionable project specifications.
@@ -137,12 +151,15 @@ ${validatedInput.constraints.business ? `- Business: ${validatedInput.constraint
 
 Transform this into a detailed, professional project brief that a design and development team can execute successfully.`;
 
+    // Ensure user exists in database
+    const dbUser = await ensureUserInDatabase(user.id)
+
     const response = await anthropic.messages.create({
       model: 'claude-3-sonnet-20240229',
       max_tokens: 4000,
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }]
-    });
+    })
 
     const content = response.content[0];
     if (content.type !== 'text') {
@@ -158,21 +175,49 @@ Transform this into a detailed, professional project brief that a design and dev
 
     const validatedOutput = BriefGenerationOutputSchema.parse(briefData);
 
-    return NextResponse.json(validatedOutput);
+    // Record brief generation in database (commented out until model is added)
+    // await db.designBrief.create({
+    //   data: {
+    //     userId: dbUser.id,
+    //     idea: validatedInput.idea,
+    //     projectType: validatedInput.context.projectType,
+    //     industry: validatedInput.context.industry,
+    //     targetAudience: validatedInput.context.targetAudience,
+    //     projectSummary: validatedOutput.projectSummary,
+    //     objectives: validatedOutput.objectives,
+    //     designRequirements: validatedOutput.designRequirements,
+    //     functionalRequirements: validatedOutput.functionalRequirements,
+    //     metadata: {
+    //       goals: validatedInput.context.goals,
+    //       timeline: validatedInput.context.timeline,
+    //       budget: validatedInput.context.budget,
+    //       constraints: validatedInput.constraints
+    //     }
+    //   }
+    // })
+
+    return NextResponse.json(validatedOutput)
 
   } catch (error) {
-    console.error('Brief generation error:', error);
+    console.error('Brief generation error:', error)
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: 'Invalid input format', details: error.errors },
         { status: 400 }
-      );
+      )
+    }
+
+    if (error instanceof RateLimitError) {
+      return NextResponse.json(
+        { error: 'Rate limit exceeded', type: 'rate_limit' },
+        { status: 429 }
+      )
     }
 
     return NextResponse.json(
-      { error: 'Failed to generate brief' },
+      { error: 'Failed to generate brief', type: 'server_error' },
       { status: 500 }
-    );
+    )
   }
 }

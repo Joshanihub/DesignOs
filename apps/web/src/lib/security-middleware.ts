@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit, getClientIp, securityHeaders, RATE_LIMITS } from './security';
-import { RateLimitError } from '@/lib/errors';
+import { 
+  RateLimitError, 
+  ValidationError, 
+  AuthenticationError,
+  createErrorResponse,
+  withErrorHandler,
+  ErrorType 
+} from './error-handler';
 
 // Security middleware for API routes
 export async function securityMiddleware(
@@ -22,9 +29,8 @@ export async function securityMiddleware(
   // Check allowed methods
   const method = req.method;
   if (!allowedMethods.includes(method)) {
-    return NextResponse.json(
-      { error: 'Method not allowed' },
-      { status: 405 }
+    return createErrorResponse(
+      new ValidationError(`Method ${method} not allowed`)
     );
   }
 
@@ -35,10 +41,7 @@ export async function securityMiddleware(
       await rateLimit(`${rateLimitKey}:${clientIp}`, rateLimitType);
     } catch (error) {
       if (error instanceof RateLimitError) {
-        return NextResponse.json(
-          { error: 'Rate limit exceeded' },
-          { status: 429 }
-        );
+        return createErrorResponse(error);
       }
       throw error;
     }

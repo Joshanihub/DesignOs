@@ -1,0 +1,33 @@
+{
+  "name": "@designos/docs",
+  "version": "1.0.0",
+  "description": "Documentation site for DesignOS",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "export": "next export"
+  },
+  "dependencies": {
+    "next": "15.5.14",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "nextra": "^2.13.4",
+    "nextra-theme-docs": "^2.13.4",
+    "typescript": "^5.6.3",
+    "tailwindcss": "^3.4.14",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "lucide-react": "^0.451.0",
+    "rehype-prism-plus": "^2.0.0",
+    "remark-gfm": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.8.1",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "eslint": "^10.1.0",
+    "eslint-config-next": "^16.2.1"
+  }
+}
