@@ -432,22 +432,6 @@
     "preBuildCommand": "npm run lint && npm run type-check",
     "postBuildCommand": "npm run test:ci"
   },
-  "analytics": {
-    "enabled": true,
-    "provider": "posthog"
-  },
-  "monitoring": {
-    "enabled": true,
-    "provider": "sentry"
-  },
-  "logging": {
-    "enabled": true,
-    "provider": "axiom"
-  },
-  "edge": {
-    "enabled": true,
-    "regions": ["iad1", "cle1", "hnd1"]
-  },
   "experimental": {
     "turbo": {
       "enabled": true

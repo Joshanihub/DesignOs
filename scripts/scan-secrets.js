@@ -56,10 +56,13 @@ function scanFile(filePath) {
     const content = fs.readFileSync(filePath, 'utf8');
     const results = [];
     
+    // Skip Vercel environment variable references (@variable_name)
+    const cleanContent = content.replace(/"@[a-zA-Z0-9_]+"/g, '"VERCEL_VAR_REF"');
+    
     SECRET_PATTERNS.forEach(({ name, pattern }) => {
-      const matches = content.match(pattern);
+      const matches = cleanContent.match(pattern);
       if (matches) {
-        const lines = content.split('\n');
+        const lines = cleanContent.split('\n');
         matches.forEach(match => {
           const lineNumber = lines.findIndex(line => line.includes(match)) + 1;
           results.push({
