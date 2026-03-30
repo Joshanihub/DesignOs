@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execSync } = require('node:child_process');
 
 // Try to use chalk for colored output, fallback to plain text
 let chalk;
 try {
   chalk = require('chalk');
-} catch (e) {
+} catch {
+  // Chalk not available, use plain text
   chalk = {
     red: (text) => text,
     green: (text) => text,
@@ -20,32 +21,32 @@ try {
 
 // Patterns that might indicate secrets (more specific to avoid false positives)
 const SECRET_PATTERNS = [
-  { name: 'Clerk Secret Key', pattern: /sk_test_[a-zA-Z0-9_-]{40,}/gi },
-  { name: 'Clerk Live Secret Key', pattern: /sk_live_[a-zA-Z0-9_-]{40,}/gi },
-  { name: 'Clerk Publishable Key', pattern: /pk_test_[a-zA-Z0-9_-]{40,}/gi },
-  { name: 'Clerk Live Publishable Key', pattern: /pk_live_[a-zA-Z0-9_-]{40,}/gi },
-  { name: 'Google API Key', pattern: /AIza[0-9A-Za-z_-]{35}/g },
-  { name: 'AWS Access Key', pattern: /AKIA[0-9A-Z]{16}/g },
-  { name: 'GitHub Personal Access Token', pattern: /ghp_[a-zA-Z0-9]{36}/g },
-  { name: 'GitLab Personal Access Token', pattern: /glpat-[a-zA-Z0-9_-]{20}/g },
-  { name: 'Slack Bot Token', pattern: /xoxb-[0-9]{10}-[0-9]{10}-[a-zA-Z0-9]{24}/g },
-  { name: 'Anthropic API Key', pattern: /sk-ant-api03-[a-zA-Z0-9_-]{95}/g },
-  { name: 'Stripe Webhook Secret', pattern: /whsec_[a-zA-Z0-9]{24,}/g },
-  { name: 'OpenAI API Key', pattern: /sk-[a-zA-Z0-9]{48}/g },
-  { name: 'Database Connection String', pattern: /(mongodb|postgres|mysql):\/\/[^:]+:[^@]+@[^\/]+/gi },
+  { name: 'Clerk Secret Key', pattern: /sk_test_[\w-]{40,}/gi },
+  { name: 'Clerk Live Secret Key', pattern: /sk_live_[\w-]{40,}/gi },
+  { name: 'Clerk Publishable Key', pattern: /pk_test_[\w-]{40,}/gi },
+  { name: 'Clerk Live Publishable Key', pattern: /pk_live_[\w-]{40,}/gi },
+  { name: 'Google API Key', pattern: /AIza[\w-]{35}/g },
+  { name: 'AWS Access Key', pattern: /AKIA[\dA-Z]{16}/g },
+  { name: 'GitHub Personal Access Token', pattern: /ghp_[\w]{36}/g },
+  { name: 'GitLab Personal Access Token', pattern: /glpat-[\w-]{20}/g },
+  { name: 'Slack Bot Token', pattern: /xoxb-[\d]{10}-[\d]{10}-[\w]{24}/g },
+  { name: 'Anthropic API Key', pattern: /sk-ant-api03-[\w-]{95}/g },
+  { name: 'Stripe Webhook Secret', pattern: /whsec_[\w]{24,}/g },
+  { name: 'OpenAI API Key', pattern: /sk-[\w]{48}/g },
+  { name: 'Database Connection String', pattern: /(mongodb|postgres|mysql):\/\/[^:]+:[^@]+@[^/]+/gi },
   { name: 'Private Key', pattern: /-----BEGIN (RSA |OPENSSH |DSA |EC |PGP )?PRIVATE KEY-----/gi }
 ];
 
-const SKIP_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.pdf', '.zip', '.tar', '.gz', '.json', '.lock', '.md', '.txt', '.html', '.css', '.js', '.ts', '.tsx', '.jsx'];
-const SKIP_DIRECTORIES = ['node_modules', '.next', '.turbo', 'dist', 'build', '.git'];
+const SKIP_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.pdf', '.zip', '.tar', '.gz', '.json', '.lock', '.md', '.txt', '.html', '.css', '.js', '.ts', '.tsx', '.jsx']);
+const SKIP_DIRECTORIES = new Set(['node_modules', '.next', '.turbo', 'dist', 'build', '.git']);
 
 function shouldSkipFile(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const dirParts = filePath.split(path.sep);
   const fileName = path.basename(filePath).toLowerCase();
   
-  if (SKIP_EXTENSIONS.includes(ext)) return true;
-  if (dirParts.some(part => SKIP_DIRECTORIES.includes(part))) return true;
+  if (SKIP_EXTENSIONS.has(ext)) return true;
+  if (dirParts.some(part => SKIP_DIRECTORIES.has(part))) return true;
   if (filePath.includes('.env') && !filePath.endsWith('.env.example')) return true;
   if (filePath.includes('scan-secrets.js')) return true; // Skip the scanner itself
   if (filePath.endsWith('.env.example')) return true; // Skip .env.example template file
@@ -54,6 +55,8 @@ function shouldSkipFile(filePath) {
   if (fileName.includes('dependenc') || fileName.includes('deployment') || fileName.includes('design')) return true; // Skip other documentation
   if (filePath.includes('package-lock.json')) return true; // Skip package lock files
   if (filePath.includes('layout.tsx') || filePath.includes('ClerkProvider.tsx')) return true; // Skip legitimate Clerk usage
+  if (filePath.includes('setup-security.sh')) return true; // Skip setup script with examples
+  if (filePath.includes('SECRET_PATTERNS')) return true; // Skip scanner's own pattern definitions
   
   return false;
 }
@@ -64,7 +67,7 @@ function scanFile(filePath) {
     const results = [];
     
     // Skip Vercel environment variable references (@variable_name)
-    const cleanContent = content.replace(/@[a-zA-Z0-9_]+/g, 'VERCEL_VAR_REF');
+    const cleanContent = content.replaceAll(/@[\w]+/g, 'VERCEL_VAR_REF');
     
     SECRET_PATTERNS.forEach(({ name, pattern }) => {
       const matches = cleanContent.match(pattern);
@@ -82,7 +85,8 @@ function scanFile(filePath) {
     });
     
     return results;
-  } catch (error) {
+  } catch {
+    // File read error, skip this file
     return [];
   }
 }
@@ -116,7 +120,7 @@ function main() {
       const gitFiles = execSync('git ls-files', { encoding: 'utf8' });
       filesToCheck = gitFiles.trim().split('\n');
       performScan();
-    } catch (error) {
+    } catch {
       console.log(chalk.red('Error: Not a git repository or git command failed'));
       process.exit(1);
     }
