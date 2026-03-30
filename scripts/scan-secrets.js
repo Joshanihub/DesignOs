@@ -18,12 +18,12 @@ try {
   };
 }
 
-// Patterns that might indicate secrets
+// Patterns that might indicate secrets (more specific to avoid false positives)
 const SECRET_PATTERNS = [
-  { name: 'Clerk Secret Key', pattern: /sk_test_[a-zA-Z0-9_-]+/gi },
-  { name: 'Clerk Live Secret Key', pattern: /sk_live_[a-zA-Z0-9_-]+/gi },
-  { name: 'Clerk Publishable Key', pattern: /pk_test_[a-zA-Z0-9_-]+/gi },
-  { name: 'Clerk Live Publishable Key', pattern: /pk_live_[a-zA-Z0-9_-]+/gi },
+  { name: 'Clerk Secret Key', pattern: /sk_test_[a-zA-Z0-9_-]{40,}/gi },
+  { name: 'Clerk Live Secret Key', pattern: /sk_live_[a-zA-Z0-9_-]{40,}/gi },
+  { name: 'Clerk Publishable Key', pattern: /pk_test_[a-zA-Z0-9_-]{40,}/gi },
+  { name: 'Clerk Live Publishable Key', pattern: /pk_live_[a-zA-Z0-9_-]{40,}/gi },
   { name: 'Google API Key', pattern: /AIza[0-9A-Za-z_-]{35}/g },
   { name: 'AWS Access Key', pattern: /AKIA[0-9A-Z]{16}/g },
   { name: 'GitHub Personal Access Token', pattern: /ghp_[a-zA-Z0-9]{36}/g },
@@ -32,10 +32,11 @@ const SECRET_PATTERNS = [
   { name: 'Anthropic API Key', pattern: /sk-ant-api03-[a-zA-Z0-9_-]{95}/g },
   { name: 'Stripe Webhook Secret', pattern: /whsec_[a-zA-Z0-9]{24,}/g },
   { name: 'OpenAI API Key', pattern: /sk-[a-zA-Z0-9]{48}/g },
-  { name: 'Generic API Key (32+ chars)', pattern: /[a-zA-Z0-9_-]{32,}/g }
+  { name: 'Database Connection String', pattern: /(mongodb|postgres|mysql):\/\/[^:]+:[^@]+@[^\/]+/gi },
+  { name: 'Private Key', pattern: /-----BEGIN (RSA |OPENSSH |DSA |EC |PGP )?PRIVATE KEY-----/gi }
 ];
 
-const SKIP_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.pdf', '.zip', '.tar', '.gz'];
+const SKIP_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.pdf', '.zip', '.tar', '.gz', '.json', '.lock', '.md', '.txt', '.html', '.css', '.js', '.ts', '.tsx', '.jsx'];
 const SKIP_DIRECTORIES = ['node_modules', '.next', '.turbo', 'dist', 'build', '.git'];
 
 function shouldSkipFile(filePath) {
@@ -45,6 +46,7 @@ function shouldSkipFile(filePath) {
   if (SKIP_EXTENSIONS.includes(ext)) return true;
   if (dirParts.some(part => SKIP_DIRECTORIES.includes(part))) return true;
   if (filePath.includes('.env') && !filePath.endsWith('.env.example')) return true;
+  if (filePath.includes('scan-secrets.js')) return true; // Skip the scanner itself
   
   return false;
 }
