@@ -3,6 +3,13 @@ import { auth } from '@clerk/nextjs/server'
 import { db } from '@designos/db'
 import { z } from 'zod'
 
+// Type declarations for Next.js modules
+declare module 'next/server' {
+  interface NextRequest extends Request {
+    headers: Headers;
+  }
+}
+
 const CreateCommentSchema = z.object({
   content: z.string().min(1).max(2000),
   elementId: z.string().optional(),

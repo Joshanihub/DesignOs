@@ -216,7 +216,6 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
 function getClientIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0] ||
          req.headers.get('x-real-ip') ||
-         req.ip ||
          'unknown'
 }
 

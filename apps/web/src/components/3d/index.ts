@@ -72,3 +72,6 @@ export const PhysicsPresets = {}
 
 export const create3DScene = <T,>(config: T): T => config
 export const validate3DConfig = (config: unknown): boolean => Boolean(config)
+
+// 3D Spatial Workspace Components
+export { default as SpatialWorkspace } from './spatial-workspace'

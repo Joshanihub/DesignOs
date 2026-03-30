@@ -61,12 +61,14 @@ const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
 
 function getRateLimitKey(req: Request): string {
   const ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown'
-  const path = new URL(req.url).pathname
+  const url = new URL(req.url)
+  const path = url.pathname
   return `${ip}:${path}`
 }
 
 function checkRateLimit(req: Request): { allowed: boolean; headers: Record<string, string> } {
-  const path = new URL(req.url).pathname
+  const url = new URL(req.url)
+  const path = url.pathname
   const limit = rateLimits[path as keyof typeof rateLimits]
   
   if (!limit) {
@@ -199,6 +201,32 @@ export default clerkMiddleware(async (auth, req) => {
 
   // Apply security headers to all responses
   const response = NextResponse.next()
+  
+  // Add CDN optimization headers based on content type
+  const url = req.nextUrl
+  
+  // Static assets - long-term caching
+  if (url.pathname.startsWith('/_next/static/') || 
+      url.pathname.startsWith('/static/') ||
+      url.pathname.match(/\.(css|js|png|jpg|jpeg|gif|ico|svg|webp|avif|woff|woff2|ttf|eot)$/)) {
+    response.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+    response.headers.set('X-CDN-Cache-Control', 'public, max-age=31536000, immutable')
+  }
+  
+  // HTML pages - shorter cache for dynamic content
+  else if (url.pathname === '/' || 
+           url.pathname.startsWith('/dashboard') ||
+           url.pathname.startsWith('/ai-generator') ||
+           url.pathname.startsWith('/projects')) {
+    response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
+    response.headers.set('X-CDN-Cache-Control', 'public, max-age=300, s-maxage=600')
+  }
+  
+  // API endpoints - no caching
+  else if (url.pathname.startsWith('/api/')) {
+    response.headers.set('Cache-Control', 'no-store, must-revalidate')
+    response.headers.set('X-CDN-Cache-Control', 'no-cache')
+  }
   
   // Add security headers
   Object.entries(securityHeaders).forEach(([key, value]) => {

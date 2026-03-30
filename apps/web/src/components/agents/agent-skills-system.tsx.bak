@@ -1,0 +1,1284 @@
+'use client'
+
+import React, { useState, useCallback, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useScreenReader } from '@/hooks/use-accessibility'
+
+interface AgentSkill {
+  id: string
+  name: string
+  category: 'design' | 'content' | 'analysis' | 'automation' | 'collaboration' | 'research'
+  description: string
+  version: string
+  status: 'active' | 'inactive' | 'training' | 'deprecated'
+  capabilities: string[]
+  parameters: Array<{
+    name: string
+    type: 'string' | 'number' | 'boolean' | 'array' | 'object'
+    required: boolean
+    default?: any
+    description: string
+  }>
+  performance: {
+    accuracy: number
+    speed: number
+    reliability: number
+    lastUsed: Date | null
+    usageCount: number
+  }
+  configuration: {
+    model: string
+    temperature: number
+    maxTokens: number
+    tools: string[]
+    customSettings?: Record<string, any>
+  }
+  examples: Array<{
+    input: any
+    output: any
+    description: string
+  }>
+}
+
+interface SkillExecution {
+  id: string
+  skillId: string
+  input: any
+  output?: any
+  status: 'pending' | 'running' | 'completed' | 'failed'
+  progress: number
+  error?: string
+  startTime: Date
+  endTime?: Date
+  duration?: number
+}
+
+interface AgentSkillsSystemProps {
+  onSkillExecute?: (execution: SkillExecution) => void
+  onSkillUpdate?: (skill: AgentSkill) => void
+  enableCustomSkills?: boolean
+  maxSkills?: number
+}
+
+export default function AgentSkillsSystem({
+  onSkillExecute,
+  onSkillUpdate,
+  enableCustomSkills = true,
+  maxSkills = 20
+}: AgentSkillsSystemProps) {
+  const [skills, setSkills] = useState<AgentSkill[]>([
+    {
+      id: 'layout-generator',
+      name: 'Layout Generator',
+      category: 'design',
+      description: 'Generates responsive layout structures based on requirements and content type',
+      version: '2.1.0',
+      status: 'active',
+      capabilities: [
+        'Responsive Grid Creation',
+        'Component Placement',
+        'Spacing Optimization',
+        'Breakpoint Management'
+      ],
+      parameters: [
+        {
+          name: 'content_type',
+          type: 'string',
+          required: true,
+          default: 'landing-page',
+          description: 'Type of content to generate layout for'
+        },
+        {
+          name: 'columns',
+          type: 'number',
+          required: false,
+          default: 12,
+          description: 'Number of columns in grid system'
+        },
+        {
+          name: 'responsive',
+          type: 'boolean',
+          required: false,
+          default: true,
+          description: 'Generate responsive breakpoints'
+        },
+        {
+          name: 'style',
+          type: 'string',
+          required: false,
+          default: 'modern',
+          description: 'Design style (modern, classic, minimal)'
+        }
+      ],
+      performance: {
+        accuracy: 94.5,
+        speed: 2.3,
+        reliability: 98.1,
+        lastUsed: null,
+        usageCount: 0
+      },
+      configuration: {
+        model: 'claude-3.5-sonnet',
+        temperature: 0.7,
+        maxTokens: 3000,
+        tools: ['grid-generator', 'css-optimizer', 'component-library'],
+        customSettings: {
+          defaultBreakpoints: ['640px', '768px', '1024px', '1280px'],
+          gridSystem: 'CSS Grid',
+          containerMaxWidth: '1200px'
+        }
+      },
+      examples: [
+        {
+          input: { content_type: 'landing-page', columns: 12, responsive: true, style: 'modern' },
+          output: {
+            layout: 'CSS Grid with responsive breakpoints',
+            components: ['Header', 'Hero', 'Features', 'Footer'],
+            breakpoints: [640, 768, 1024, 1280]
+          },
+          description: 'Generated a modern landing page layout'
+        }
+      ]
+    },
+    {
+      id: 'content-writer',
+      name: 'Content Writer',
+      category: 'content',
+      description: 'Creates marketing copy, blog posts, and product descriptions with SEO optimization',
+      version: '1.8.0',
+      status: 'active',
+      capabilities: [
+        'Copywriting',
+        'SEO Optimization',
+        'Tone Adjustment',
+        'Format Conversion',
+        'Keyword Integration'
+      ],
+      parameters: [
+        {
+          name: 'content_type',
+          type: 'string',
+          required: true,
+          description: 'Type of content to generate'
+        },
+        {
+          name: 'tone',
+          type: 'string',
+          required: false,
+          default: 'professional',
+          description: 'Writing tone (professional, casual, friendly, formal)'
+        },
+        {
+          name: 'word_count',
+          type: 'number',
+          required: false,
+          default: 500,
+          description: 'Target word count'
+        },
+        {
+          name: 'keywords',
+          type: 'array',
+          required: false,
+          description: 'SEO keywords to include'
+        },
+        {
+          name: 'target_audience',
+          type: 'string',
+          required: false,
+          description: 'Target audience for content'
+        }
+      ],
+      performance: {
+        accuracy: 91.2,
+        speed: 3.1,
+        reliability: 96.8,
+        lastUsed: null,
+        usageCount: 0
+      },
+      configuration: {
+        model: 'claude-3.5-sonnet',
+        temperature: 0.6,
+        maxTokens: 4000,
+        tools: ['content-generator', 'seo-analyzer', 'tone-adjuster'],
+        customSettings: {
+          defaultTone: 'professional',
+          seoOptimization: true,
+          readabilityScore: 'B+'
+        }
+      },
+      examples: [
+        {
+          input: { 
+            content_type: 'product-description', 
+            tone: 'professional', 
+            word_count: 300,
+            keywords: ['innovative', 'user-friendly', 'professional'],
+            target_audience: 'tech-professionals'
+          },
+          output: {
+            title: 'Revolutionary Project Management Solution',
+            description: 'Streamline your workflow with our cutting-edge platform...',
+            seo_score: 92,
+            readability: 'A+'
+          },
+          description: 'Generated product description with SEO optimization'
+        }
+      ]
+    },
+    {
+      id: 'design-analyzer',
+      name: 'Design Analyzer',
+      category: 'analysis',
+      description: 'Analyzes existing designs for accessibility, performance, and best practices',
+      version: '1.5.0',
+      status: 'active',
+      capabilities: [
+        'Accessibility Audit',
+        'Performance Analysis',
+        'Color Contrast Check',
+        'Layout Review',
+        'SEO Analysis'
+      ],
+      parameters: [
+        {
+          name: 'design_url',
+          type: 'string',
+          required: false,
+          description: 'URL of design to analyze'
+        },
+        {
+          name: 'analysis_type',
+          type: 'array',
+          required: false,
+          description: 'Types of analysis to perform'
+        },
+        {
+          name: 'depth',
+          type: 'string',
+          required: false,
+          default: 'standard',
+          description: 'Analysis depth (quick, standard, comprehensive)'
+        },
+        {
+          name: 'include_suggestions',
+          type: 'boolean',
+          required: false,
+          default: true,
+          description: 'Include improvement suggestions'
+        }
+      ],
+      performance: {
+        accuracy: 96.8,
+        speed: 1.8,
+        reliability: 99.2,
+        lastUsed: null,
+        usageCount: 0
+      },
+      configuration: {
+        model: 'claude-3.5-sonnet',
+        temperature: 0.3,
+        maxTokens: 5000,
+        tools: ['accessibility-checker', 'performance-monitor', 'color-analyzer'],
+        customSettings: {
+          wcagLevel: 'AA',
+          performanceThreshold: 90,
+          contrastRatio: 4.5
+        }
+      },
+      examples: [
+        {
+          input: { 
+            design_url: 'https://example.com',
+            analysis_type: ['accessibility', 'performance'],
+            depth: 'standard',
+            include_suggestions: true
+          },
+          output: {
+            accessibility_score: 85,
+            performance_score: 92,
+            issues: ['Missing alt texts', 'Low contrast on buttons'],
+            suggestions: ['Add alt texts', 'Increase button contrast']
+          },
+          description: 'Analyzed design for accessibility and performance'
+        }
+      ]
+    },
+    {
+      id: 'automation-orchestrator',
+      name: 'Automation Orchestrator',
+      category: 'automation',
+      description: 'Automates repetitive design tasks and workflow processes',
+      version: '2.0.0',
+      status: 'active',
+      capabilities: [
+        'Workflow Automation',
+        'Batch Processing',
+        'Scheduled Tasks',
+        'Integration Management'
+      ],
+      parameters: [
+        {
+          name: 'workflow_type',
+          type: 'string',
+          required: true,
+          description: 'Type of workflow to automate'
+        },
+        {
+          name: 'actions',
+          type: 'array',
+          required: true,
+          description: 'Actions to perform in workflow'
+        },
+        {
+          name: 'trigger',
+          type: 'string',
+          required: false,
+          default: 'manual',
+          description: 'Workflow trigger (manual, scheduled, event-based)'
+        },
+        {
+          name: 'schedule',
+          type: 'object',
+          required: false,
+          description: 'Schedule for recurring workflows'
+        }
+      ],
+      performance: {
+        accuracy: 97.5,
+        speed: 4.2,
+        reliability: 99.1,
+        lastUsed: null,
+        usageCount: 0
+      },
+      configuration: {
+        model: 'claude-3.5-sonnet',
+        temperature: 0.2,
+        maxTokens: 6000,
+        tools: ['workflow-engine', 'task-scheduler', 'batch-processor'],
+        customSettings: {
+          maxConcurrentTasks: 5,
+          retryAttempts: 3,
+          timeoutDuration: 300
+        }
+      },
+      examples: [
+        {
+          input: { 
+            workflow_type: 'component-generation',
+            actions: ['create-component', 'apply-styles', 'add-to-library'],
+            trigger: 'manual'
+          },
+          output: {
+            components_created: 15,
+            time_saved: '45 minutes',
+            success_rate: '100%'
+          },
+          description: 'Automated component creation workflow'
+        }
+      ]
+    },
+    {
+      id: 'collaboration-facilitator',
+      name: 'Collaboration Facilitator',
+      category: 'collaboration',
+      description: 'Facilitates multi-agent collaboration and design review processes',
+      version: '1.2.0',
+      status: 'active',
+      capabilities: [
+        'Agent Coordination',
+        'Conflict Resolution',
+        'Version Control',
+        'Review Management'
+      ],
+      parameters: [
+        {
+          name: 'collaboration_type',
+          type: 'string',
+          required: true,
+          description: 'Type of collaboration session'
+        },
+        {
+          name: 'participants',
+          type: 'array',
+          required: true,
+          description: 'Participating agents or users'
+        },
+        {
+          name: 'review_criteria',
+          type: 'array',
+          required: false,
+          description: 'Criteria for design review'
+        },
+        {
+          name: 'decision_making',
+          type: 'string',
+          required: false,
+          default: 'consensus',
+          description: 'Decision making process (consensus, majority, lead-decision)'
+        }
+      ],
+      performance: {
+        accuracy: 93.4,
+        speed: 2.8,
+        reliability: 97.9,
+        lastUsed: null,
+        usageCount: 0
+      },
+      configuration: {
+        model: 'claude-3.5-sonnet',
+        temperature: 0.5,
+        maxTokens: 4000,
+        tools: ['collaboration-engine', 'review-system', 'version-control'],
+        customSettings: {
+          maxParticipants: 10,
+          votingSystem: 'ranked-choice',
+          autoSave: true
+        }
+      },
+      examples: [
+        {
+          input: { 
+            collaboration_type: 'design-review',
+            participants: ['design-agent-1', 'content-agent-1'],
+            review_criteria: ['accessibility', 'usability', 'brand-consistency'],
+            decision_making: 'consensus'
+          },
+          output: {
+            review_completed: true,
+            consensus_reached: true,
+            improvements_suggested: 8,
+            time_to_consensus: '12 minutes'
+          },
+          description: 'Facilitated design review collaboration'
+        }
+      ]
+    },
+    {
+      id: 'research-assistant',
+      name: 'Research Assistant',
+      category: 'research',
+      description: 'Conducts design research, trend analysis, and competitive analysis',
+      version: '1.0.0',
+      status: 'active',
+      capabilities: [
+        'Trend Research',
+        'Competitive Analysis',
+        'Design Inspiration',
+        'Market Research',
+        'Technology Scouting'
+      ],
+      parameters: [
+        {
+          name: 'research_topic',
+          type: 'string',
+          required: true,
+          description: 'Topic or domain to research'
+        },
+        {
+          name: 'research_depth',
+          type: 'string',
+          required: false,
+          default: 'comprehensive',
+          description: 'Depth of research (quick, standard, comprehensive)'
+        },
+        {
+          name: 'sources',
+          type: 'array',
+          required: false,
+          description: 'Specific sources to include'
+        },
+        {
+          name: 'time_period',
+          type: 'string',
+          required: false,
+          description: 'Time period for research (current, historical, predictive)'
+        }
+      ],
+      performance: {
+        accuracy: 89.7,
+        speed: 3.5,
+        reliability: 95.2,
+        lastUsed: null,
+        usageCount: 0
+      },
+      configuration: {
+        model: 'claude-3.5-sonnet',
+        temperature: 0.4,
+        maxTokens: 8000,
+        tools: ['web-search', 'data-analyzer', 'trend-detector'],
+        customSettings: {
+          maxSources: 20,
+          credibilityThreshold: 0.8,
+          includeVisualContent: true
+        }
+      },
+      examples: [
+        {
+          input: { 
+            research_topic: 'web design trends 2024',
+            research_depth: 'comprehensive',
+            sources: ['Dribbble', 'Behance', 'Awwwards'],
+            time_period: 'current'
+          },
+          output: {
+            trends: ['AI-powered interfaces', 'dark mode dominance', '3D elements', 'micro-interactions'],
+            competitors: ['Figma', 'Sketch', 'Adobe XD'],
+            recommendations: ['Invest in AI tools', 'Focus on accessibility', 'Adopt dark themes']
+          },
+          description: 'Researched current web design trends'
+        }
+      ]
+    }
+  ])
+
+  const [executions, setExecutions] = useState<SkillExecution[]>([])
+  const [selectedSkill, setSelectedSkill] = useState<string | null>(null)
+  const [showSkillConfig, setShowSkillConfig] = useState<string | null>(null)
+  const [executionHistory, setExecutionHistory] = useState<SkillExecution[]>([])
+  const [activeTab, setActiveTab] = useState<'skills' | 'executions' | 'history'>('skills')
+  
+  const { announce } = useScreenReader()
+
+  // Execute skill
+  const executeSkill = useCallback(async (skillId: string, input: any) => {
+    const skill = skills.find(s => s.id === skillId)
+    if (!skill || skill.status !== 'active') {
+      announce('Skill not available for execution')
+      return
+    }
+
+    const execution: SkillExecution = {
+      id: `exec-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      skillId,
+      input,
+      status: 'running',
+      progress: 0,
+      startTime: new Date()
+    }
+
+    setExecutions(prev => [...prev, execution])
+    announce(`Executing ${skill.name} skill`)
+
+    try {
+      // Simulate skill execution
+      const duration = Math.random() * 3000 + 1000
+      const steps = 20
+
+      for (let i = 0; i <= steps; i++) {
+        await new Promise(resolve => setTimeout(resolve, duration / steps))
+        
+        setExecutions(prev => prev.map(exec => 
+          exec.id === execution.id 
+            ? { ...exec, progress: (i / steps) * 100 }
+            : exec
+        ))
+      }
+
+      // Generate output based on skill type
+      let output: any
+      switch (skill.category) {
+        case 'design':
+          output = {
+            result: `${skill.name} completed successfully`,
+            design_elements: Math.floor(Math.random() * 10) + 5,
+            assets_generated: true
+          }
+          break
+        case 'content':
+          output = {
+            result: `${skill.name} generated content`,
+            word_count: Math.floor(Math.random() * 500) + 200,
+            seo_score: Math.floor(Math.random() * 20) + 80
+          }
+          break
+        case 'analysis':
+          output = {
+            result: `${skill.name} analysis complete`,
+            issues_found: Math.floor(Math.random() * 5) + 1,
+            score: Math.floor(Math.random() * 30) + 70
+          }
+          break
+        case 'automation':
+          output = {
+            result: `${skill.name} automation completed`,
+            tasks_processed: Math.floor(Math.random() * 20) + 10,
+            time_saved: Math.floor(Math.random() * 60) + 30
+          }
+          break
+        case 'collaboration':
+          output = {
+            result: `${skill.name} collaboration completed`,
+            participants_involved: input.participants?.length || 2,
+            consensus_reached: true
+          }
+          break
+        case 'research':
+          output = {
+            result: `${skill.name} research complete`,
+            insights_found: Math.floor(Math.random() * 8) + 3,
+            sources_analyzed: Math.floor(Math.random() * 15) + 5
+          }
+          break
+        default:
+          output = { result: `${skill.name} completed` }
+      }
+
+      const completedExecution = {
+        ...execution,
+        output,
+        status: 'completed',
+        progress: 100,
+        endTime: new Date(),
+        duration: duration
+      }
+
+      setExecutions(prev => prev.map(exec => 
+        exec.id === execution.id ? completedExecution : exec
+      ))
+
+      setExecutionHistory(prev => [completedExecution, ...prev.slice(0, 49)])
+      
+      // Update skill performance
+      const updatedPerformance = {
+        ...skill.performance,
+        lastUsed: new Date(),
+        usageCount: skill.performance.usageCount + 1
+      }
+
+      const updatedSkill = {
+        ...skill,
+        performance: updatedPerformance
+      }
+
+      setSkills(prev => prev.map(s => 
+        s.id === skillId ? updatedSkill : s
+      ))
+
+      onSkillExecute?.(completedExecution)
+      onSkillUpdate?.(updatedSkill)
+      announce(`${skill.name} skill completed successfully`)
+
+    } catch (error) {
+      const failedExecution = {
+        ...execution,
+        status: 'failed',
+        error: error instanceof Error ? error.message : 'Unknown error',
+        endTime: new Date()
+      }
+
+      setExecutions(prev => prev.map(exec => 
+        exec.id === execution.id ? failedExecution : exec
+      ))
+
+      announce(`${skill.name} skill failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  }, [skills, announce, onSkillExecute, onSkillUpdate])
+
+  // Update skill
+  const updateSkill = useCallback((skillId: string, updates: Partial<AgentSkill>) => {
+    setSkills(prev => prev.map(skill => 
+      skill.id === skillId ? { ...skill, ...updates } : skill
+    ))
+    
+    const updatedSkill = skills.find(s => s.id === skillId)
+    if (updatedSkill) {
+      onSkillUpdate?.(updatedSkill)
+      announce(`Updated ${updatedSkill.name} skill`)
+    }
+  }, [skills, announce, onSkillUpdate])
+
+  // Delete skill
+  const deleteSkill = useCallback((skillId: string) => {
+    const skill = skills.find(s => s.id === skillId)
+    if (!skill) return
+
+    setSkills(prev => prev.filter(s => s.id !== skillId))
+    setSelectedSkill(prev => prev === skillId ? null : prev)
+    announce(`Deleted ${skill.name} skill`)
+  }, [skills, announce])
+
+  // Create custom skill
+  const createCustomSkill = useCallback(() => {
+    if (skills.length >= maxSkills) {
+      announce(`Maximum of ${maxSkills} skills reached`)
+      return
+    }
+
+    const newSkill: AgentSkill = {
+      id: `skill-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      name: 'Custom Skill',
+      category: 'automation',
+      description: 'Custom skill created by user',
+      version: '1.0.0',
+      status: 'inactive',
+      capabilities: ['Custom Functionality'],
+      parameters: [
+        {
+          name: 'custom_input',
+          type: 'string',
+          required: true,
+          description: 'Custom input parameter'
+        }
+      ],
+      performance: {
+        accuracy: 0,
+        speed: 0,
+        reliability: 0,
+        lastUsed: null,
+        usageCount: 0
+      },
+      configuration: {
+        model: 'claude-3.5-sonnet',
+        temperature: 0.7,
+        maxTokens: 4000,
+        tools: ['custom-executor'],
+        customSettings: {}
+      },
+      examples: []
+    }
+
+    setSkills(prev => [...prev, newSkill])
+    onSkillUpdate?.(newSkill)
+    announce('Created custom skill')
+  }, [skills.length, maxSkills, announce, onSkillUpdate])
+
+  // Get skill status color
+  const getSkillStatusColor = (status: AgentSkill['status']) => {
+    switch (status) {
+      case 'active': return 'text-green-500'
+      case 'inactive': return 'text-gray-500'
+      case 'training': return 'text-yellow-500'
+      case 'deprecated': return 'text-red-500'
+      default: return 'text-gray-500'
+    }
+  }
+
+  // Get execution status color
+  const getExecutionStatusColor = (status: SkillExecution['status']) => {
+    switch (status) {
+      case 'pending': return 'text-yellow-500'
+      case 'running': return 'text-blue-500'
+      case 'completed': return 'text-green-500'
+      case 'failed': return 'text-red-500'
+      default: return 'text-gray-500'
+    }
+  }
+
+  return (
+    <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            Agent Skills System
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Manage and execute specialized AI skills for design automation
+          </p>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg mb-8">
+          <nav className="flex space-x-8 p-1" aria-label="Skills System Tabs">
+            {[
+              { id: 'skills', name: 'Skills', icon: '⚡' },
+              { id: 'executions', name: 'Executions', icon: '🚀' },
+              { id: 'history', name: 'History', icon: '📊' }
+            ].map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`px-4 py-2 rounded-md font-medium text-sm transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-gold text-black'
+                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                }`}
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+              >
+                <span className="mr-2">{tab.icon}</span>
+                {tab.name}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        {/* Tab Content */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.2 }}
+          >
+            {activeTab === 'skills' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Skills List */}
+                <div className="lg:col-span-3">
+                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                        Available Skills ({skills.length}/{maxSkills})
+                      </h3>
+                      
+                      {enableCustomSkills && (
+                        <button
+                          onClick={createCustomSkill}
+                          disabled={skills.length >= maxSkills}
+                          className="px-4 py-2 bg-gold text-black rounded-md hover:bg-gold/90 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                        >
+                          Create Custom Skill
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-4">
+                      {skills.map(skill => (
+                        <motion.div
+                          key={skill.id}
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          whileHover={{ scale: 1.02 }}
+                          className={`p-4 border rounded-lg cursor-pointer ${
+                            selectedSkill === skill.id 
+                              ? 'border-gold bg-gold/5' 
+                              : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                          }`}
+                          onClick={() => setSelectedSkill(skill.id)}
+                        >
+                          <div className="flex items-start justify-between mb-3">
+                            <div>
+                              <h4 className="font-semibold text-gray-900 dark:text-white">
+                                {skill.name}
+                              </h4>
+                              <p className="text-sm text-gray-600 dark:text-gray-400">
+                                {skill.category} • v{skill.version}
+                              </p>
+                            </div>
+                            
+                            <div className="flex items-center space-x-2">
+                              <span className={`px-2 py-1 text-xs font-medium rounded ${getSkillStatusColor(skill.status)}`}>
+                                {skill.status}
+                              </span>
+                              
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setShowSkillConfig(skill.id)
+                                }}
+                                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                              >
+                                ⚙️
+                              </button>
+                            </div>
+                          </div>
+
+                          <p className="text-sm text-gray-700 dark:text-gray-300 mb-3">
+                            {skill.description}
+                          </p>
+
+                          {/* Capabilities */}
+                          <div className="mb-3">
+                            <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              Capabilities
+                            </h5>
+                            <div className="flex flex-wrap gap-2">
+                              {skill.capabilities.slice(0, 4).map(capability => (
+                                <span
+                                  key={capability}
+                                  className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-xs text-gray-700 dark:text-gray-300 rounded"
+                                >
+                                  {capability}
+                                </span>
+                              ))}
+                              {skill.capabilities.length > 4 && (
+                                <span className="text-xs text-gray-500">
+                                  +{skill.capabilities.length - 4} more
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Performance */}
+                          <div className="mb-3">
+                            <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                              Performance
+                            </h5>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <span className="text-gray-500">Accuracy:</span>
+                                <span className="font-medium">{skill.performance.accuracy}%</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Speed:</span>
+                                <span className="font-medium">{skill.performance.speed}x</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Reliability:</span>
+                                <span className="font-medium">{skill.performance.reliability}%</span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Usage:</span>
+                                <span className="font-medium">{skill.performance.usageCount}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Actions */}
+                          <div className="flex space-x-2">
+                            {skill.status === 'active' && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  // Prepare input based on skill parameters
+                                  const input: any = {}
+                                  skill.parameters.forEach(param => {
+                                    input[param.name] = param.default
+                                  })
+                                  executeSkill(skill.id, input)
+                                }}
+                                className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
+                              >
+                                Execute
+                              </button>
+                            )}
+                            
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                deleteSkill(skill.id)
+                              }}
+                              className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Skill Configuration Panel */}
+                  {showSkillConfig && (
+                    <div className="lg:col-span-1">
+                      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                            Skill Configuration
+                          </h3>
+                          
+                          <button
+                            onClick={() => setShowSkillConfig(null)}
+                            className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                          >
+                            ×
+                          </button>
+                        </div>
+
+                        {(() => {
+                          const skill = skills.find(s => s.id === showSkillConfig)
+                          if (!skill) return null
+
+                          return (
+                            <div className="space-y-6">
+                              {/* Basic Info */}
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                  Skill Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={skill.name}
+                                  onChange={(e) => updateSkill(skill.id, { name: e.target.value })}
+                                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                                />
+                              </div>
+
+                              {/* Status */}
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                  Status
+                                </label>
+                                <select
+                                  value={skill.status}
+                                  onChange={(e) => updateSkill(skill.id, { status: e.target.value as any })}
+                                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                                >
+                                  <option value="active">Active</option>
+                                  <option value="inactive">Inactive</option>
+                                  <option value="training">Training</option>
+                                  <option value="deprecated">Deprecated</option>
+                                </select>
+                              </div>
+
+                              {/* Model Configuration */}
+                              <div>
+                                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                  Model Configuration
+                                </h4>
+                                <div className="space-y-4">
+                                  <div>
+                                    <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                      Model
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={skill.configuration.model}
+                                      onChange={(e) => updateSkill(skill.id, { 
+                                        configuration: { 
+                                          ...skill.configuration, 
+                                          model: e.target.value 
+                                        }
+                                      })}
+                                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm dark:bg-gray-700 dark:text-white"
+                                    />
+                                  </div>
+
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                      <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                        Temperature
+                                      </label>
+                                      <input
+                                        type="number"
+                                        value={skill.configuration.temperature}
+                                        onChange={(e) => updateSkill(skill.id, { 
+                                          configuration: { 
+                                            ...skill.configuration, 
+                                            temperature: parseFloat(e.target.value) 
+                                          }
+                                        })}
+                                        min="0"
+                                        max="2"
+                                        step="0.1"
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm dark:bg-gray-700 dark:text-white"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                        Max Tokens
+                                      </label>
+                                      <input
+                                        type="number"
+                                        value={skill.configuration.maxTokens}
+                                        onChange={(e) => updateSkill(skill.id, { 
+                                          configuration: { 
+                                            ...skill.configuration, 
+                                            maxTokens: parseInt(e.target.value) 
+                                          }
+                                        })}
+                                        min="100"
+                                        max="8000"
+                                        step="100"
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm dark:bg-gray-700 dark:text-white"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        })()}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'executions' && (
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      Active Executions ({executions.filter(e => e.status === 'running').length})
+                    </h3>
+                      
+                    <div className="flex space-x-2">
+                      <span className="text-sm text-gray-500">
+                        Pending: {executions.filter(e => e.status === 'pending').length}
+                      </span>
+                      <span className="text-sm text-green-500">
+                        Completed: {executions.filter(e => e.status === 'completed').length}
+                      </span>
+                      <span className="text-sm text-red-500">
+                        Failed: {executions.filter(e => e.status === 'failed').length}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    {executions.length === 0 ? (
+                      <div className="text-center py-12 text-gray-500">
+                        No executions yet
+                      </div>
+                    ) : (
+                      executions.map(execution => {
+                        const skill = skills.find(s => s.id === execution.skillId)
+                        return (
+                          <motion.div
+                            key={execution.id}
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            className={`p-4 border rounded-lg ${
+                              execution.status === 'running' ? 'border-blue-300 bg-blue-50' : 
+                              execution.status === 'completed' ? 'border-green-300 bg-green-50' :
+                              execution.status === 'failed' ? 'border-red-300 bg-red-50' :
+                              'border-gray-300'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between mb-3">
+                              <div>
+                                <h4 className="font-semibold text-gray-900 dark:text-white">
+                                  {skill?.name} Execution
+                                </h4>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                  {execution.startTime.toLocaleTimeString()}
+                                </p>
+                              </div>
+                              
+                              <span className={`px-2 py-1 text-xs font-medium rounded ${getExecutionStatusColor(execution.status)}`}>
+                                {execution.status}
+                              </span>
+                            </div>
+
+                            {/* Progress Bar */}
+                            {execution.status === 'running' && (
+                              <div className="mb-3">
+                                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                  <motion.div
+                                    className="bg-blue-500 h-2 rounded-full"
+                                    style={{ width: `${execution.progress}%` }}
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${execution.progress}%` }}
+                                  />
+                                </div>
+                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                                  {Math.round(execution.progress)}% complete
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Output/Error */}
+                            {execution.output && (
+                              <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                                <h5 className="text-sm font-medium text-green-800 dark:text-green-200 mb-1">
+                                  Output
+                                </h5>
+                                <pre className="text-sm text-green-700 dark:text-green-300 whitespace-pre-wrap">
+                                  {JSON.stringify(execution.output, null, 2)}
+                                </pre>
+                              </div>
+                            )}
+
+                            {execution.error && (
+                              <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                                <h5 className="text-sm font-medium text-red-800 dark:text-red-200 mb-1">
+                                  Error
+                                </h5>
+                                <p className="text-sm text-red-700 dark:text-red-300">
+                                  {execution.error}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Duration */}
+                            {execution.duration && (
+                              <div className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+                                Duration: {execution.duration}ms
+                              </div>
+                            )}
+                          </motion.div>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'history' && (
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      Execution History ({executionHistory.length})
+                    </h3>
+                      
+                    <button
+                      onClick={() => setExecutionHistory([])}
+                      className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                    >
+                      Clear History
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    {executionHistory.length === 0 ? (
+                      <div className="text-center py-12 text-gray-500">
+                        No execution history yet
+                      </div>
+                    ) : (
+                      executionHistory.map(execution => {
+                        const skill = skills.find(s => s.id === execution.skillId)
+                        return (
+                          <motion.div
+                            key={execution.id}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            className="p-4 border border-gray-300 dark:border-gray-600 rounded-lg"
+                          >
+                            <div className="flex items-start justify-between mb-3">
+                              <div>
+                                <h4 className="font-semibold text-gray-900 dark:text-white">
+                                  {skill?.name}
+                                </h4>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                  {execution.startTime.toLocaleString()} • {execution.duration}ms
+                                </p>
+                              </div>
+                              
+                              <span className={`px-2 py-1 text-xs font-medium rounded ${getExecutionStatusColor(execution.status)}`}>
+                                {execution.status}
+                              </span>
+                            </div>
+
+                            {execution.output && (
+                              <div className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                                <h5 className="text-sm font-medium text-gray-800 dark:text-gray-200 mb-1">
+                                  Result
+                                </h5>
+                                <pre className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+                                  {JSON.stringify(execution.output, null, 2)}
+                                </pre>
+                              </div>
+                            )}
+
+                            {execution.error && (
+                              <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                                <h5 className="text-sm font-medium text-red-800 dark:text-red-200 mb-1">
+                                  Error
+                                </h5>
+                                <p className="text-sm text-red-700 dark:text-red-300">
+                                  {execution.error}
+                                </p>
+                              </div>
+                            )}
+                          </motion.div>
+                        )
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Accessibility Announcements */}
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {activeTab === 'skills' && `${skills.length} skills available`}
+          {activeTab === 'executions' && `${executions.length} executions active`}
+          {activeTab === 'history' && `${executionHistory.length} executions in history`}
+        </div>
+      </div>
+    </div>
+  )
+}

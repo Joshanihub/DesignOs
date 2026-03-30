@@ -21,6 +21,11 @@ export const db = globalForPrisma.prisma ?? new PrismaClient({
     }
   },
   log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+  // Connection pool configuration for production
+  ...(process.env.NODE_ENV === 'production' && {
+    // Note: Connection pooling is handled at the database level
+    // These settings are for the client-side connection management
+  })
 })
 
 // Enhanced error handling and connection management

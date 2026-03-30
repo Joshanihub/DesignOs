@@ -3,19 +3,23 @@
   "outputDirectory": "apps/web/.next",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "regions": ["iad1"],
+  "regions": ["iad1", "cle1", "hnd1", "fra1", "sfo1"],
   "functions": {
     "apps/web/src/app/api/**/*.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "runtime": "nodejs18.x"
     },
     "apps/web/src/app/api/ai/**/*.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "runtime": "nodejs18.x"
     },
     "apps/web/src/app/api/stripe/webhooks/**/*.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "runtime": "nodejs18.x"
     },
     "apps/web/src/app/api/webhooks/**/*.ts": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "runtime": "nodejs18.x"
     }
   },
   "env": {
@@ -65,6 +69,10 @@
         {
           "key": "X-RateLimit-Remaining",
           "value": "999"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "no-cache"
         }
       ]
     },
@@ -82,6 +90,10 @@
         {
           "key": "X-RateLimit-Remaining",
           "value": "99"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "no-cache"
         }
       ]
     },
@@ -133,6 +145,10 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' api.anthropic.com api.clerk.com api.stripe.com js.stripe.com api.algolia.com events.posthog.com o46781.ingest.sentry.io api.axiom.co api.resend.com; frame-src 'self' js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400"
         }
       ]
     },
@@ -142,6 +158,10 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },
@@ -150,6 +170,23 @@
       "headers": [
         {
           "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*\\.(css|js))",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
           "value": "public, max-age=31536000, immutable"
         }
       ]
@@ -389,11 +426,6 @@
       "path": "/api/reports/generate",
       "schedule": "0 8 * * 0"
     }
-  ],
-  "domains": [
-    "designos.app",
-    "www.designos.app",
-    "app.designos.app"
   ],
   "git": {
     "deploymentEnabled": true,

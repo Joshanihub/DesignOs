@@ -3,6 +3,19 @@ import { z } from 'zod';
 import { headers } from 'next/headers';
 import crypto from 'crypto';
 
+// Type declarations for Next.js modules
+declare module 'next/server' {
+  interface NextRequest extends Request {
+    headers: Headers;
+  }
+}
+
+declare module 'next/headers' {
+  export function headers(): {
+    get(name: string): string | null;
+  };
+}
+
 // Security configuration
 export const SECURITY_CONFIG = {
   // Rate limiting

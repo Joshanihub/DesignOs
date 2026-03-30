@@ -114,10 +114,8 @@ export function useKeyboardNavigation(
   return { focusedIndex, setFocusedIndex, handleKeyDown }
 }
 
-// Screen reader announcements hook
 export function useScreenReader() {
   const [announcement, setAnnouncement] = useState('')
-
   const announce = useCallback((message: string, priority: 'polite' | 'assertive' = 'polite') => {
     setAnnouncement(message)
     // Clear announcement after it's read
@@ -136,13 +134,6 @@ export function useReducedMotion() {
     
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     setPrefersReducedMotion(mediaQuery.matches)
-
-    const handleChange = (e: MediaQueryListEvent) => {
-      setPrefersReducedMotion(e.matches)
-    }
-
-    mediaQuery.addEventListener('change', handleChange)
-    return () => mediaQuery.removeEventListener('change', handleChange)
   }, [])
 
   return prefersReducedMotion

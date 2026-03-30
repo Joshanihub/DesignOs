@@ -5,6 +5,19 @@ import { db } from '@designos/db'
 import { z } from 'zod'
 import { CacheService } from '@/lib/cache'
 
+// Type declarations for Next.js modules
+declare module 'next/server' {
+  interface NextRequest extends Request {
+    headers: Headers;
+  }
+}
+
+declare module 'next/headers' {
+  export function headers(): {
+    get(name: string): string | null;
+  };
+}
+
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 export const dynamic = 'force-dynamic'
 

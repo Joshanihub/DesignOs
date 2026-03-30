@@ -33,8 +33,7 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true,
-      "passThruArgs": true
+      "persistent": true
     },
     "lint": {
       "outputs": ["node_modules/.cache/.eslintcache"]

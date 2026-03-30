@@ -1,0 +1,637 @@
+'use client'
+
+import React, { useState, useCallback, useEffect, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useScreenReader } from '@/hooks/use-accessibility'
+
+interface ScreenConfig {
+  id: string
+  name: string
+  type: 'desktop' | 'tablet' | 'mobile' | 'ultrawide' | 'custom'
+  width: number
+  height: number
+  design?: any
+}
+
+interface SyncRule {
+  id: string
+  name: string
+  description: string
+  type: 'layout' | 'content' | 'style' | 'spacing' | 'images' | 'fonts'
+  direction: 'bidirectional' | 'unidirectional'
+  sourceScreen?: string
+  targetScreens?: string[]
+  enabled: boolean
+  priority: number
+}
+
+interface SyncConflict {
+  id: string
+  type: 'layout' | 'content' | 'style' | 'spacing'
+  sourceScreen: string
+  targetScreen: string
+  sourceValue: any
+  targetValue: any
+  resolution: 'manual' | 'auto' | 'pending'
+  timestamp: Date
+}
+
+interface MultiScreenSyncProps {
+  screens: ScreenConfig[]
+  onScreensUpdate?: (screens: ScreenConfig[]) => void
+  onSyncComplete?: (syncedScreens: string[]) => void
+  enableAutoSync?: boolean
+  syncInterval?: number
+}
+
+export default function MultiScreenSync({
+  screens,
+  onScreensUpdate,
+  onSyncComplete,
+  enableAutoSync = false,
+  syncInterval = 30000
+}: MultiScreenSyncProps) {
+  const [syncRules, setSyncRules] = useState<SyncRule[]>([
+    {
+      id: 'layout-sync',
+      name: 'Layout Structure',
+      description: 'Sync layout elements and positioning',
+      type: 'layout',
+      direction: 'bidirectional',
+      enabled: true,
+      priority: 1
+    },
+    {
+      id: 'content-sync',
+      name: 'Text Content',
+      description: 'Sync text content across screens',
+      type: 'content',
+      direction: 'bidirectional',
+      enabled: true,
+      priority: 2
+    },
+    {
+      id: 'style-sync',
+      name: 'Visual Styles',
+      description: 'Sync colors, fonts, and visual properties',
+      type: 'style',
+      direction: 'bidirectional',
+      enabled: true,
+      priority: 3
+    },
+    {
+      id: 'spacing-sync',
+      name: 'Spacing & Padding',
+      description: 'Sync margins, padding, and gaps',
+      type: 'spacing',
+      direction: 'bidirectional',
+      enabled: false,
+      priority: 4
+    },
+    {
+      id: 'images-sync',
+      name: 'Images & Media',
+      description: 'Sync image sources and media files',
+      type: 'images',
+      direction: 'unidirectional',
+      sourceScreen: 'desktop',
+      enabled: false,
+      priority: 5
+    }
+  ])
+
+  const [conflicts, setConflicts] = useState<SyncConflict[]>([])
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [syncProgress, setSyncProgress] = useState(0)
+  const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null)
+  const [showConflictResolution, setShowConflictResolution] = useState(false)
+  const [activeSyncRule, setActiveSyncRule] = useState<string | null>(null)
+  
+  const { announce } = useScreenReader()
+  const syncIntervalRef = useRef<NodeJS.Timeout>()
+
+  // Auto-sync effect
+  useEffect(() => {
+    if (enableAutoSync && syncInterval > 0) {
+      syncIntervalRef.current = setInterval(() => {
+        performAutoSync()
+      }, syncInterval)
+
+      return () => {
+        if (syncIntervalRef.current) {
+          clearInterval(syncIntervalRef.current)
+        }
+      }
+    }
+  }, [enableAutoSync, syncInterval])
+
+  // Perform automatic sync
+  const performAutoSync = useCallback(async () => {
+    const enabledRules = syncRules.filter(rule => rule.enabled)
+    if (enabledRules.length === 0 || screens.length < 2) return
+
+    setIsSyncing(true)
+    setSyncProgress(0)
+
+    try {
+      const syncedScreens: string[] = []
+
+      for (const rule of enabledRules) {
+        await applySyncRule(rule)
+        syncedScreens.push(...screens.map(s => s.id))
+        setSyncProgress((enabledRules.indexOf(rule) / enabledRules.length) * 100)
+      }
+
+      setLastSyncTime(new Date())
+      onSyncComplete?.(syncedScreens)
+      announce('Auto-sync completed successfully')
+    } catch (error) {
+      console.error('Auto-sync error:', error)
+      announce('Auto-sync failed')
+    } finally {
+      setIsSyncing(false)
+      setSyncProgress(0)
+    }
+  }, [syncRules, screens, onSyncComplete, announce])
+
+  // Apply sync rule
+  const applySyncRule = useCallback(async (rule: SyncRule) => {
+    const sourceScreen = screens.find(s => s.id === rule.sourceScreen) || screens[0]
+    const targetScreens = rule.targetScreens 
+      ? screens.filter(s => rule.targetScreens?.includes(s.id))
+      : screens.filter(s => s.id !== sourceScreen.id)
+
+    if (!sourceScreen?.design) return
+
+    const updatedScreens = [...screens]
+    const newConflicts: SyncConflict[] = []
+
+    targetScreens.forEach(targetScreen => {
+      const targetIndex = updatedScreens.findIndex(s => s.id === targetScreen.id)
+      if (targetIndex === -1) return
+
+      const sourceValue = extractDesignValue(sourceScreen.design, rule.type)
+      const targetValue = extractDesignValue(targetScreen.design, rule.type)
+
+      // Check for conflicts
+      if (hasConflict(sourceValue, targetValue, rule.type)) {
+        newConflicts.push({
+          id: `${rule.id}-${targetScreen.id}`,
+          type: rule.type,
+          sourceScreen: sourceScreen.id,
+          targetScreen: targetScreen.id,
+          sourceValue,
+          targetValue,
+          resolution: 'pending',
+          timestamp: new Date()
+        })
+      } else {
+        // Apply sync
+        updatedScreens[targetIndex] = {
+          ...targetScreen,
+          design: applyDesignValue(targetScreen.design, rule.type, sourceValue)
+        }
+      }
+    })
+
+    setScreens(updatedScreens)
+    onScreensUpdate?.(updatedScreens)
+    
+    if (newConflicts.length > 0) {
+      setConflicts(prev => [...prev, ...newConflicts])
+      setShowConflictResolution(true)
+    }
+  }, [screens, onScreensUpdate])
+
+  // Extract design value based on type
+  const extractDesignValue = (design: any, type: string) => {
+    if (!design) return null
+
+    switch (type) {
+      case 'layout':
+        return design.elements?.filter((el: any) => ['container', 'section', 'grid'].includes(el.type))
+      case 'content':
+        return design.elements?.filter((el: any) => ['text', 'heading', 'paragraph'].includes(el.type))
+      case 'style':
+        return {
+          colors: design.colors,
+          fonts: design.fonts,
+          borderRadius: design.borderRadius,
+          shadows: design.shadows
+        }
+      case 'spacing':
+        return {
+          margins: design.margins,
+          padding: design.padding,
+          gaps: design.gaps
+        }
+      case 'images':
+        return design.elements?.filter((el: any) => ['image', 'background'].includes(el.type))
+      case 'fonts':
+        return design.fonts
+      default:
+        return design
+    }
+  }
+
+  // Apply design value based on type
+  const applyDesignValue = (design: any, type: string, value: any) => {
+    if (!design) return { ...design }
+
+    switch (type) {
+      case 'layout':
+        return {
+          ...design,
+          elements: [
+            ...(design.elements || []).filter((el: any) => !['container', 'section', 'grid'].includes(el.type)),
+            ...(value || [])
+          ]
+        }
+      case 'content':
+        return {
+          ...design,
+          elements: [
+            ...(design.elements || []).filter((el: any) => !['text', 'heading', 'paragraph'].includes(el.type)),
+            ...(value || [])
+          ]
+        }
+      case 'style':
+        return {
+          ...design,
+          ...value
+        }
+      case 'spacing':
+        return {
+          ...design,
+          ...value
+        }
+      case 'images':
+        return {
+          ...design,
+          elements: [
+            ...(design.elements || []).filter((el: any) => !['image', 'background'].includes(el.type)),
+            ...(value || [])
+          ]
+        }
+      case 'fonts':
+        return {
+          ...design,
+          fonts: value
+        }
+      default:
+        return { ...design, ...value }
+    }
+  }
+
+  // Check for conflicts
+  const hasConflict = (sourceValue: any, targetValue: any, type: string): boolean => {
+    if (!sourceValue || !targetValue) return false
+
+    switch (type) {
+      case 'layout':
+        return JSON.stringify(sourceValue) !== JSON.stringify(targetValue)
+      case 'content':
+        return JSON.stringify(sourceValue) !== JSON.stringify(targetValue)
+      case 'style':
+        return JSON.stringify(sourceValue) !== JSON.stringify(targetValue)
+      case 'spacing':
+        return JSON.stringify(sourceValue) !== JSON.stringify(targetValue)
+      case 'images':
+        return JSON.stringify(sourceValue) !== JSON.stringify(targetValue)
+      case 'fonts':
+        return JSON.stringify(sourceValue) !== JSON.stringify(targetValue)
+      default:
+        return false
+    }
+  }
+
+  // Resolve conflict
+  const resolveConflict = useCallback((conflictId: string, resolution: 'source' | 'target' | 'merge') => {
+    const conflict = conflicts.find(c => c.id === conflictId)
+    if (!conflict) return
+
+    const updatedScreens = [...screens]
+    const targetIndex = updatedScreens.findIndex(s => s.id === conflict.targetScreen)
+
+    if (targetIndex === -1) return
+
+    let resolvedValue
+    switch (resolution) {
+      case 'source':
+        resolvedValue = conflict.sourceValue
+        break
+      case 'target':
+        resolvedValue = conflict.targetValue
+        break
+      case 'merge':
+        resolvedValue = mergeValues(conflict.sourceValue, conflict.targetValue, conflict.type)
+        break
+    }
+
+    updatedScreens[targetIndex] = {
+      ...updatedScreens[targetIndex],
+      design: applyDesignValue(updatedScreens[targetIndex].design, conflict.type, resolvedValue)
+    }
+
+    setScreens(updatedScreens)
+    onScreensUpdate?.(updatedScreens)
+    
+    setConflicts(prev => prev.map(c => 
+      c.id === conflictId 
+        ? { ...c, resolution: 'manual', timestamp: new Date() }
+        : c
+    ))
+
+    announce(`Conflict resolved for ${conflict.targetScreen}`)
+  }, [conflicts, screens, onScreensUpdate, announce])
+
+  // Merge values intelligently
+  const mergeValues = (sourceValue: any, targetValue: any, type: string): any => {
+    switch (type) {
+      case 'layout':
+        return [...(sourceValue || []), ...(targetValue || [])]
+      case 'content':
+        return [...(sourceValue || []), ...(targetValue || [])]
+      case 'style':
+        return {
+          colors: [...new Set([...(sourceValue.colors || []), ...(targetValue.colors || [])]),
+          fonts: [...new Set([...(sourceValue.fonts || []), ...(targetValue.fonts || [])])],
+          borderRadius: sourceValue.borderRadius || targetValue.borderRadius,
+          shadows: [...(sourceValue.shadows || []), ...(targetValue.shadows || [])]
+        }
+      case 'spacing':
+        return {
+          margins: { ...sourceValue.margins, ...targetValue.margins },
+          padding: { ...sourceValue.padding, ...targetValue.padding },
+          gaps: { ...sourceValue.gaps, ...targetValue.gaps }
+        }
+      case 'images':
+        return [...(sourceValue || []), ...(targetValue || [])]
+      case 'fonts':
+        return [...new Set([...(sourceValue || []), ...(targetValue || [])])]
+      default:
+        return sourceValue
+    }
+  }
+
+  // Toggle sync rule
+  const toggleSyncRule = useCallback((ruleId: string) => {
+    setSyncRules(prev => prev.map(rule => 
+      rule.id === ruleId ? { ...rule, enabled: !rule.enabled } : rule
+    ))
+  }, [])
+
+  // Manual sync
+  const performManualSync = useCallback(async () => {
+    const enabledRules = syncRules.filter(rule => rule.enabled)
+    if (enabledRules.length === 0 || screens.length < 2) {
+      announce('No sync rules enabled or insufficient screens')
+      return
+    }
+
+    setIsSyncing(true)
+    setSyncProgress(0)
+
+    try {
+      const syncedScreens: string[] = []
+
+      for (const rule of enabledRules) {
+        await applySyncRule(rule)
+        syncedScreens.push(...screens.map(s => s.id))
+        setSyncProgress((enabledRules.indexOf(rule) / enabledRules.length) * 100)
+      }
+
+      setLastSyncTime(new Date())
+      onSyncComplete?.(syncedScreens)
+      announce('Manual sync completed successfully')
+    } catch (error) {
+      console.error('Manual sync error:', error)
+      announce('Manual sync failed')
+    } finally {
+      setIsSyncing(false)
+      setSyncProgress(0)
+    }
+  }, [syncRules, screens, onSyncComplete, announce])
+
+  return (
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          Multi-Screen Synchronization
+        </h2>
+        
+        <div className="flex items-center space-x-4">
+          {lastSyncTime && (
+            <div className="text-sm text-gray-500 dark:text-gray-400">
+              Last sync: {lastSyncTime.toLocaleTimeString()}
+            </div>
+          )}
+          
+          <button
+            onClick={performManualSync}
+            disabled={isSyncing || screens.length < 2}
+            className="px-4 py-2 bg-gold text-black rounded-md hover:bg-gold/90 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+          >
+            {isSyncing ? 'Syncing...' : 'Sync Now'}
+          </button>
+        </div>
+      </div>
+
+      {/* Sync Progress */}
+      <AnimatePresence>
+        {isSyncing && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mb-6"
+          >
+            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+              <motion.div
+                className="bg-gold h-2 rounded-full"
+                style={{ width: `${syncProgress}%` }}
+                initial={{ width: 0 }}
+                animate={{ width: `${syncProgress}%` }}
+              />
+            </div>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+              Syncing screens... {Math.round(syncProgress)}%
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Sync Rules */}
+      <div className="mb-6">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+          Sync Rules
+        </h3>
+        
+        <div className="space-y-3">
+          {syncRules.map(rule => (
+            <motion.div
+              key={rule.id}
+              layout
+              className={`p-4 border rounded-lg ${
+                rule.enabled 
+                  ? 'border-gold bg-gold/5' 
+                  : 'border-gray-300 dark:border-gray-600'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="checkbox"
+                      checked={rule.enabled}
+                      onChange={() => toggleSyncRule(rule.id)}
+                      className="rounded text-gold focus:ring-gold"
+                    />
+                    <div>
+                      <h4 className="font-medium text-gray-900 dark:text-white">
+                        {rule.name}
+                      </h4>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {rule.description}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-4 mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    <span>Type: {rule.type}</span>
+                    <span>Direction: {rule.direction}</span>
+                    <span>Priority: {rule.priority}</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      {/* Conflicts */}
+      <AnimatePresence>
+        {conflicts.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mb-6"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium text-red-600 dark:text-red-400">
+                Sync Conflicts ({conflicts.length})
+              </h3>
+              
+              <button
+                onClick={() => setShowConflictResolution(!showConflictResolution)}
+                className="text-sm text-red-600 dark:text-red-400 hover:underline"
+              >
+                {showConflictResolution ? 'Hide' : 'Show'} Resolution
+              </button>
+            </div>
+
+            <AnimatePresence>
+              {showConflictResolution && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="space-y-3"
+                >
+                  {conflicts.map(conflict => (
+                    <div
+                      key={conflict.id}
+                      className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg"
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <h4 className="font-medium text-red-800 dark:text-red-200">
+                            {conflict.type} Conflict
+                          </h4>
+                          <p className="text-sm text-red-600 dark:text-red-400">
+                            {conflict.sourceScreen} → {conflict.targetScreen}
+                          </p>
+                        </div>
+                        
+                        <span className="text-xs text-red-500 dark:text-red-400">
+                          {conflict.resolution === 'pending' ? 'Pending' : 'Resolved'}
+                        </span>
+                      </div>
+
+                      {conflict.resolution === 'pending' && (
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={() => resolveConflict(conflict.id, 'source')}
+                            className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700"
+                          >
+                            Use Source
+                          </button>
+                          <button
+                            onClick={() => resolveConflict(conflict.id, 'target')}
+                            className="px-3 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-700"
+                          >
+                            Use Target
+                          </button>
+                          <button
+                            onClick={() => resolveConflict(conflict.id, 'merge')}
+                            className="px-3 py-1 bg-gold text-black rounded text-sm hover:bg-gold/90"
+                          >
+                            Merge
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Auto-sync Settings */}
+      <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+          Auto-Sync Settings
+        </h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                checked={enableAutoSync}
+                onChange={(e) => {
+                  // This would be handled by parent
+                  announce(`Auto-sync ${e.target.checked ? 'enabled' : 'disabled'}`)
+                }}
+                className="rounded text-gold focus:ring-gold"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                Enable automatic synchronization
+              </span>
+            </label>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Sync Interval (seconds)
+            </label>
+            <input
+              type="number"
+              value={syncInterval / 1000}
+              onChange={(e) => {
+                // This would be handled by parent
+                announce(`Sync interval set to ${e.target.value} seconds`)
+              }}
+              min="5"
+              max="300"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

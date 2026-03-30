@@ -31,7 +31,6 @@ export function NavigationRequestCanceller() {
     const originalPush = router.push
     const originalReplace = router.replace
     const originalBack = router.back
-    const originalForward = router.forward
 
     const handleRouteChange = () => {
       // Cancel requests immediately when route change starts
@@ -55,17 +54,11 @@ export function NavigationRequestCanceller() {
       return originalBack()
     }
 
-    router.forward = () => {
-      handleRouteChange()
-      return originalForward()
-    }
-
     return () => {
       // Restore original methods
       router.push = originalPush
       router.replace = originalReplace
       router.back = originalBack
-      router.forward = originalForward
     }
   }, [router])
 

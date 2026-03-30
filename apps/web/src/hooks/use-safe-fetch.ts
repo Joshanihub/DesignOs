@@ -4,6 +4,16 @@ import { useEffect, useRef, useCallback } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useNavigationCancellation, requestUtils } from '@/lib/request-cancellation'
 
+// Type declarations for Next.js modules
+declare module 'next/navigation' {
+  export function usePathname(): string;
+  export function useRouter(): {
+    push: (...args: any[]) => Promise<any>;
+    replace: (...args: any[]) => Promise<any>;
+    back: () => void;
+  };
+}
+
 // Hook to automatically cancel requests on navigation
 export function useAutoCancelOnNavigation(componentId: string) {
   const pathname = usePathname()
@@ -36,12 +46,12 @@ export function useAutoCancelOnNavigation(componentId: string) {
       }, 100)
     }
 
-    router.push = (...args) => {
+    router.push = (...args: any[]) => {
       trackNavigation()
       return originalPush(...args)
     }
 
-    router.replace = (...args) => {
+    router.replace = (...args: any[]) => {
       trackNavigation()
       return originalReplace(...args)
     }
