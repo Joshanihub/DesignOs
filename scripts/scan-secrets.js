@@ -74,6 +74,9 @@ function scanFile(filePath) {
       if (matches) {
         const lines = cleanContent.split('\n');
         matches.forEach(match => {
+          // Skip empty string matches
+          if (!match || match.trim() === '') return;
+          
           const lineNumber = lines.findIndex(line => line.includes(match)) + 1;
           results.push({
             pattern: name,
