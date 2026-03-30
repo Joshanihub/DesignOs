@@ -1,130 +1,83 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
 
-// Skip Clerk authentication in development when using mock keys
-const SKIP_CLERK_AUTH = process.env.SKIP_CLERK_AUTH === 'true' || 
-                        process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.includes('mock') ||
-                        process.env.CLERK_SECRET_KEY?.includes('mock');
+// Force Node.js runtime to avoid edge runtime issues with Clerk
+export const runtime = 'nodejs'
 
 // Security headers for all responses
 const securityHeaders = {
-  'Content-Security-Policy': [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://clerk.accounts.dev https://js.stripe.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https:",
-    "connect-src 'self' https://api.clerk.dev https://api.stripe.com https://api.anthropic.com",
-    "media-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    "upgrade-insecure-requests"
-  ].join('; '),
   'X-DNS-Prefetch-Control': 'on',
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(),microphone=(),geolocation=(),payment=()',
-  'X-Download-Options': 'noopen',
-  'X-Permitted-Cross-Domain-Policies': 'none',
-  'Cross-Origin-Embedder-Policy': 'require-corp',
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Resource-Policy': 'cross-origin'
 }
 
-// Rate limiting configuration (in-memory for dev)
-const rateLimits: Record<string, { requests: number; window: number }> = {
-  '/api/ai/generate': { requests: 10, window: 60000 },
-  '/api/ai/critique': { requests: 20, window: 60000 },
-  '/api/ai/accessibility': { requests: 15, window: 60000 },
-  '/api/ai/copy': { requests: 25, window: 60000 },
-  '/api/ai/brief': { requests: 20, window: 60000 },
-  '/api/ai/shuffle': { requests: 30, window: 60000 },
-  '/api/projects': { requests: 100, window: 60000 },
-  '/api/designs': { requests: 50, window: 60000 },
-  '/api/search': { requests: 60, window: 60000 },
-}
-
+// Rate limiting store
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
+const RATE_LIMIT_WINDOW = 60000
+const RATE_LIMIT_MAX = 100
 
-function checkRateLimit(req: Request): { allowed: boolean; headers: Record<string, string> } {
-  const url = new URL(req.url)
-  const path = url.pathname
-  const limit = rateLimits[path]
-  
-  if (!limit) return { allowed: true, headers: {} }
+function getClientIP(req: NextRequest): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+         req.headers.get('x-real-ip') || 
+         'unknown'
+}
 
-  const ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown'
+function checkRateLimit(ip: string, path: string): { allowed: boolean; remaining: number } {
   const key = `${ip}:${path}`
   const now = Date.now()
   const record = rateLimitStore.get(key)
 
   if (!record || now > record.resetTime) {
-    rateLimitStore.set(key, { count: 1, resetTime: now + limit.window })
-    return { allowed: true, headers: {
-      'X-RateLimit-Limit': limit.requests.toString(),
-      'X-RateLimit-Remaining': String(limit.requests - 1)
-    }}
+    rateLimitStore.set(key, { count: 1, resetTime: now + RATE_LIMIT_WINDOW })
+    return { allowed: true, remaining: RATE_LIMIT_MAX - 1 }
   }
 
-  if (record.count >= limit.requests) {
-    return { allowed: false, headers: {
-      'X-RateLimit-Limit': limit.requests.toString(),
-      'X-RateLimit-Remaining': '0',
-      'Retry-After': String(Math.ceil((record.resetTime - now) / 1000))
-    }}
+  if (record.count >= RATE_LIMIT_MAX) {
+    return { allowed: false, remaining: 0 }
   }
 
   record.count++
-  return { allowed: true, headers: {
-    'X-RateLimit-Limit': limit.requests.toString(),
-    'X-RateLimit-Remaining': String(limit.requests - record.count)
-  }}
+  return { allowed: true, remaining: RATE_LIMIT_MAX - record.count }
 }
 
-// Development middleware (no Clerk)
-export default function middleware(req: NextRequest): NextResponse {
-  const url = req.nextUrl
-  const response = NextResponse.next()
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  
+  // Skip for static files
+  if (
+    pathname.startsWith('/_next/static/') ||
+    pathname.startsWith('/_next/image') ||
+    pathname.includes('.')
+  ) {
+    return NextResponse.next()
+  }
 
+  const response = NextResponse.next()
+  
   // Apply security headers
   Object.entries(securityHeaders).forEach(([key, value]) => {
     response.headers.set(key, value)
   })
 
-  // Static assets - long-term caching
-  if (url.pathname.startsWith('/_next/static/') ||
-      url.pathname.match(/\.(css|js|png|jpg|jpeg|gif|ico|svg|webp|avif|woff|woff2|ttf|eot)$/)) {
-    response.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
-  }
-  // API endpoints - no caching and rate limiting
-  else if (url.pathname.startsWith('/api/')) {
-    response.headers.set('Cache-Control', 'no-store, must-revalidate')
+  // Rate limiting for API routes
+  if (pathname.startsWith('/api/')) {
+    const ip = getClientIP(request)
+    const { allowed, remaining } = checkRateLimit(ip, pathname)
     
-    // Rate limiting check
-    const rateLimitResult = checkRateLimit(req)
-    if (!rateLimitResult.allowed) {
-      return new NextResponse('Too Many Requests', { 
-        status: 429,
-        headers: rateLimitResult.headers
-      })
+    response.headers.set('X-RateLimit-Limit', RATE_LIMIT_MAX.toString())
+    response.headers.set('X-RateLimit-Remaining', remaining.toString())
+    response.headers.set('Cache-Control', 'no-store')
+    
+    if (!allowed) {
+      return new NextResponse(
+        JSON.stringify({ error: 'Too Many Requests' }),
+        { status: 429, headers: { 'Content-Type': 'application/json' } }
+      )
     }
     
-    // Add rate limit headers
-    Object.entries(rateLimitResult.headers).forEach(([key, value]) => {
-      response.headers.set(key, value)
-    })
-
     response.headers.set('API-Version', '1.0')
-    response.headers.set('X-API-Status', 'active')
-    response.headers.set('Access-Control-Allow-Origin', '*')
-    response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
-    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With')
-  }
-  // HTML pages - shorter cache
-  else if (url.pathname === '/' || !url.pathname.includes('.')) {
-    response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
   }
 
   return response
@@ -132,7 +85,6 @@ export default function middleware(req: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
-    "/((?!.+\\.[\\w]+$|_next).*)",
-    "/", "/(api|trpc)(.*)", "/sign-in(.*)", "/sign-up(.*)"
+    '/((?!_next/static|_next/image|favicon.ico).*)',
   ],
 }

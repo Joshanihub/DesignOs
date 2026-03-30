@@ -44,11 +44,9 @@ test_endpoint() {
     if [ "$method" = "POST" ]; then
         response=$(curl -s -o /tmp/response_body.txt -w "%{http_code}" -X POST "$url" \
             -H "Content-Type: application/json" \
-            -H "Accept: application/json" \
             ${body:+-d "$body"} 2>/dev/null)
     else
-        response=$(curl -s -o /tmp/response_body.txt -w "%{http_code}" "$url" \
-            -H "Accept: application/json" 2>/dev/null)
+        response=$(curl -s -o /tmp/response_body.txt -w "%{http_code}" "$url" 2>/dev/null)
     fi
 
     if [[ "$response" =~ ^([0-9]+)$ ]]; then

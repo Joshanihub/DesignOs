@@ -3,18 +3,25 @@ const nextConfig = {
   outputFileTracingRoot: '.',
   serverExternalPackages: ['@prisma/client'],
   
-  // Experimental features for Next.js 16
+  // Experimental features
   experimental: {
-    optimizePackageImports: ['lucide-react', '@clerk/nextjs'],
+    optimizePackageImports: ['lucide-react'],
   },
+
+  // Disable Turbopack for stability
+  // turbopack: {},
   
-  // Turbopack configuration for Next.js 16
-  turbopack: {
-    // Add any Turbopack-specific configuration here
-    // For now, using default configuration which works for most cases
-  },
-  
-  webpack: (config, { isServer }) => {
+  webpack: (config, { isServer, runtime }) => {
+    // Fix for edge runtime CommonJS issue
+    if (runtime === 'edge' || runtime === 'edge-server') {
+      config.output = {
+        ...config.output,
+        library: {
+          type: 'module',
+        },
+      }
+    }
+    
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -42,7 +49,6 @@ const nextConfig = {
     return config
   },
   
-  // Performance optimizations (swcMinify is now default in Next.js 16)
   reactStrictMode: true,
 }
 

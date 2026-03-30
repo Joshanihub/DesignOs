@@ -7,6 +7,9 @@ import { NavigationRequestCanceller } from '@/components/navigation-request-canc
 
 const inter = Inter({ subsets: ['latin'] })
 
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'DesignOS - AI-Powered Design Studio',
   description: 'Create stunning designs with AI. Generate, edit, and export production-ready websites and applications.',
