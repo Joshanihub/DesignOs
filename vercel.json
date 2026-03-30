@@ -431,17 +431,5 @@
     "deploymentEnabled": true,
     "preBuildCommand": "npm run lint && npm run type-check",
     "postBuildCommand": "npm run test:ci"
-  },
-  "experimental": {
-    "turbo": {
-      "enabled": true
-    },
-    "serverActions": {
-      "enabled": true
-    },
-    "webhooks": {
-      "enabled": true
-    },
-    "runtime": "nodejs18.x"
   }
 }
