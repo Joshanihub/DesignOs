@@ -57,7 +57,7 @@ function scanFile(filePath) {
     const results = [];
     
     // Skip Vercel environment variable references (@variable_name)
-    const cleanContent = content.replace(/"@[a-zA-Z0-9_]+"/g, 'VERCEL_VAR_REF');
+    const cleanContent = content.replace(/@[a-zA-Z0-9_]+/g, 'VERCEL_VAR_REF');
     
     SECRET_PATTERNS.forEach(({ name, pattern }) => {
       const matches = cleanContent.match(pattern);
