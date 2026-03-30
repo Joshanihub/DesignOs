@@ -1,6 +1,6 @@
 import './globals.css'
 import { Inter } from 'next/font/google'
-import { ClerkProvider } from '@clerk/nextjs'
+import { ClerkProvider } from "@clerk/nextjs"
 import { dark } from '@clerk/themes'
 import { Toaster } from '@/components/ui/toaster'
 import { NavigationRequestCanceller } from '@/components/navigation-request-canceller'
@@ -18,20 +18,32 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <ClerkProvider
-      publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-      appearance={{
-        baseTheme: dark,
-      }}
-      afterSignOutUrl="/sign-out"
-    >
-      <html lang="en" suppressHydrationWarning>
-        <body className={inter.className}>
+    <html lang="en" suppressHydrationWarning>
+      <body className={inter.className}>
+        <ClerkProvider
+          publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+          appearance={{
+            baseTheme: dark,
+            elements: {
+              rootBox: "mx-auto",
+              card: "shadow-xl bg-dark border border-gold/20",
+              headerTitle: "text-gold",
+              headerSubtitle: "text-text-muted",
+              socialButtonsBlockButton: "bg-gold hover:bg-gold-light text-dark font-medium",
+              formButtonPrimary: "bg-gold hover:bg-gold-light text-dark font-medium",
+              formFieldLabel: "text-text font-medium",
+              formFieldInput: "bg-dark2 border border-gold/20 text-text",
+              footerActionLink: "text-gold hover:text-gold-light",
+              dividerLine: "bg-gold/20",
+              dividerText: "text-text-muted"
+            }
+          }}
+        >
           {/* <NavigationRequestCanceller /> */}
           {children}
           <Toaster />
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkProvider>
+      </body>
+    </html>
   )
 }

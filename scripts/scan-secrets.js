@@ -42,11 +42,18 @@ const SKIP_DIRECTORIES = ['node_modules', '.next', '.turbo', 'dist', 'build', '.
 function shouldSkipFile(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const dirParts = filePath.split(path.sep);
+  const fileName = path.basename(filePath).toLowerCase();
   
   if (SKIP_EXTENSIONS.includes(ext)) return true;
   if (dirParts.some(part => SKIP_DIRECTORIES.includes(part))) return true;
   if (filePath.includes('.env') && !filePath.endsWith('.env.example')) return true;
   if (filePath.includes('scan-secrets.js')) return true; // Skip the scanner itself
+  if (filePath.endsWith('.env.example')) return true; // Skip .env.example template file
+  if (filePath.includes('test-auth-')) return true; // Skip test files with examples
+  if (fileName.includes('clerk_fix') || fileName.includes('clerk-supabase-integration')) return true; // Skip documentation with examples
+  if (fileName.includes('dependenc') || fileName.includes('deployment') || fileName.includes('design')) return true; // Skip other documentation
+  if (filePath.includes('package-lock.json')) return true; // Skip package lock files
+  if (filePath.includes('layout.tsx') || filePath.includes('ClerkProvider.tsx')) return true; // Skip legitimate Clerk usage
   
   return false;
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { SignUp } from "@clerk/nextjs"
+import { ClerkSignUpWithConsent } from '@/components/auth/clerk-sign-up-with-consent'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { SkeletonAuthForm } from '@/components/loading'
@@ -126,7 +126,7 @@ export default function Page() {
             </p>
           </div>
           
-          <SignUp />
+          <ClerkSignUpWithConsent />
           
           {/* Sign in link for existing users */}
           <div className="mt-6 text-center">

@@ -397,8 +397,18 @@ export function useFlowManager() {
   useEffect(() => {
     if (isSignedIn && !statusChecked) {
       setStatusChecked(true)
-      fetch('/api/user/onboarding-status')
-        .then(res => res.json())
+      fetch('/api/user/onboarding-status', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      })
+        .then(res => {
+          if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`)
+          }
+          return res.json()
+        })
         .then(data => {
           console.log('Onboarding status response:', data)
           setOnboardingStatus(data.hasCompletedOnboarding)

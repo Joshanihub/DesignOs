@@ -1016,8 +1016,8 @@ export default function HomePage() {
         <div className="footer-bottom">
           <div className="footer-copy">Built with passion for designers worldwide.</div>
           <div className="footer-legal">
-            <Link href="#privacy" className="interactive">Privacy Policy</Link>
-            <Link href="#terms" className="interactive">Terms of Use</Link>
+            <Link href="/privacy-policy" className="interactive">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="interactive">Terms of Service</Link>
             <Link href="#cookies" className="interactive">Cookie Settings</Link>
           </div>
         </div>

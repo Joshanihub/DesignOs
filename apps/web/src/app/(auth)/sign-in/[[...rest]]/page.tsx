@@ -116,22 +116,7 @@ export default function Page() {
             </div>
           )}
           
-          <SignIn 
-            appearance={{
-              elements: {
-                rootBox: "mx-auto",
-                card: "bg-transparent border-0 shadow-none",
-                headerTitle: "text-white font-semibold text-xl",
-                headerSubtitle: "text-text-muted text-sm",
-                socialButtonsBlockButton: "border-border bg-dark hover:bg-gold hover:text-dark transition-colors",
-                formFieldLabel: "text-text-muted text-sm font-medium",
-                formFieldInput: "bg-dark/50 border-border text-white placeholder-text-muted focus:border-gold focus:ring-gold",
-                footerActionLink: "text-gold hover:text-gold-light",
-                identityPreviewText: "text-text-muted",
-                identityPreviewEditButton: "text-gold hover:text-gold-light",
-              }
-            }}
-          />
+          <SignIn />
           
           {/* Sign up link for deleted account users */}
           <div className="mt-6 text-center">
