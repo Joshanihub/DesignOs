@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  outputFileTracingRoot: true,
+  outputFileTracingRoot: '.',
   serverExternalPackages: ['@prisma/client'],
   webpack: (config, { isServer }) => {
     if (!isServer) {
