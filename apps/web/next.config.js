@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Next.js 16.x compatible configuration
+  outputFileTracingRoot: '.',
   serverExternalPackages: ['@prisma/client'],
   
   // Experimental features for Next.js 16
