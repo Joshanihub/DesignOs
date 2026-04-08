@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { Navigation } from '@/components/navigation'
+import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface VoiceCommand {
   id: string
@@ -25,7 +27,7 @@ export default function VoiceCommands() {
   const [isSupported, setIsSupported] = useState(false)
   const [feedback, setFeedback] = useState('')
   
-  const recognitionRef = useRef<SpeechRecognition | null>(null)
+  const recognitionRef = useRef<any>(null)
   const synthesisRef = useRef<SpeechSynthesis | null>(null)
   const { announce } = useScreenReader()
   
@@ -137,7 +139,7 @@ export default function VoiceCommands() {
         recognition.interimResults = true
         recognition.lang = 'en-US'
         
-        recognition.onresult = (event: SpeechRecognitionEvent) => {
+        recognition.onresult = (event: any) => {
           const current = event.resultIndex
           const transcript = event.results[current][0].transcript
           const confidence = event.results[current][0].confidence
@@ -148,7 +150,7 @@ export default function VoiceCommands() {
           processVoiceCommand(transcript, confidence)
         }
         
-        recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+        recognition.onerror = (event: any) => {
           console.error('Speech recognition error:', event.error)
           setIsListening(false)
           setFeedback(`Voice recognition error: ${event.error}`)
@@ -235,169 +237,145 @@ export default function VoiceCommands() {
   }, [voiceCommands, announce])
   
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
-          Voice Commands
-        </h2>
-        
-        <div className="flex items-center space-x-2">
-          {isSupported ? (
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={toggleListening}
-              className={`px-4 py-2 rounded-md font-medium transition-colors ${
-                isListening 
-                  ? 'bg-red-500 hover:bg-red-600 text-white' 
-                  : 'bg-gold hover:bg-gold/90 text-white'
-              }`}
-              aria-label={isListening ? 'Stop voice commands' : 'Start voice commands'}
-            >
-              {isListening ? (
-                <span className="flex items-center">
-                  <motion.div
-                    animate={{ scale: [1, 1.2, 1] }}
-                    transition={{ duration: 1, repeat: Infinity }}
-                    className="w-2 h-2 bg-white rounded-full mr-2"
-                  />
-                  Stop
-                </span>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <SkipLink />
+      <Navigation />
+      <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+              Voice Commands
+            </h2>
+            
+            <div className="flex items-center space-x-2">
+              {isSupported ? (
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={toggleListening}
+                  className={`px-4 py-2 rounded-md font-medium transition-colors ${
+                    isListening 
+                      ? 'bg-red-500 hover:bg-red-600 text-white' 
+                      : 'bg-gold hover:bg-gold/90 text-white'
+                  }`}
+                  aria-label={isListening ? 'Stop voice commands' : 'Start voice commands'}
+                >
+                  {isListening ? (
+                    <span className="flex items-center">
+                      <motion.div
+                        animate={{ scale: [1, 1.2, 1] }}
+                        transition={{ duration: 1, repeat: Infinity }}
+                        className="w-2 h-2 bg-white rounded-full mr-2"
+                      />
+                      Stop
+                    </span>
+                  ) : (
+                    'Start Voice Control'
+                  )}
+                </motion.button>
               ) : (
-                'Start Voice Control'
+                <div className="px-4 py-2 bg-gray-300 text-gray-600 rounded-md font-medium">
+                  Not Supported
+                </div>
               )}
-            </motion.button>
-          ) : (
-            <div className="px-4 py-2 bg-gray-300 text-gray-600 rounded-md font-medium">
-              Not Supported
+            </div>
+          </div>
+          
+          {/* Voice Feedback */}
+          <AnimatePresence>
+            {feedback && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md"
+              >
+                <p className="text-sm text-blue-800 dark:text-blue-200">{feedback}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          
+          {/* Last Command */}
+          {lastCommand && (
+            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md">
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                Last command: <span className="font-medium text-gray-800 dark:text-gray-200">{lastCommand}</span>
+              </p>
             </div>
           )}
-        </div>
-      </div>
-      
-      {/* Voice Feedback */}
-      <AnimatePresence>
-        {feedback && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md"
-          >
-            <p className="text-sm text-blue-800 dark:text-blue-200">{feedback}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      
-      {/* Last Command */}
-      {lastCommand && (
-        <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md">
-          <p className="text-sm text-gray-600 dark:text-gray-300">
-            Last command: <span className="font-medium text-gray-800 dark:text-gray-200">{lastCommand}</span>
-          </p>
-        </div>
-      )}
-      
-      {/* Available Commands */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Available Commands:
-        </h3>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {voiceCommands.map(command => (
-            <motion.button
-              key={command.id}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => executeCommand(command.id)}
-              className="p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md text-left hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
-              aria-label={`Execute command: ${command.description}`}
+          
+          {/* Available Commands */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Available Commands:
+            </h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {voiceCommands.map(command => (
+                <motion.button
+                  key={command.id}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => executeCommand(command.id)}
+                  className="p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md text-left hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                  aria-label={`Execute command: ${command.description}`}
+                >
+                  <div className="flex items-start space-x-2">
+                    <div className={`w-2 h-2 rounded-full mt-1 ${
+                      command.category === 'design' ? 'bg-gold' :
+                      command.category === 'navigation' ? 'bg-blue-500' :
+                      command.category === 'editing' ? 'bg-red-500' :
+                      'bg-green-500'
+                    }`}></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {command.command}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        {command.description}
+                      </p>
+                    </div>
+                  </div>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+          
+          {/* Live Transcription */}
+          {isListening && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="mt-4 p-3 bg-gold/10 dark:bg-gold/5 border border-gold/30 rounded-md"
             >
-              <div className="flex items-start space-x-2">
-                <div className={`w-2 h-2 rounded-full mt-1 ${
-                  command.category === 'design' ? 'bg-gold' :
-                  command.category === 'navigation' ? 'bg-blue-500' :
-                  command.category === 'editing' ? 'bg-red-500' :
-                  'bg-green-500'
-                }`}></div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                    {command.command}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    {command.description}
-                  </p>
-                </div>
-              </div>
-            </motion.button>
-          ))}
+              <p className="text-sm text-gold/80 dark:text-gold/60">
+                Listening: <span className="font-medium text-gold dark:text-gold/40">{transcript || '...'}</span>
+              </p>
+            </motion.div>
+          )}
+          
+          {/* Instructions */}
+          <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md">
+            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Voice Control Tips:
+            </h4>
+            <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+              <li>• Speak clearly and naturally</li>
+              <li>• Use commands like "add component" or "delete"</li>
+              <li>• Works best in quiet environments</li>
+              <li>• Chrome/Edge recommended for best accuracy</li>
+            </ul>
+          </div>
         </div>
-      </div>
-      
-      {/* Live Transcription */}
-      {isListening && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          className="mt-4 p-3 bg-gold/10 dark:bg-gold/5 border border-gold/30 rounded-md"
-        >
-          <p className="text-sm text-gold/80 dark:text-gold/60">
-            Listening: <span className="font-medium text-gold dark:text-gold/40">{transcript || '...'}</span>
-          </p>
-        </motion.div>
-      )}
-      
-      {/* Instructions */}
-      <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md">
-        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Voice Control Tips:
-        </h4>
-        <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-          <li>• Speak clearly and naturally</li>
-          <li>• Use commands like "add component" or "delete"</li>
-          <li>• Works best in quiet environments</li>
-          <li>• Chrome/Edge recommended for best accuracy</li>
-        </ul>
       </div>
     </div>
   )
 }
 
 // Type declarations for Web Speech API
-interface SpeechRecognition extends EventTarget {
-  continuous: boolean
-  interimResults: boolean
-  lang: string
-  start(): void
-  stop(): void
-  onresult: ((event: SpeechRecognitionEvent) => void) | null
-  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
-  onend: (() => void) | null
-}
-
-interface SpeechRecognitionEvent {
-  resultIndex: number
-  results: SpeechRecognitionResultList[]
-}
-
-interface SpeechRecognitionResultList {
-  length: number
-  [index: number]: SpeechRecognitionResult
-}
-
-interface SpeechRecognitionResult {
-  transcript: string
-  confidence: number
-}
-
-interface SpeechRecognitionErrorEvent {
-  error: string
-}
-
 declare global {
   interface Window {
-    SpeechRecognition: new () => SpeechRecognition
-    webkitSpeechRecognition: new () => SpeechRecognition
+    SpeechRecognition: any
+    webkitSpeechRecognition: any
   }
 }

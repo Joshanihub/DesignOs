@@ -395,12 +395,27 @@ export class MigrationCLI {
   }
 }
 
-// Export singleton instance
+// Skip database initialization during build
+const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL
+
+// Export singleton instance with lazy initialization
 export const migrations = new MigrationManager(
-  new PrismaClient()
+  isBuildTime ? null as any : new PrismaClient({
+    datasources: {
+      db: {
+        url: process.env.DATABASE_URL,
+      },
+    },
+  })
 )
 
 // Export CLI for command line usage
 export const migrationCLI = new MigrationCLI(
-  new PrismaClient()
+  isBuildTime ? null as any : new PrismaClient({
+    datasources: {
+      db: {
+        url: process.env.DATABASE_URL,
+      },
+    },
+  })
 )

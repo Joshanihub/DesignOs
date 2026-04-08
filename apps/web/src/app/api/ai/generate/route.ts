@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { withAuth, ValidationSchemas, ErrorCodes, createSuccessResponse } from '@/lib/api/middleware'
 import { NEXAFORGE_DESIGN_SYSTEM_PROMPT } from '@/lib/ai-prompts'
 import { Anthropic } from '@anthropic-ai/sdk'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { 
   withErrorHandler,
@@ -13,6 +14,7 @@ import {
   ValidationError,
   createErrorResponse
 } from '@/lib/error-handler'
+import AIProviderManager from '@/lib/ai-provider-manager'
 
 // Initialize Anthropic client
 const anthropic = new Anthropic({
@@ -138,38 +140,41 @@ type GenerationOptions = {
 async function generateWithRetry(
   prompt: string,
   options: GenerationOptions | undefined,
+  userId: string,
   maxRetries: number = 3
-): Promise<{ content: string; qualityScore: number; retryCount: number }> {
+): Promise<{ content: string; qualityScore: number; retryCount: number; keyType: 'app_managed' | 'user_owned' }> {
   let lastResponse = ''
   let bestScore = 0
   let retryCount = 0
+  let usedKeyType: 'app_managed' | 'user_owned' = 'app_managed'
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const startTime = Date.now()
       
-      const message = await anthropic.messages.create({
-        model: 'claude-3-5-sonnet-20241022',
-        max_tokens: options?.quality === 'ultra' ? 4000 : 2000,
-        temperature: attempt === 0 ? 0.7 : 0.9, // Higher temperature for retries
-        system: NEXAFORGE_DESIGN_SYSTEM_PROMPT,
-        messages: [
-          {
-            role: 'user',
-            content: `Create a ${options?.mode || 'modern'} ${options?.style || 'minimalist'} design for a ${options?.industry || 'SaaS'} product. ${prompt}\n\nFramework: ${options?.framework || 'HTML'}\n\nRequirements:\n- Dark theme with gold accents (#FFD700)\n- Fully responsive design\n- Accessibility compliant (ARIA labels, keyboard navigation)\n- Modern CSS with Grid and Flexbox\n- Smooth animations and transitions\n- Loading states and micro-interactions\n- Semantic HTML5 structure\n- Mobile-first approach\n\nGenerate a complete, self-contained HTML document with embedded CSS and JavaScript. No explanations, just the code.`
-          }
-        ]
-      })
+      // Try user's API keys first, fallback to app-managed
+      const aiResponse = await AIProviderManager.generateResponse(
+        userId,
+        'anthropic', // Default to Anthropic for now
+        'claude-3-5-sonnet-20241022',
+        `Create a ${options?.mode || 'modern'} ${options?.style || 'minimalist'} design for a ${options?.industry || 'SaaS'} product. ${prompt}\n\nFramework: ${options?.framework || 'HTML'}\n\nRequirements:\n- Dark theme with gold accents (#FFD700)\n- Fully responsive design\n- Accessibility compliant (ARIA labels, keyboard navigation)\n- Modern CSS with Grid and Flexbox\n- Smooth animations and transitions\n- Loading states and micro-interactions\n- Semantic HTML5 structure\n- Mobile-first approach\n\nGenerate a complete, self-contained HTML document with embedded CSS and JavaScript. No explanations, just code.`,
+        {
+          maxTokens: options?.quality === 'ultra' ? 4000 : 2000,
+          temperature: attempt === 0 ? 0.7 : 0.9, // Higher temperature for retries
+          system: NEXAFORGE_DESIGN_SYSTEM_PROMPT
+        }
+      )
 
-      const content = message.content[0]?.type === 'text' ? message.content[0].text : ''
+      const content = aiResponse.content
       const generationTime = Date.now() - startTime
+      usedKeyType = aiResponse.keyType
 
       // Calculate quality score
       const qualityScore = calculateQualityScore(
         prompt,
         content,
-        message.usage.input_tokens,
-        message.usage.output_tokens,
+        aiResponse.tokensUsed || 0,
+        aiResponse.tokensUsed || 0,
         generationTime
       )
 
@@ -209,6 +214,7 @@ async function generateWithRetry(
     content: lastResponse,
     qualityScore: bestScore,
     retryCount,
+    keyType: usedKeyType
   }
 }
 
@@ -220,39 +226,58 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
 
     const { prompt, mode, style, industry, framework, options } = context.validatedData
     
-    // Check user's AI generation limits
-    if (user.aiGenerationsUsed >= user.aiGenerationsLimit) {
-      throw new RateLimitError('AI generation limit reached for your plan')
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
+    // Check user's AI generation limits (applies to all plans, including those with own API keys)
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .select('ai_generations_used, ai_generations_limit')
+      .eq('clerk_id', user.id)
+      .single()
+
+    if (userError || !userData) {
+      throw new AuthenticationError('Failed to verify user AI generation limits')
+    }
+
+    if (userData.ai_generations_used >= userData.ai_generations_limit) {
+      throw new RateLimitError(`AI generation limit reached (${userData.ai_generations_limit} per ${user.plan.toLowerCase()} plan). Upgrade to Pro for unlimited generations.`)
     }
 
     // Generate design with retry mechanism
     const startTime = Date.now()
-    const result = await generateWithRetry(prompt, { ...options, mode, style, industry, framework })
+    const result = await generateWithRetry(prompt, { ...options, mode, style, industry, framework }, user.id)
     const generationTime = Date.now() - startTime
 
     // Save generation to database
     try {
-      await db.aIGeneration.create({
-        data: {
-          userId: user.id,
+      await supabase
+        .from('ai_generations')
+        .insert({
+          user_id: user.id,
           prompt,
-          enrichedPrompt: prompt, // Use prompt as enriched prompt for now
+          enriched_prompt: prompt, // Use prompt as enriched prompt for now
           model: mode,
-          tokensInput: 0, // Placeholder - should be calculated from actual API usage
-          tokensOutput: 0, // Placeholder - should be calculated from actual API usage
-          generationMs: generationTime,
-          qualityScore: result.qualityScore,
-          retryCount: result.retryCount,
-        }
-      })
+          tokens_input: 0, // Placeholder - should be calculated from actual API usage
+          tokens_output: 0, // Placeholder - should be calculated from actual API usage
+          generation_ms: generationTime,
+          quality_score: result.qualityScore,
+          retry_count: result.retryCount
+        })
+    } catch (error) {
+      console.error('Failed to save AI generation to database:', error)
+      // Continue with response even if database save fails
+    }
 
-      // Update user's generation count
-      await db.user.update({
-        where: { id: user.id },
-        data: { aiGenerationsUsed: user.aiGenerationsUsed + 1 }
-      })
+    // Update user's generation count
+    try {
+      await supabase
+        .from('users')
+        .update({ ai_generations_used: userData.ai_generations_used + 1 })
+        .eq('clerk_id', user.id)
     } catch (dbError) {
-      throw new AIServiceError('Failed to save generation', dbError)
+      throw new AIServiceError('Failed to update user generation count', dbError)
     }
 
     return createSuccessResponse({
@@ -261,6 +286,10 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
         qualityScore: result.qualityScore,
         generationTime,
         retryCount: result.retryCount,
+        keyType: result.keyType,
+        generationsUsed: userData.ai_generations_used + 1,
+        generationsLimit: userData.ai_generations_limit,
+        plan: user.plan
       }
     }, { requestId: context?.requestId || 'unknown' })
   }, {

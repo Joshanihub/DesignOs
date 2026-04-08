@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { currentUser } from '@clerk/nextjs/server'
 import Anthropic from '@anthropic-ai/sdk'
-import { db } from '@/lib/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -46,6 +47,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
     const { 
       projectId, 
       htmlContent, 
@@ -60,16 +65,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Get project from database
-    const project = await db.project.findUnique({
-      where: { id: projectId },
-      include: { shuffleHistory: true }
-    })
+    const { data: project } = await supabase
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .single()
 
     if (!project) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 })
     }
 
-    if (project.userId !== user.id) {
+    if (project.user_id !== user.id) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
 
@@ -100,19 +106,19 @@ Ensure all functionality is preserved and the design remains professional and ac
     const shuffledHtml = response.content[0]?.type === 'text' ? response.content[0].text : htmlContent
 
     // Save shuffle history
-    await db.shuffleHistory.create({
-      data: {
-        projectId,
+    await supabase
+      .from('shuffle_history')
+      .insert({
+        project_id: projectId,
         mode: mode as any,
-        resultSnapshot: {
+        result_snapshot: {
           html: shuffledHtml,
           timestamp: new Date().toISOString(),
           mode,
           lockedSections
         },
-        wasKept: false, // User will decide later
-      }
-    })
+        was_kept: false, // User will decide later
+      })
 
     return NextResponse.json({
       success: true,
@@ -138,6 +144,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
     const { searchParams } = new URL(request.url)
     const projectId = searchParams.get('projectId')
 
@@ -147,11 +157,12 @@ export async function GET(request: NextRequest) {
       }, { status: 400 })
     }
 
-    const shuffleHistory = await db.shuffleHistory.findMany({
-      where: { projectId },
-      orderBy: { createdAt: 'desc' },
-      take: 20
-    })
+    const { data: shuffleHistory } = await supabase
+      .from('shuffle_history')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false })
+      .limit(20)
 
     return NextResponse.json({
       success: true,

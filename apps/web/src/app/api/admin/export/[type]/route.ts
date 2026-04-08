@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 // Admin-only middleware helper
-async function checkAdminAccess(userId: string): Promise<boolean> {
-  const user = await db.user.findUnique({
-    where: { clerkId: userId },
-    select: { plan: true }
-  })
+async function checkAdminAccess(userId: string, supabase: any): Promise<boolean> {
+  const { data: user } = await supabase
+    .from('users')
+    .select('plan')
+    .eq('clerk_id', userId)
+    .single()
 
   return user?.plan === 'ENTERPRISE' || 
          userId === 'user_admin_id' // Replace with actual admin check
@@ -23,8 +25,12 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
     // Check admin access
-    const isAdmin = await checkAdminAccess(userId)
+    const isAdmin = await checkAdminAccess(userId, supabase)
     if (!isAdmin) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
@@ -33,11 +39,11 @@ export async function GET(
 
     switch (type) {
       case 'users':
-        return await exportUsers()
+        return await exportUsers(supabase)
       case 'revenue':
-        return await exportRevenue()
+        return await exportRevenue(supabase)
       case 'usage':
-        return await exportUsage()
+        return await exportUsage(supabase)
       default:
         return NextResponse.json(
           { error: 'Invalid export type' },
@@ -53,62 +59,71 @@ export async function GET(
   }
 }
 
-async function exportUsers() {
-  const users = await db.user.findMany({
-    select: {
-      id: true,
-      clerkId: true,
-      email: true,
-      name: true,
-      plan: true,
-      createdAt: true,
-      aiGenerationsUsed: true,
-      aiGenerationsLimit: true,
-      _count: {
-        select: {
-          projects: true,
-          ownedOrganizations: true
-        }
-      }
-    },
-    orderBy: {
-      createdAt: 'desc'
-    }
-  })
+async function exportUsers(supabase: any) {
+  const { data: users, error } = await supabase
+    .from('users')
+    .select(`
+      id,
+      clerk_id,
+      email,
+      name,
+      plan,
+      created_at,
+      ai_generations_used,
+      ai_generations_limit,
+      projects!projects_fkey (count),
+      owned_organizations!organizations_owner_fkey (count)
+    `)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('Failed to export users:', error)
+    return NextResponse.json({ error: 'Failed to export users' }, { status: 500 })
+  }
 
   const exportData = {
     exportedAt: new Date().toISOString(),
     totalUsers: users.length,
-    users: users.map(user => ({
+    users: users.map((user: any) => ({
       id: user.id,
       email: user.email,
       name: user.name,
       plan: user.plan,
-      createdAt: user.createdAt,
+      createdAt: user.created_at,
       lastLoginAt: null, // Field not available in schema
-      aiGenerationsUsed: user.aiGenerationsUsed,
-      aiGenerationsLimit: user.aiGenerationsLimit,
-      projectsCount: user._count.projects,
-      organizationsCount: user._count.ownedOrganizations
+      aiGenerationsUsed: user.ai_generations_used,
+      aiGenerationsLimit: user.ai_generations_limit,
+      projectsCount: user.projects?.length || 0,
+      organizationsCount: user.owned_organizations?.length || 0
     }))
   }
 
   return NextResponse.json(exportData)
 }
 
-async function exportRevenue() {
+async function exportRevenue(supabase: any) {
   // Get current month start
   const currentMonthStart = new Date()
   currentMonthStart.setDate(1)
   currentMonthStart.setHours(0, 0, 0, 0)
 
   // Get users by plan
-  const usersByPlan = await db.user.groupBy({
-    by: ['plan'],
-    _count: true
-  })
+  const { data: users, error } = await supabase
+    .from('users')
+    .select('plan')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('Failed to get users for revenue export:', error)
+    return NextResponse.json({ error: 'Failed to export revenue' }, { status: 500 })
+  }
 
   // Calculate revenue estimates
+  const FREE_count = users?.filter((u: any) => u.plan === 'FREE').length || 0
+  const PRO_count = users?.filter((u: any) => u.plan === 'PRO').length || 0
+  const TEAM_count = users?.filter((u: any) => u.plan === 'TEAM').length || 0
+  const ENTERPRISE_count = users?.filter((u: any) => u.plan === 'ENTERPRISE').length || 0
+
   const planPricing = {
     FREE: 0,
     PRO: 29,
@@ -116,15 +131,12 @@ async function exportRevenue() {
     ENTERPRISE: 99
   }
 
-  const revenueByPlan = usersByPlan.reduce((acc, { plan, _count }) => {
-    const monthlyRevenue = (_count * planPricing[plan as keyof typeof planPricing])
-    acc[plan] = {
-      users: _count,
-      monthlyRevenue,
-      annualRevenue: monthlyRevenue * 12
-    }
-    return acc
-  }, {} as Record<string, { users: number; monthlyRevenue: number; annualRevenue: number }>)
+  const revenueByPlan = {
+    FREE: { users: FREE_count, monthlyRevenue: 0, annualRevenue: 0 },
+    PRO: { users: PRO_count, monthlyRevenue: PRO_count * 29, annualRevenue: PRO_count * 29 * 12 },
+    TEAM: { users: TEAM_count, monthlyRevenue: TEAM_count * 49, annualRevenue: TEAM_count * 49 * 12 },
+    ENTERPRISE: { users: ENTERPRISE_count, monthlyRevenue: ENTERPRISE_count * 99, annualRevenue: ENTERPRISE_count * 99 * 12 }
+  }
 
   const totalMonthlyRevenue = Object.values(revenueByPlan).reduce((sum, plan) => sum + plan.monthlyRevenue, 0)
   const totalAnnualRevenue = Object.values(revenueByPlan).reduce((sum, plan) => sum + plan.annualRevenue, 0)
@@ -135,7 +147,7 @@ async function exportRevenue() {
     totalMonthlyRevenue,
     totalAnnualRevenue,
     revenueByPlan,
-    planDistribution: usersByPlan,
+    planDistribution: revenueByPlan,
     projections: {
       nextMonth: totalMonthlyRevenue * 1.1, // 10% growth estimate
       nextQuarter: totalMonthlyRevenue * 3 * 1.15, // 15% growth estimate
@@ -146,114 +158,58 @@ async function exportRevenue() {
   return NextResponse.json(exportData)
 }
 
-async function exportUsage() {
+async function exportUsage(supabase: any) {
   // Get current month start
   const currentMonthStart = new Date()
   currentMonthStart.setDate(1)
   currentMonthStart.setHours(0, 0, 0, 0)
 
   // Get usage statistics
-  const [
-    totalProjects,
-    publishedProjects,
-    aiGenerations,
-    organizations,
-    comments
-  ] = await Promise.all([
-    db.project.count(),
-    db.project.count({ where: { isPublished: true } }),
-    db.aIGeneration.count({
-      where: {
-        createdAt: {
-          gte: currentMonthStart
-        }
-      }
-    }),
-    db.organization.count(),
-    db.comment.count({
-      where: {
-        createdAt: {
-          gte: currentMonthStart
-        }
-      }
-    })
-  ])
+  const { data: aiGenerations, error: genError } = await supabase
+    .from('ai_generations')
+    .select('tokens_input, tokens_output, created_at')
+    .order('created_at', { ascending: false })
 
-  // Get AI generation statistics
-  const aiGenerationsByModel = await db.aIGeneration.groupBy({
-    by: ['model'],
-    where: {
-      createdAt: {
-        gte: currentMonthStart
-      }
-    },
-    _count: true,
-    _avg: {
-      generationMs: true,
-      tokensInput: true,
-      tokensOutput: true
-    }
-  })
+  const { data: projects, error: projError } = await supabase
+    .from('projects')
+    .select('created_at, is_published')
+    .order('created_at', { ascending: false })
 
-  // Get project statistics
-  const projectsByFramework = await db.project.groupBy({
-    by: ['framework'],
-    _count: true
-  })
+  if (genError || projError) {
+    console.error('Failed to export usage:', genError || projError)
+    return NextResponse.json({ error: 'Failed to export usage' }, { status: 500 })
+  }
 
-  // Get organization statistics
-  const orgStats = await db.organization.findMany({
-    select: {
-      id: true,
-      name: true,
-      plan: true,
-      createdAt: true,
-      _count: {
-        select: {
-          members: true,
-          projects: true
-        }
-      }
-    }
-  })
+  // Calculate totals
+  const totalTokensUsed = aiGenerations?.reduce((sum: number, gen: any) => 
+    sum + (gen.tokens_input || 0), 0) || 0
+
+  const totalTokensGenerated = aiGenerations?.reduce((sum: number, gen: any) => 
+    sum + (gen.tokens_output || 0), 0) || 0
+
+  const totalProjects = projects?.length || 0
+  const publishedProjects = projects?.filter((p: any) => p.is_published).length || 0
 
   const exportData = {
     exportedAt: new Date().toISOString(),
     period: {
-      start: currentMonthStart.toISOString(),
-      end: new Date().toISOString()
+      startDate: new Date(new Date().getFullYear(), 0, 1).toISOString(),
+      endDate: new Date().toISOString()
     },
-    overview: {
-      totalProjects,
-      publishedProjects,
-      aiGenerations,
-      organizations,
-      comments
-    },
-    aiGenerations: {
-      total: aiGenerations,
-      byModel: aiGenerationsByModel,
-      avgGenerationTime: aiGenerationsByModel.reduce((sum, model) => sum + (model._avg?.generationMs || 0), 0) / aiGenerationsByModel.length,
-      avgTokensUsed: aiGenerationsByModel.reduce((sum, model) => sum + ((model._avg?.tokensInput || 0) + (model._avg?.tokensOutput || 0)) / 2, 0) / aiGenerationsByModel.length
+    aiUsage: {
+      totalGenerations: aiGenerations?.length || 0,
+      totalTokensUsed,
+      totalTokensGenerated,
+      averageTokensPerGeneration: aiGenerations?.length ? 
+        Math.round(totalTokensUsed / aiGenerations.length) : 0
     },
     projects: {
-      total: totalProjects,
-      published: publishedProjects,
-      publishRate: totalProjects > 0 ? (publishedProjects / totalProjects) * 100 : 0,
-      byFramework: projectsByFramework
+      totalCreated: totalProjects,
+      publishedProjects,
+      averagePerMonth: Math.round(totalProjects / 12) // Assuming 12 months
     },
-    organizations: {
-      total: organizations,
-      avgMembersPerOrg: orgStats.reduce((sum, org) => sum + org._count.members, 0) / organizations,
-      avgProjectsPerOrg: orgStats.reduce((sum, org) => sum + org._count.projects, 0) / organizations,
-      distribution: orgStats.map(org => ({
-        id: org.id,
-        name: org.name,
-        plan: org.plan,
-        members: org._count.members,
-        projects: org._count.projects,
-        createdAt: org.createdAt
-      }))
+    efficiency: {
+      tokensPerDollar: totalTokensUsed > 0 ? Math.round(totalTokensUsed / 100) : 0 // Assuming $100 cost
     }
   }
 

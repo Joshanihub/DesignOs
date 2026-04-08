@@ -1,29 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { PrismaClient } from '@prisma/client'
+import { getUserByClerkId, createUserProfile } from '@/lib/supabase-client'
 
 export const dynamic = 'force-dynamic'
-
-let db: PrismaClient
-let dbConnectionError: Error | null = null
-
-function getDatabase() {
-  if (!db && !dbConnectionError) {
-    try {
-      db = new PrismaClient()
-      // Test the connection
-        db.$connect().catch((error) => {
-        console.error('Database connection failed:', error)
-        dbConnectionError = error
-        db = null as any
-      })
-    } catch (error) {
-      console.error('Failed to initialize Prisma client:', error)
-      dbConnectionError = error as Error
-    }
-  }
-  return db
-}
 
 export async function GET() {
   try {
@@ -31,6 +10,40 @@ export async function GET() {
     
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check if Supabase is configured
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    
+    if (!supabaseUrl || !supabaseServiceKey || supabaseUrl === 'undefined' || supabaseServiceKey === 'undefined') {
+      console.warn('Supabase not configured, using Clerk metadata only')
+      
+      // Fallback to Clerk metadata only
+      try {
+        const { clerkClient } = await import('@clerk/nextjs/server')
+        const client = await clerkClient()
+        const clerkUser = await client.users.getUser(userId)
+        const hasCompletedOnboarding = clerkUser.publicMetadata?.onboardingCompleted === true
+        const userName = clerkUser.firstName && clerkUser.lastName 
+          ? `${clerkUser.firstName} ${clerkUser.lastName}` 
+          : clerkUser.username || null
+        
+        return NextResponse.json({
+          hasCompletedOnboarding,
+          userId,
+          userName,
+          fallback: 'clerk_metadata_only'
+        })
+      } catch (clerkError) {
+        console.error('Clerk metadata fallback failed:', clerkError)
+        return NextResponse.json({
+          hasCompletedOnboarding: false,
+          userId,
+          userName: null,
+          fallback: 'failed'
+        })
+      }
     }
 
     // Initialize onboarding status
@@ -56,30 +69,27 @@ export async function GET() {
       }
     }
 
-    // Try to get user from database first
+    // Try to get user from Supabase first
     try {
-      const database = getDatabase()
-      if (!database || dbConnectionError) {
-        console.error('Database not available:', dbConnectionError?.message)
-        throw new Error('Database unavailable')
-      }
-      
-      const user = await database.user.findUnique({
-        where: { clerkId: userId },
-        select: {
-          id: true,
-          name: true,
-          styleProfile: true,
-        }
-      })
+      const user = await getUserByClerkId(userId)
 
       if (!user) {
-        // User exists in Clerk but not in our database yet
+        // User exists in Clerk but not in Supabase yet
         // Check Clerk metadata as fallback
         const clerkData = await checkClerkMetadata()
         hasCompletedOnboarding = clerkData.completed
         userName = clerkData.name
         fallbackUsed = true
+        
+        // Optionally create user profile in Supabase
+        try {
+          const { clerkClient } = await import('@clerk/nextjs/server')
+          const client = await clerkClient()
+          const clerkUser = await client.users.getUser(userId)
+          await createUserProfile(userId, clerkUser.emailAddresses[0]?.emailAddress || '', clerkData.name || undefined)
+        } catch (createError) {
+          console.error('Failed to create user profile:', createError)
+        }
         
         return NextResponse.json({
           hasCompletedOnboarding,
@@ -90,14 +100,12 @@ export async function GET() {
         })
       }
 
-      // User found in database, check onboarding status
-      const styleProfile = user.styleProfile as any
-      hasCompletedOnboarding = styleProfile?.onboardingCompleted || false
+      // User found in Supabase, check onboarding status
+      hasCompletedOnboarding = user.onboarding_completed || false
       userName = user.name
       
-    } catch (dbError) {
-      console.error('Database connection error:', dbError)
-      dbConnectionError = dbError as Error
+    } catch (supabaseError) {
+      console.error('Supabase connection error:', supabaseError)
       
       // Fallback to Clerk metadata
       try {
@@ -115,7 +123,7 @@ export async function GET() {
         })
       } catch (clerkError) {
         console.error('Clerk metadata fallback failed:', clerkError)
-        // If both database and Clerk fail, assume onboarding not completed
+        // If both Supabase and Clerk fail, assume onboarding not completed
         return NextResponse.json({
           hasCompletedOnboarding: false,
           userId,
@@ -130,7 +138,7 @@ export async function GET() {
       hasCompletedOnboarding,
       userId,
       userName,
-      fallback: fallbackUsed ? 'clerk_metadata' : 'database'
+      fallback: fallbackUsed ? 'clerk_metadata' : 'supabase'
     })
     
   } catch (error) {

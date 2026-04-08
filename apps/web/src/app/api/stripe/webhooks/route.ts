@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { stripe } from '@/lib/stripe'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { CacheService } from '@/lib/cache'
 
@@ -20,6 +21,12 @@ declare module 'next/headers' {
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 export const dynamic = 'force-dynamic'
+
+// Helper function to get Supabase client
+async function getSupabaseClient() {
+  const cookieStore = await cookies()
+  return createClient(cookieStore)
+}
 
 // Schemas for validation
 const CustomerCreatedSchema = z.object({
@@ -474,10 +481,11 @@ async function handleCustomerCreated(customerData: any) {
     
     // Find user by email and update Stripe customer ID
     if (validatedData.email) {
-      await db.user.updateMany({
-        where: { email: validatedData.email },
-        data: { stripeCustomerId: validatedData.id },
-      })
+      const supabase = await getSupabaseClient()
+      await supabase
+        .from('users')
+        .update({ stripe_customer_id: validatedData.id })
+        .eq('email', validatedData.email)
       
       console.log(`✅ Stripe customer created: ${validatedData.email} -> ${validatedData.id}`)
     }
@@ -495,10 +503,11 @@ async function handleCustomerUpdated(customerData: any) {
     
     // Update user record if email/name changed
     if (validatedData.email) {
-      await db.user.updateMany({
-        where: { email: validatedData.email },
-        data: { stripeCustomerId: validatedData.id },
-      })
+      const supabase = await getSupabaseClient()
+      await supabase
+        .from('users')
+        .update({ stripe_customer_id: validatedData.id })
+        .eq('email', validatedData.email)
       
       console.log(`✅ Stripe customer updated: ${validatedData.email}`)
     }
@@ -515,10 +524,11 @@ async function handleCustomerDeleted(customerData: any) {
     const validatedData = CustomerDeletedSchema.parse(customerData)
     
     // Remove Stripe customer ID from user record
-    await db.user.updateMany({
-      where: { stripeCustomerId: validatedData.id },
-      data: { stripeCustomerId: null },
-    })
+    const supabase = await getSupabaseClient()
+    await supabase
+      .from('users')
+      .update({ stripe_customer_id: null })
+      .eq('stripe_customer_id', validatedData.id)
     
     console.log(`✅ Stripe customer deleted: ${validatedData.id}`)
     await logWebhookEvent('customer.deleted', validatedData)
@@ -535,14 +545,15 @@ async function handleSubscriptionCreated(subscriptionData: any) {
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
     
     // Update user's plan and Stripe customer ID
-    await db.user.updateMany({
-      where: { stripeCustomerId: validatedData.customer },
-      data: {
-        plan,
-        aiGenerationsUsed,
-        aiGenerationsLimit,
-      },
-    })
+    const supabase = await getSupabaseClient()
+      await supabase
+        .from('users')
+        .update({
+          plan,
+          ai_generations_used: aiGenerationsUsed,
+          ai_generations_limit: aiGenerationsLimit,
+        })
+        .eq('stripe_customer_id', validatedData.customer)
     
     console.log(`✅ Subscription created: ${validatedData.customer} -> Plan: ${plan}`)
     await logWebhookEvent('subscription.created', { ...validatedData, plan, aiGenerationsLimit })
@@ -559,14 +570,15 @@ async function handleSubscriptionUpdated(subscriptionData: any) {
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
     
     // Update user's plan
-    await db.user.updateMany({
-      where: { stripeCustomerId: validatedData.customer },
-      data: {
-        plan,
-        aiGenerationsUsed,
-        aiGenerationsLimit,
-      },
-    })
+    const supabase = await getSupabaseClient()
+      await supabase
+        .from('users')
+        .update({
+          plan,
+          ai_generations_used: aiGenerationsUsed,
+          ai_generations_limit: aiGenerationsLimit,
+        })
+        .eq('stripe_customer_id', validatedData.customer)
     
     console.log(`✅ Subscription updated: ${validatedData.customer} -> Plan: ${plan}`)
     await logWebhookEvent('subscription.updated', { ...validatedData, plan, aiGenerationsLimit })
@@ -582,15 +594,16 @@ async function handleSubscriptionDeleted(subscriptionData: any) {
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits('FREE')
     
     // Downgrade user to free plan
-    await db.user.updateMany({
-      where: { stripeCustomerId: validatedData.customer },
-      data: {
-        plan: 'FREE',
-        aiGenerationsUsed,
-        aiGenerationsLimit,
-        stripeCustomerId: null,
-      },
-    })
+    const supabase = await getSupabaseClient()
+      await supabase
+        .from('users')
+        .update({
+          plan: 'FREE',
+          ai_generations_used: aiGenerationsUsed,
+          ai_generations_limit: aiGenerationsLimit,
+          stripe_customer_id: null,
+        })
+        .eq('stripe_customer_id', validatedData.customer)
     
     console.log(`✅ Subscription deleted: ${validatedData.customer}`)
     await logWebhookEvent('subscription.deleted', validatedData)
@@ -637,13 +650,14 @@ async function handlePaymentSucceeded(invoiceData: any) {
       const plan = determinePlanFromSubscription(subscription)
       const { limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
       
-      await db.user.updateMany({
-        where: { stripeCustomerId: validatedData.customer },
-        data: {
-          aiGenerationsUsed: 0,
-          aiGenerationsLimit,
-        },
-      })
+      const supabase = await getSupabaseClient()
+      await supabase
+        .from('users')
+        .update({
+          ai_generations_used: 0,
+          ai_generations_limit: aiGenerationsLimit,
+        })
+        .eq('stripe_customer_id', validatedData.customer)
       
       console.log(`💳 Payment succeeded: ${validatedData.customer} -> Limit: ${aiGenerationsLimit}`)
       await logWebhookEvent('invoice.payment_succeeded', { ...validatedData, aiGenerationsLimit })
@@ -674,10 +688,11 @@ async function handleCheckoutCompleted(sessionData: any) {
     
     // Create a project from checkout session if needed
     if (validatedData.metadata?.projectId) {
-      await db.project.update({
-        where: { id: validatedData.metadata.projectId },
-        data: { isPublished: true },
-      })
+      const supabase = await getSupabaseClient()
+      await supabase
+        .from('projects')
+        .update({ is_published: true })
+        .eq('id', validatedData.metadata.projectId)
     }
     
     console.log(`✅ Checkout completed: ${validatedData.id}`)

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { z } from 'zod'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 type RateLimitResult = {
   success: boolean
@@ -94,7 +95,7 @@ export const ErrorCodes = {
 // Main middleware wrapper
 export async function withAuth(
   req: NextRequest,
-  handler: (user: Awaited<ReturnType<typeof db.user.findUnique>>, req: NextRequest, context: any) => Promise<NextResponse>,
+  handler: (user: any, req: NextRequest, context: any) => Promise<NextResponse>,
   options: {
     requireAuth?: boolean
     rateLimitType?: keyof typeof rateLimiters
@@ -127,15 +128,18 @@ export async function withAuth(
       
       userId = clerkUserId
       
+      // Initialize Supabase client
+      const cookieStore = await cookies()
+      const supabase = createClient(cookieStore)
+      
       // Get user from database
-      user = await db.user.findUnique({
-        where: { clerkId: userId },
-        include: {
-          organizationMembers: {
-            include: { organization: true }
-          }
-        }
-      })
+      const { data: userData } = await supabase
+        .from('users')
+        .select('*')
+        .eq('clerk_id', userId)
+        .single()
+      
+      user = userData
       
       if (!user) {
         return createErrorResponse(ErrorCodes.NOT_FOUND, 'User not found', 404, { requestId })

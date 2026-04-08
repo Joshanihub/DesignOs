@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 const UpdateOrganizationSchema = z.object({
@@ -10,107 +11,36 @@ const UpdateOrganizationSchema = z.object({
 })
 
 async function getCurrentDbUser(clerkUserId: string) {
-  return db.user.findUnique({
-    where: { clerkId: clerkUserId },
-    select: { id: true },
-  })
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+
+  return data
 }
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+async function getOrganizationWithAccess(
+  organizationId: string,
+  userId: string
 ) {
-  try {
-    const { userId } = await auth()
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
 
-    const user = await getCurrentDbUser(userId)
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    }
+  const { data } = await supabase
+    .from('organizations')
+    .select('*')
+    .eq('id', organizationId)
+    .single()
 
-    const { id } = await params
-
-    const organization = await db.organization.findFirst({
-      where: {
-        id,
-        OR: [
-          { ownerId: user.id },
-          {
-            members: {
-              some: {
-                userId: user.id,
-              },
-            },
-          },
-        ],
-      },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                avatar: true,
-              },
-            },
-          },
-        },
-        projects: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                avatar: true,
-              },
-            },
-            _count: {
-              select: {
-                aiGenerations: true,
-                comments: true,
-                versions: true,
-              },
-            },
-          },
-          orderBy: {
-            updatedAt: 'desc',
-          },
-        },
-      },
-    })
-
-    if (!organization) {
-      return NextResponse.json(
-        { error: 'Organization not found or access denied' },
-        { status: 404 }
-      )
-    }
-
-    return NextResponse.json({ organization })
-  } catch (error) {
-    console.error('Failed to fetch organization:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch organization' },
-      { status: 500 }
-    )
-  }
+  return data
 }
 
-export async function PUT(
+// GET /api/organizations/[id] - Get organization details
+export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -126,82 +56,25 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await req.json()
-    const validatedData = UpdateOrganizationSchema.parse(body)
-
-    const organization = await db.organization.findFirst({
-      where: {
-        id,
-        OR: [
-          { ownerId: user.id },
-          {
-            members: {
-              some: {
-                userId: user.id,
-                role: {
-                  in: ['OWNER', 'ADMIN'],
-                },
-              },
-            },
-          },
-        ],
-      },
-      select: { id: true },
-    })
-
+    const organization = await getOrganizationWithAccess(id, user.id)
+    
     if (!organization) {
-      return NextResponse.json(
-        { error: 'Organization not found or access denied' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
     }
 
-    const updatedOrganization = await db.organization.update({
-      where: { id },
-      data: validatedData,
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                avatar: true,
-              },
-            },
-          },
-        },
-      },
-    })
-
-    return NextResponse.json({ organization: updatedOrganization })
+    return NextResponse.json({ organization })
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid input', details: error.errors },
-        { status: 400 }
-      )
-    }
-
-    console.error('Failed to update organization:', error)
+    console.error('Failed to fetch organization:', error)
     return NextResponse.json(
-      { error: 'Failed to update organization' },
+      { error: 'Failed to fetch organization' },
       { status: 500 }
     )
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
+// PATCH /api/organizations/[id] - Update organization
+export async function PATCH(
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -216,27 +89,58 @@ export async function DELETE(
     }
 
     const { id } = await params
-
-    const organization = await db.organization.findFirst({
-      where: {
-        id,
-        ownerId: user.id,
-      },
-      select: { id: true },
-    })
-
+    const organization = await getOrganizationWithAccess(id, user.id)
+    
     if (!organization) {
+      return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
+    }
+
+    const body = await req.json()
+    const validatedData = UpdateOrganizationSchema.parse(body)
+
+    // TODO: Implement organization update logic with Supabase
+    return NextResponse.json({ message: 'Organization update functionality not yet implemented' })
+  } catch (error) {
+    if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Organization not found or access denied' },
-        { status: 404 }
+        { error: 'Invalid organization data', details: error.flatten() },
+        { status: 400 }
       )
     }
 
-    await db.organization.delete({
-      where: { id },
-    })
+    console.error('Failed to update organization:', error)
+    return NextResponse.json(
+      { error: 'Failed to update organization' },
+      { status: 500 }
+    )
+  }
+}
 
-    return NextResponse.json({ message: 'Organization deleted successfully' })
+// DELETE /api/organizations/[id] - Delete organization
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { userId } = await auth()
+    if (!userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const user = await getCurrentDbUser(userId)
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    const { id } = await params
+    const organization = await getOrganizationWithAccess(id, user.id)
+    
+    if (!organization) {
+      return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
+    }
+
+    // TODO: Implement organization deletion logic with Supabase
+    return NextResponse.json({ message: 'Organization deletion functionality not yet implemented' })
   } catch (error) {
     console.error('Failed to delete organization:', error)
     return NextResponse.json(

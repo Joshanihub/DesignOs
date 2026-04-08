@@ -5,6 +5,8 @@ import { useUser, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { SettingsNavigation } from '@/components/navigation/SettingsNavigation'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
@@ -18,8 +20,10 @@ import {
   Download,
   Trash2,
   Save,
-  LogOut
+  LogOut,
+  Key
 } from 'lucide-react'
+import APIKeyManager from '@/components/settings/api-key-manager'
 
 export default function SettingsPage() {
   const { user, isSignedIn } = useUser()
@@ -100,7 +104,9 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <SettingsNavigation />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-[var(--text)]">Settings</h1>
@@ -128,6 +134,7 @@ export default function SettingsPage() {
                     value={formData.firstName}
                     onChange={(e) => setFormData({...formData, firstName: e.target.value})}
                     placeholder="Enter your first name"
+                    className="bg-[var(--dark2)] border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:border-[var(--gold)] focus:ring-[var(--gold)]"
                   />
                 </div>
                 <div>
@@ -137,6 +144,7 @@ export default function SettingsPage() {
                     value={formData.lastName}
                     onChange={(e) => setFormData({...formData, lastName: e.target.value})}
                     placeholder="Enter your last name"
+                    className="bg-[var(--dark2)] border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:border-[var(--gold)] focus:ring-[var(--gold)]"
                   />
                 </div>
               </div>
@@ -147,14 +155,14 @@ export default function SettingsPage() {
                   type="email"
                   defaultValue={user?.primaryEmailAddress?.emailAddress || ''}
                   disabled
-                  className="bg-[var(--mid)]"
+                  className="bg-[var(--dark2)]/50 border-[var(--border)] text-[var(--text-muted)] cursor-not-allowed"
                 />
                 <p className="text-xs text-[var(--text-muted)] mt-1">
                   Email cannot be changed here. Contact support if needed.
                 </p>
               </div>
               <div className="flex justify-end">
-                <Button onClick={handleSaveProfile} disabled={loading}>
+                <Button onClick={handleSaveProfile} disabled={loading} className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0">
                   {loading ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : (
@@ -263,6 +271,22 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
+          {/* API Keys Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Key className="w-5 h-5 mr-2 text-[var(--gold)]" />
+                API Keys
+              </CardTitle>
+              <CardDescription>
+                Manage your own AI provider API keys for unlimited usage
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <APIKeyManager />
+            </CardContent>
+          </Card>
+
           {/* AI Usage Section */}
           <Card>
             <CardHeader>
@@ -300,11 +324,11 @@ export default function SettingsPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => router.push('/billing')}>
+                <Button variant="outline" className="flex-1 border-[var(--border)] bg-[var(--dark2)]/50 text-[var(--text)] hover:bg-[var(--mid)] hover:text-[var(--text)]" onClick={() => router.push('/billing')}>
                   <Download className="w-4 h-4 mr-2" />
                   Usage History
                 </Button>
-                <Button className="flex-1 bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)]" onClick={() => router.push('/billing')}>
+                <Button className="flex-1 bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0" onClick={() => router.push('/billing')}>
                   Upgrade Plan
                 </Button>
               </div>

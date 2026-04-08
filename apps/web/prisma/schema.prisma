@@ -1,0 +1,451 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  clerkId           String    @unique
+  email             String    @unique
+  name              String?
+  avatar            String?
+  plan              Plan      @default(FREE)
+  aiGenerationsUsed Int       @default(0)
+  aiGenerationsLimit Int      @default(10)
+  stripeCustomerId  String?   @unique
+  styleProfile      Json?     // AI-learned design preferences
+  customSkills      Json?     // User-defined agent skills
+  brandKit          Json?     // Saved brand colors, fonts, logo
+  organizationMembers OrganizationMember[]
+  projects          Project[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  
+  // AI Provider System Relations
+  apiKeys             UserAPIKey[]
+  requestLogs         RequestLog[]
+  auditLogs           AuditLog[]
+  aiGenerations       AIGeneration[]
+  comments            Comment[]
+  ownedOrganizations  Organization[]       @relation("OrganizationOwner")
+  projectVersions     ProjectVersion[]
+  
+  // GDPR Compliance Relations
+  userConsent         UserConsent[]
+  dataRequests        DataRequest[]
+
+  @@map("users")
+}
+
+// AI Provider System Models
+model AIProvider {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // "anthropic", "openai", "google", etc.
+  isActive    Boolean  @default(true)
+  priority    Int      @default(1) // Lower number = higher priority
+  models      Json     // Available models and their capabilities
+  config      Json     // Provider-specific config
+  healthStatus Json     // Current health status
+  lastHealthCheck DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  keys        AIProviderKey[]
+  healthLogs  ProviderHealthLog[]
+  requestLogs RequestLog[]
+
+  @@map("ai_providers")
+}
+
+model AIProviderKey {
+  id          String   @id @default(cuid())
+  providerId  String
+  name        String   // Human-readable name for the key
+  keyHash     String   // Hashed version of the key
+  encryptedKey String  // Encrypted key at rest
+  isActive    Boolean  @default(true)
+  tier        String   // "primary", "secondary", "fallback"
+  limits      Json?    // Usage limits, quotas, etc.
+  metadata    Json?    // Additional provider-specific data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  usageLogs   UsageLog[]
+
+  @@map("ai_provider_keys")
+}
+
+model UserAPIKey {
+  id          String   @id @default(cuid())
+  userId      String
+  providerId  String
+  providerType String  // "anthropic", "openai", etc.
+  name        String   // User-defined label
+  keyHash     String   // Hashed version for lookup
+  encryptedKey String  // Encrypted key at rest
+  isActive    Boolean  @default(true)
+  permissions Json?    // What this key can be used for
+  metadata    Json?    // Usage stats, preferences, etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lastUsedAt  DateTime?
+
+  // Relations
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageLogs   UsageLog[]
+
+  @@map("user_api_keys")
+}
+
+model ProviderHealthLog {
+  id          String   @id @default(cuid())
+  providerId  String
+  keyId       String?  // Which key was tested
+  status      String   // "healthy", "degraded", "failed"
+  responseTimeMs Int?
+  errorType   String?  // "rate_limit", "quota_exceeded", "network_error", etc.
+  errorMessage String?
+  metadata    Json?    // Additional context
+  createdAt   DateTime @default(now())
+
+  // Relations
+  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_health_logs")
+}
+
+model RequestLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  providerId  String
+  keyId       String?  // Which key was used
+  keyType     String   // "app_managed", "user_owned"
+  requestId   String   // Unique request identifier
+  model       String   // AI model used
+  tokensUsed  Int?
+  responseTimeMs Int?
+  status      String   // "success", "failed", "fallback"
+  errorType   String?
+  errorMessage String?
+  metadata    Json?    // Request context, retry attempts, etc.
+  createdAt   DateTime @default(now())
+
+  // Relations
+  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("request_logs")
+}
+
+model UsageLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  providerKeyId String? // App-managed key
+  userKeyId   String?  // User-owned key
+  tokensUsed  Int
+  cost        Float?   // Estimated cost in USD
+  model       String
+  metadata    Json?    // Additional usage context
+  createdAt   DateTime @default(now())
+
+  // Relations
+  providerKey AIProviderKey? @relation(fields: [providerKeyId], references: [id], onDelete: SetNull)
+  userKey     UserAPIKey? @relation(fields: [userKeyId], references: [id], onDelete: SetNull)
+
+  @@map("usage_logs")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String   // "key_created", "key_deleted", "provider_switched", etc.
+  resourceType String  // "api_key", "provider", "user"
+  resourceId  String?
+  details     Json     // Action details
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+model Organization {
+  id                  String    @id @default(cuid())
+  name                String
+  slug                String    @unique
+  clerkOrgId          String    @unique
+  plan                Plan      @default(FREE)
+  ownerId             String
+  brandKit            Json?
+  stripeSubscriptionId String?
+  members             OrganizationMember[]
+  projects            Project[]
+  createdAt           DateTime  @default(now())
+  
+  owner                User                 @relation("OrganizationOwner", fields: [ownerId], references: [id])
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           Role         @default(VIEWER)
+  joinedAt       DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+model Project {
+  id              String    @id @default(cuid())
+  name            String
+  slug            String    @unique
+  description     String?
+  thumbnail       String?
+  htmlContent     String?   @db.Text
+  cssContent      String?   @db.Text
+  jsContent       String?   @db.Text
+  componentTree   Json?
+  designTokens    Json?
+  metadata        Json?     // mode, styles, industry, etc
+  framework       Framework @default(HTML)
+  isPublished     Boolean   @default(false)
+  publishedSlug   String?   @unique
+  publishedAt     DateTime?
+  isPasswordProtected Boolean @default(false)
+  publishPassword String?
+  userId          String
+  organizationId  String?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization    Organization? @relation(fields: [organizationId], references: [id])
+  versions        ProjectVersion[]
+  comments        Comment[]
+  shuffleHistory  ShuffleHistory[]
+  analytics       ProjectAnalytics?
+  collaborators   ProjectCollaborator[]
+  aiGenerations   AIGeneration[]
+  galleryDesigns  GalleryDesign[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("projects")
+}
+
+model ProjectVersion {
+  id          String    @id @default(cuid())
+  projectId   String
+  name        String    @default("Auto-save")
+  description String?
+  htmlContent String    @db.Text
+  cssContent  String?   @db.Text
+  jsContent   String?   @db.Text
+  componentTree Json?
+  designTokens  Json?
+  thumbnail   String?
+  createdById String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator     User      @relation(fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@map("project_versions")
+}
+
+model Component {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  description String?
+  thumbnail   String?
+  htmlCode    String
+  cssCode     String?
+  jsCode      String?
+  reactCode   String?
+  tags        String[]
+  isPremium   Boolean  @default(false)
+  usageCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@map("components")
+}
+
+model ShuffleHistory {
+  id             String      @id @default(cuid())
+  projectId      String
+  mode           ShuffleMode
+  resultSnapshot Json
+  wasKept        Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  project        Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("shuffle_history")
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  projectId  String
+  elementId  String?
+  content    String
+  authorId   String
+  isResolved Boolean  @default(false)
+  parentId   String?
+  createdAt  DateTime @default(now())
+  author     User     @relation(fields: [authorId], references: [id])
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model AIGeneration {
+  id             String   @id @default(cuid())
+  userId         String
+  projectId      String?
+  prompt         String   @db.Text
+  enrichedPrompt String   @db.Text
+  model          String
+  tokensInput    Int
+  tokensOutput   Int
+  generationMs   Int
+  qualityScore   Float?
+  retryCount     Int      @default(0)
+  rating         Int?     // 1-5, user feedback
+  createdAt      DateTime @default(now())
+  project        Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_generations")
+}
+
+model ProjectAnalytics {
+  id               String   @id @default(cuid())
+  projectId        String   @unique
+  viewCount        Int      @default(0)
+  deviceBreakdown  Json     @default("{}")
+  geographicData   Json     @default("{}")
+  clickHeatmap     Json     @default("{}")
+  conversionEvents Json     @default("{}")
+  timeOnPage       Float    @default(0)
+  lastUpdated      DateTime @default(now())
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_analytics")
+}
+
+model GalleryDesign {
+  id          String   @id @default(cuid())
+  projectId   String   @unique
+  title       String
+  description String?
+  thumbnail   String
+  htmlContent String   @db.Text
+  style       String[]
+  industry    String?
+  mode        String
+  colors      String[]
+  fonts       String[]
+  authorId    String
+  likes       Int      @default(0)
+  views       Int      @default(0)
+  isFeatured  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("gallery_designs")
+}
+
+model ProjectCollaborator {
+  id           String   @id @default(cuid())
+  projectId    String
+  userId       String
+  role         String   @default("viewer")
+  permissions  Json     @default("{}")
+  invitedAt    DateTime @default(now())
+  joinedAt     DateTime?
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@map("project_collaborators")
+}
+
+enum Plan {
+  FREE
+  PRO
+  TEAM
+  ENTERPRISE
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum Framework {
+  HTML
+  REACT
+  NEXTJS
+  VUE
+  ANGULAR
+}
+
+enum ShuffleMode {
+  LAYOUT
+  COLOR
+  TYPOGRAPHY
+  FULL
+  SUBTLE
+}
+
+// GDPR Compliance Models
+model UserConsent {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  analytics   Boolean  @default(false)
+  marketing   Boolean  @default(false)
+  functional  Boolean  @default(true)
+  cookies     Boolean  @default(false)
+  consented   Boolean  @default(false)
+  consentedAt DateTime?
+  withdrawnAt DateTime?
+  ipAddress   String   @default("")
+  userAgent   String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_consent")
+}
+
+model DataRequest {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   // "EXPORT" or "DELETION"
+  status      String   @default("PENDING") // "PENDING", "PROCESSING", "COMPLETED", "FAILED"
+  requestedAt DateTime @default(now())
+  processedAt DateTime?
+  completedAt DateTime?
+  result      String?  // JSON string for export results
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("data_requests")
+}

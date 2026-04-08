@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
-import { db } from '@designos/db';
+import { createClient } from '@/utils/supabase/server';
+import { cookies } from 'next/headers';
 import { RenderProject } from '@/components/project/render-project';
 
 interface PageProps {
@@ -13,13 +14,14 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  const project = await db.project.findUnique({
-    where: { slug },
-    select: {
-      name: true,
-      description: true,
-    },
-  });
+  const cookieStore = await cookies();
+  const supabase = createClient(cookieStore);
+  
+  const { data: project } = await supabase
+    .from('projects')
+    .select('name, description')
+    .eq('slug', slug)
+    .single();
 
   if (!project) {
     return {
@@ -40,9 +42,14 @@ export default async function PublishedProjectPage({
   const { slug } = await params;
   const { password } = await searchParams;
   
-  const project = await db.project.findUnique({
-    where: { slug },
-  });
+  const cookieStore = await cookies();
+  const supabase = createClient(cookieStore);
+  
+  const { data: project } = await supabase
+    .from('projects')
+    .select('*')
+    .eq('slug', slug)
+    .single();
 
   if (!project) {
     notFound();

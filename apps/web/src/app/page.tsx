@@ -28,7 +28,7 @@ import {
 export default function HomePage() {
   const { isSignedIn, user } = useUser()
   const router = useRouter()
-  const { navigateToFlow, hasCompletedOnboarding, isOnboardingLoading } = useFlowManager()
+  const { navigateToFlow, navigateToDesignFlow, hasCompletedOnboarding, isOnboardingLoading } = useFlowManager()
   // Removed conflicting user flow manager
   const [isLoaded, setIsLoaded] = useState(false)
   const [eyeContactTriggered, setEyeContactTriggered] = useState(false)
@@ -385,25 +385,10 @@ export default function HomePage() {
     }
   }
 
-  // Smart navigation handler based on user state
-  const handleSmartNavigation = () => {
-    if (!isLoaded) return
-
-    // Use basic navigation - removed complex flow logic
-    if (hasCompletedOnboarding()) {
-      router.push('/ai-generator')
-    } else {
-      router.push('/onboarding')
-    }
-  }
-
+  
   // Get appropriate button text based on user state
   const getButtonText = () => {
-    if (!hasCompletedOnboarding()) {
-      return "Start Creating"
-    }
-    
-    return "Continue Creating"
+    return "Start Creating"
   }
 
   // Get appropriate button destination
@@ -416,10 +401,11 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="homepage">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="homepage">
       {/* Skip Navigation Link for keyboard users */}
       <SkipLink />
 
+      
       {/* Screen reader announcements */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
@@ -455,10 +441,15 @@ export default function HomePage() {
           <li><a href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="interactive" role="menuitem">Tools</a></li>
           <li><a href="#gallery" onClick={(e) => handleSmoothScroll(e, '#gallery')} className="interactive" role="menuitem">Gallery</a></li>
           <li><Link href="/build-spec" className="interactive" role="menuitem">Build Spec</Link></li>
+          <li><Link href="/ai-generator" className="interactive" role="menuitem">AI Generator</Link></li>
+          <li><Link href="/dashboard" className="interactive" role="menuitem">Dashboard</Link></li>
+          <li><Link href="/projects" className="interactive" role="menuitem">My Projects</Link></li>
+          <li><Link href="/billing" className="interactive" role="menuitem">Billing</Link></li>
+          <li><Link href="/settings" className="interactive" role="menuitem">Settings</Link></li>
           <li><a href="#about" onClick={(e) => handleSmoothScroll(e, '#about')} className="interactive" role="menuitem">About</a></li>
         </ul>
         <button 
-          onClick={handleSmartNavigation}
+          onClick={navigateToDesignFlow}
           className="nav-cta" 
           aria-label={
             isSignedIn ? 
@@ -547,7 +538,7 @@ export default function HomePage() {
             A revolutionary design platform that combines AI-powered generation with professional-grade tools. Create, customize, and export your projects with unprecedented speed and quality.
           </div>
           <div className="release-actions">
-            <button onClick={handleSmartNavigation} className="btn-primary-gold interactive" disabled={isOnboardingLoading()}>
+            <button onClick={navigateToDesignFlow} className="btn-primary-gold interactive" disabled={isOnboardingLoading()}>
               {isOnboardingLoading() ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
@@ -682,7 +673,7 @@ export default function HomePage() {
               Join thousands of designers who are already using DesignOS to create amazing work faster than ever.
             </p>
             <div className="cta-actions">
-              <button onClick={handleSmartNavigation} className="btn-primary-gold interactive" disabled={!isLoaded}>
+              <button onClick={navigateToDesignFlow} className="btn-primary-gold interactive" disabled={!isLoaded}>
                 {!isLoaded ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
@@ -915,7 +906,7 @@ export default function HomePage() {
               through the power of artificial intelligence, making design accessible, efficient, and delightful."
             </p>
             <div className="mission-actions">
-              <button onClick={handleSmartNavigation} className="btn-primary-gold interactive" disabled={!isLoaded}>
+              <button onClick={navigateToDesignFlow} className="btn-primary-gold interactive" disabled={!isLoaded}>
                 {!isLoaded ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (

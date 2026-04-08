@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 const CreateOrganizationSchema = z.object({
@@ -10,13 +11,20 @@ const CreateOrganizationSchema = z.object({
 })
 
 async function getCurrentDbUser(clerkUserId: string) {
-  return db.user.findUnique({
-    where: { clerkId: clerkUserId },
-    select: { id: true },
-  })
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+  
+  return data
 }
 
-export async function GET(_req: NextRequest) {
+// GET /api/organizations - Get user organizations
+export async function GET(req: NextRequest) {
   try {
     const { userId } = await auth()
     if (!userId) {
@@ -28,53 +36,8 @@ export async function GET(_req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    const organizations = await db.organization.findMany({
-      where: {
-        OR: [
-          { ownerId: user.id },
-          {
-            members: {
-              some: {
-                userId: user.id,
-              },
-            },
-          },
-        ],
-      },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                avatar: true,
-              },
-            },
-          },
-        },
-        _count: {
-          select: {
-            members: true,
-            projects: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    })
-
-    return NextResponse.json({ organizations })
+    // TODO: Implement organizations fetching with Supabase
+    return NextResponse.json({ organizations: [] })
   } catch (error) {
     console.error('Failed to fetch organizations:', error)
     return NextResponse.json(
@@ -84,6 +47,7 @@ export async function GET(_req: NextRequest) {
   }
 }
 
+// POST /api/organizations - Create organization
 export async function POST(req: NextRequest) {
   try {
     const { userId } = await auth()
@@ -91,69 +55,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const user = await getCurrentDbUser(userId)
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    }
-
     const body = await req.json()
     const validatedData = CreateOrganizationSchema.parse(body)
 
-    const existingOrg = await db.organization.findUnique({
-      where: { slug: validatedData.slug },
-      select: { id: true },
-    })
-
-    if (existingOrg) {
-      return NextResponse.json(
-        { error: 'Organization slug already exists' },
-        { status: 409 }
-      )
-    }
-
-    const organization = await (db as any).organization.create({
-      data: {
-        name: validatedData.name,
-        slug: validatedData.slug,
-        plan: validatedData.plan,
-        clerkOrgId: `org_${Date.now()}`,
-        ownerId: user.id,
-        members: {
-          create: {
-            userId: user.id,
-            role: 'OWNER',
-          },
-        },
-      },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-        members: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                avatar: true,
-              },
-            },
-          },
-        },
-      },
-    })
-
-    return NextResponse.json({ organization })
+    // TODO: Implement organization creation with Supabase
+    return NextResponse.json({ message: 'Organization creation functionality not yet implemented' })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input', details: error.errors },
+        { error: 'Invalid organization data', details: error.flatten() },
         { status: 400 }
       )
     }

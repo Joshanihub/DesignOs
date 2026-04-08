@@ -2,6 +2,7 @@
 
 import { SignIn } from "@clerk/nextjs"
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { AuthNavigation } from '@/components/navigation/AuthNavigation'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { SkeletonForm } from '@/components/loading/skeleton-form'
 import { useState, useEffect } from 'react'
@@ -69,6 +70,7 @@ export default function Page() {
     return (
       <>
         <SkipLink />
+        <AuthNavigation />
         <div className="auth-container" role="main" id="main-content">
           <div className="auth-card">
             <SkeletonForm />
@@ -82,6 +84,9 @@ export default function Page() {
     <>
       {/* Skip Navigation Link */}
       <SkipLink />
+      
+      {/* Auth Navigation */}
+      <AuthNavigation />
       
       {/* Screen reader announcements */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">

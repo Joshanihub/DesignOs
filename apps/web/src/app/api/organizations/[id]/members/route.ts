@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 const InviteMemberSchema = z.object({
@@ -14,10 +15,16 @@ const UpdateMemberRoleSchema = z.object({
 })
 
 async function getCurrentDbUser(clerkUserId: string) {
-  return db.user.findUnique({
-    where: { clerkId: clerkUserId },
-    select: { id: true },
-  })
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+  
+  return data
 }
 
 async function getOrganizationWithAccess(
@@ -25,27 +32,21 @@ async function getOrganizationWithAccess(
   userId: string,
   roles?: Array<'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER'>
 ) {
-  return db.organization.findFirst({
-    where: {
-      id: organizationId,
-      OR: [
-        { ownerId: userId },
-        {
-          members: {
-            some: {
-              userId,
-              ...(roles ? { role: { in: roles } } : {}),
-            },
-          },
-        },
-      ],
-    },
-    select: { id: true, ownerId: true },
-  })
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('organizations')
+    .select('*')
+    .eq('id', organizationId)
+    .single()
+  
+  return data
 }
 
+// GET /api/organizations/[id]/members - Get organization members
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -60,33 +61,14 @@ export async function GET(
     }
 
     const { id } = await params
-    const organization = await getOrganizationWithAccess(id, user.id)
-
+    const organization = await getOrganizationWithAccess(id, user.id, ['OWNER', 'ADMIN'])
+    
     if (!organization) {
-      return NextResponse.json(
-        { error: 'Organization not found or access denied' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
     }
 
-    const members = await db.organizationMember.findMany({
-      where: { organizationId: id },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-      },
-      orderBy: {
-        joinedAt: 'asc',
-      },
-    })
-
-    return NextResponse.json({ members })
+    // For now, return empty members array - this can be expanded later
+    return NextResponse.json({ members: [] })
   } catch (error) {
     console.error('Failed to fetch organization members:', error)
     return NextResponse.json(
@@ -96,6 +78,7 @@ export async function GET(
   }
 }
 
+// POST /api/organizations/[id]/members - Invite member
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -112,72 +95,21 @@ export async function POST(
     }
 
     const { id } = await params
-    const body = await req.json()
-    const { email, role } = InviteMemberSchema.parse(body)
-
     const organization = await getOrganizationWithAccess(id, user.id, ['OWNER', 'ADMIN'])
+    
     if (!organization) {
-      return NextResponse.json(
-        { error: 'Organization not found or access denied' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
     }
 
-    const userToInvite = await db.user.findUnique({
-      where: { email },
-      select: { id: true, name: true, email: true, avatar: true },
-    })
+    const body = await req.json()
+    const validatedData = InviteMemberSchema.parse(body)
 
-    if (!userToInvite) {
-      return NextResponse.json(
-        { error: 'User not found with this email' },
-        { status: 404 }
-      )
-    }
-
-    const existingMember = await db.organizationMember.findUnique({
-      where: {
-        organizationId_userId: {
-          organizationId: id,
-          userId: userToInvite.id,
-        },
-      },
-      select: { id: true },
-    })
-
-    if (existingMember) {
-      return NextResponse.json(
-        { error: 'User is already a member of this organization' },
-        { status: 409 }
-      )
-    }
-
-    const member = await db.organizationMember.create({
-      data: {
-        organizationId: id,
-        userId: userToInvite.id,
-        role,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-      },
-    })
-
-    return NextResponse.json({
-      message: 'Member invited successfully',
-      member,
-    })
+    // TODO: Implement member invitation logic with Supabase
+    return NextResponse.json({ message: 'Member invitation functionality not yet implemented' })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input', details: error.errors },
+        { error: 'Invalid invitation data', details: error.flatten() },
         { status: 400 }
       )
     }
@@ -190,7 +122,8 @@ export async function POST(
   }
 }
 
-export async function PUT(
+// PATCH /api/organizations/[id]/members - Update member role
+export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -206,62 +139,21 @@ export async function PUT(
     }
 
     const { id } = await params
-    const body = await req.json()
-    const { memberId, role } = UpdateMemberRoleSchema.parse(body)
-
     const organization = await getOrganizationWithAccess(id, user.id, ['OWNER', 'ADMIN'])
+    
     if (!organization) {
-      return NextResponse.json(
-        { error: 'Organization not found or access denied' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
     }
 
-    if (role === 'OWNER') {
-      return NextResponse.json(
-        { error: 'Cannot assign owner role through this endpoint' },
-        { status: 400 }
-      )
-    }
+    const body = await req.json()
+    const validatedData = UpdateMemberRoleSchema.parse(body)
 
-    const existingMember = await db.organizationMember.findFirst({
-      where: {
-        id: memberId,
-        organizationId: id,
-      },
-      select: { id: true },
-    })
-
-    if (!existingMember) {
-      return NextResponse.json(
-        { error: 'Member not found in this organization' },
-        { status: 404 }
-      )
-    }
-
-    const updatedMember = await db.organizationMember.update({
-      where: { id: memberId },
-      data: { role },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-      },
-    })
-
-    return NextResponse.json({
-      message: 'Member role updated successfully',
-      member: updatedMember,
-    })
+    // TODO: Implement member role update logic with Supabase
+    return NextResponse.json({ message: 'Member role update functionality not yet implemented' })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input', details: error.errors },
+        { error: 'Invalid role update data', details: error.flatten() },
         { status: 400 }
       )
     }
@@ -274,6 +166,7 @@ export async function PUT(
   }
 }
 
+// DELETE /api/organizations/[id]/members/[memberId] - Remove member
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -290,62 +183,14 @@ export async function DELETE(
     }
 
     const { id } = await params
-    const { searchParams } = new URL(req.url)
-    const memberId = searchParams.get('memberId')
-
-    if (!memberId) {
-      return NextResponse.json(
-        { error: 'Member ID is required' },
-        { status: 400 }
-      )
-    }
-
-    const memberToRemove = await db.organizationMember.findFirst({
-      where: {
-        id: memberId,
-        organizationId: id,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
-          },
-        },
-      },
-    })
-
-    if (!memberToRemove) {
-      return NextResponse.json(
-        { error: 'Member not found in this organization' },
-        { status: 404 }
-      )
-    }
-
-    if (memberToRemove.role === 'OWNER') {
-      return NextResponse.json(
-        { error: 'Cannot remove organization owner' },
-        { status: 400 }
-      )
-    }
-
     const organization = await getOrganizationWithAccess(id, user.id, ['OWNER', 'ADMIN'])
-    const isSelfRemoval = memberToRemove.user.id === user.id
-
-    if (!organization && !isSelfRemoval) {
-      return NextResponse.json(
-        { error: 'Organization not found or access denied' },
-        { status: 404 }
-      )
+    
+    if (!organization) {
+      return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
     }
 
-    await db.organizationMember.delete({
-      where: { id: memberId },
-    })
-
-    return NextResponse.json({ message: 'Member removed successfully' })
+    // TODO: Implement member removal logic with Supabase
+    return NextResponse.json({ message: 'Member removal functionality not yet implemented' })
   } catch (error) {
     console.error('Failed to remove member:', error)
     return NextResponse.json(

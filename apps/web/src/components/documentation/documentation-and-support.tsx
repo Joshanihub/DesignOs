@@ -3,6 +3,8 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { MinimalNavigation } from '@/components/navigation'
+import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface DocumentationSection {
   id: string
@@ -583,16 +585,18 @@ If you've forgotten your password, you can easily reset it using the following s
   }, [])
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <MinimalNavigation />
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div>
-              <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+              <h1 className="text-xl font-semibold text-[var(--text)]">
                 Documentation & Support
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-[var(--text-muted)]">
                 Comprehensive guides, API documentation, and support resources
               </p>
             </div>
@@ -604,28 +608,28 @@ If you've forgotten your password, you can easily reset it using the following s
                   placeholder="Search documentation..."
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
-                  className="w-64 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                  className="w-64 px-4 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--mid)] text-[var(--text)] placeholder-[var(--text-muted)]"
                 />
                 {showSearchResults && (
-                  <div className="absolute top-full mt-1 w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-10">
+                  <div className="absolute top-full mt-1 w-full bg-[var(--dark2)] border border-[var(--border)] rounded-md shadow-lg z-10">
                     {filteredDocumentation.length > 0 ? (
                       <div className="max-h-64 overflow-y-auto">
                         {filteredDocumentation.slice(0, 5).map(section => (
                           <div
                             key={section.id}
-                            className="p-3 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                            className="p-3 hover:bg-[var(--mid)] cursor-pointer border-b border-[var(--border)] last:border-b-0"
                           >
-                            <div className="text-sm font-medium text-gray-900 dark:text-white">
+                            <div className="text-sm font-medium text-[var(--text)]">
                               {section.title}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                            <div className="text-xs text-[var(--text-muted)]">
                               {section.category} • {formatReadTime(section.estimatedReadTime)}
                             </div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="p-3 text-sm text-gray-500 dark:text-gray-400">
+                      <div className="p-3 text-sm text-[var(--text-muted)]">
                         No results found
                       </div>
                     )}
@@ -638,7 +642,7 @@ If you've forgotten your password, you can easily reset it using the following s
       </div>
 
       {/* Tab Navigation */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex space-x-8" aria-label="Documentation Tabs">
             {[
@@ -652,8 +656,8 @@ If you've forgotten your password, you can easily reset it using the following s
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab.id
-                    ? 'border-gold text-gold'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                    ? 'border-[var(--gold)] text-[var(--gold)]'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border)]'
                 }`}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
               >
@@ -678,16 +682,16 @@ If you've forgotten your password, you can easily reset it using the following s
             {activeTab === 'documentation' && enableDocumentation && (
               <div className="space-y-6">
                 {/* Filters */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                <div className="bg-[var(--dark2)] rounded-lg border border-[var(--border)] p-4">
                   <div className="flex items-center space-x-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      <label className="block text-sm font-medium text-[var(--text)] mb-1">
                         Category
                       </label>
                       <select
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value)}
-                        className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                        className="px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--mid)] text-[var(--text)]"
                       >
                         <option value="all">All Categories</option>
                         <option value="getting-started">Getting Started</option>
@@ -700,13 +704,13 @@ If you've forgotten your password, you can easily reset it using the following s
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      <label className="block text-sm font-medium text-[var(--text)] mb-1">
                         Difficulty
                       </label>
                       <select
                         value={selectedDifficulty}
                         onChange={(e) => setSelectedDifficulty(e.target.value)}
-                        className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                        className="px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--mid)] text-[var(--text)]"
                       >
                         <option value="all">All Levels</option>
                         <option value="beginner">Beginner</option>
@@ -720,42 +724,42 @@ If you've forgotten your password, you can easily reset it using the following s
                 {/* Documentation Sections */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredDocumentation.map(section => (
-                    <div key={section.id} className="bg-white dark:bg-gray-800 rounded-lg shadow hover:shadow-lg transition-shadow">
+                    <div key={section.id} className="bg-[var(--dark2)] rounded-lg border border-[var(--border)] hover:border-[var(--gold)] transition-colors">
                       <div className="p-6">
                         <div className="flex items-center justify-between mb-4">
                           <span className={`px-2 py-1 text-xs rounded ${
-                            section.difficulty === 'beginner' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                            section.difficulty === 'intermediate' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                            'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                            section.difficulty === 'beginner' ? 'bg-green-900/30 text-green-400' :
+                            section.difficulty === 'intermediate' ? 'bg-yellow-900/30 text-yellow-400' :
+                            'bg-red-900/30 text-red-400'
                           }`}>
                             {section.difficulty}
                           </span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                          <span className="text-xs text-[var(--text-muted)]">
                             {formatReadTime(section.estimatedReadTime)}
                           </span>
                         </div>
 
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                        <h3 className="text-lg font-semibold text-[var(--text)] mb-2">
                           {section.title}
                         </h3>
 
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        <p className="text-sm text-[var(--text-muted)] mb-4">
                           {section.description}
                         </p>
 
                         <div className="flex flex-wrap gap-2 mb-4">
                           {section.tags.map(tag => (
-                            <span key={tag} className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-xs text-gray-600 dark:text-gray-400 rounded">
+                            <span key={tag} className="px-2 py-1 bg-[var(--mid)] text-xs text-[var(--text-muted)] rounded">
                               {tag}
                             </span>
                           ))}
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                          <span className="text-xs text-[var(--text-muted)]">
                             Updated {formatDate(section.lastUpdated)}
                           </span>
-                          <button className="px-3 py-1 bg-gold text-black rounded text-sm hover:bg-gold/90">
+                          <button className="px-3 py-1 bg-[var(--gold)] text-[var(--dark)] rounded text-sm hover:bg-[var(--gold-light)]">
                             Read More
                           </button>
                         </div>
@@ -769,26 +773,26 @@ If you've forgotten your password, you can easily reset it using the following s
             {activeTab === 'support' && enableSupport && (
               <div className="space-y-6">
                 {/* Support Tickets */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg border border-[var(--border)] p-6">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-[var(--text)]">
                       Support Tickets
                     </h2>
                     
-                    <button className="px-4 py-2 bg-gold text-black rounded-md hover:bg-gold/90 font-medium">
+                    <button className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] font-medium">
                       Create Ticket
                     </button>
                   </div>
 
                   <div className="space-y-4">
                     {supportTickets.map(ticket => (
-                      <div key={ticket.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                      <div key={ticket.id} className="border border-[var(--border)] rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div>
-                            <h3 className="text-md font-medium text-gray-900 dark:text-white">
+                            <h3 className="text-md font-medium text-[var(--text)]">
                               {ticket.title}
                             </h3>
-                            <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                            <div className="flex items-center space-x-4 text-sm text-[var(--text-muted)]">
                               <span>{ticket.userName}</span>
                               <span>{ticket.userEmail}</span>
                               <span>{formatDate(ticket.createdAt)}</span>
@@ -797,40 +801,40 @@ If you've forgotten your password, you can easily reset it using the following s
                           
                           <div className="flex items-center space-x-2">
                             <span className={`px-2 py-1 text-xs rounded ${
-                              ticket.priority === 'urgent' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
-                              ticket.priority === 'high' ? 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200' :
-                              ticket.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                              'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                              ticket.priority === 'urgent' ? 'bg-red-900/30 text-red-400' :
+                              ticket.priority === 'high' ? 'bg-orange-900/30 text-orange-400' :
+                              ticket.priority === 'medium' ? 'bg-yellow-900/30 text-yellow-400' :
+                              'bg-[var(--mid)] text-[var(--text-muted)]'
                             }`}>
                               {ticket.priority}
                             </span>
                             
                             <span className={`px-2 py-1 text-xs rounded ${
-                              ticket.status === 'open' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
-                              ticket.status === 'in-progress' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                              ticket.status === 'resolved' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                              'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                              ticket.status === 'open' ? 'bg-blue-900/30 text-blue-400' :
+                              ticket.status === 'in-progress' ? 'bg-yellow-900/30 text-yellow-400' :
+                              ticket.status === 'resolved' ? 'bg-green-900/30 text-green-400' :
+                              'bg-[var(--mid)] text-[var(--text-muted)]'
                             }`}>
                               {ticket.status}
                             </span>
                           </div>
                         </div>
 
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                        <p className="text-sm text-[var(--text-muted)] mb-3">
                           {ticket.description}
                         </p>
 
                         {ticket.responses.length > 0 && (
-                          <div className="border-t border-gray-200 dark:border-gray-700 pt-3">
-                            <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">
+                          <div className="border-t border-[var(--border)] pt-3">
+                            <div className="text-sm text-[var(--text-muted)] mb-2">
                               {ticket.responses.length} responses
                             </div>
                             {ticket.responses.slice(-1).map(response => (
                               <div key={response.id} className="text-sm">
-                                <span className="font-medium text-gray-900 dark:text-white">
+                                <span className="font-medium text-[var(--text)]">
                                   {response.userName}:
                                 </span>
-                                <span className="text-gray-600 dark:text-gray-400">
+                                <span className="text-[var(--text-muted)]">
                                   {response.content}
                                 </span>
                               </div>
@@ -847,40 +851,40 @@ If you've forgotten your password, you can easily reset it using the following s
             {activeTab === 'knowledge-base' && enableKnowledgeBase && (
               <div className="space-y-6">
                 {/* Knowledge Base Articles */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
+                <div className="bg-[var(--dark2)] rounded-lg border border-[var(--border)] p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-6">
                     Knowledge Base
                   </h2>
 
                   <div className="space-y-4">
                     {knowledgeBase.map(article => (
-                      <div key={article.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                      <div key={article.id} className="border border-[var(--border)] rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <h3 className="text-md font-medium text-gray-900 dark:text-white">
+                          <h3 className="text-md font-medium text-[var(--text)]">
                             {article.title}
                           </h3>
                           
-                          <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                          <div className="flex items-center space-x-4 text-sm text-[var(--text-muted)]">
                             <span>{article.views} views</span>
                             <span>👍 {article.helpful}</span>
                             <span>👎 {article.notHelpful}</span>
                           </div>
                         </div>
 
-                        <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400 mb-3">
+                        <div className="flex items-center space-x-4 text-sm text-[var(--text-muted)] mb-3">
                           <span>{article.category}</span>
                           <span>Updated {formatDate(article.lastUpdated)}</span>
                         </div>
 
                         <div className="flex flex-wrap gap-2 mb-3">
                           {article.tags.map(tag => (
-                            <span key={tag} className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-xs text-gray-600 dark:text-gray-400 rounded">
+                            <span key={tag} className="px-2 py-1 bg-[var(--mid)] text-xs text-[var(--text-muted)] rounded">
                               {tag}
                             </span>
                           ))}
                         </div>
 
-                        <button className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">
+                        <button className="px-3 py-1 bg-[var(--gold)] text-[var(--dark)] rounded text-sm hover:bg-[var(--gold-light)]">
                           Read Article
                         </button>
                       </div>
@@ -893,52 +897,52 @@ If you've forgotten your password, you can easily reset it using the following s
             {activeTab === 'community' && enableCommunity && (
               <div className="space-y-6">
                 {/* Community Forum */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
+                <div className="bg-[var(--dark2)] rounded-lg border border-[var(--border)] p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-6">
                     Community Forum
                   </h2>
 
                   <div className="text-center py-12">
                     <div className="text-4xl mb-4">👥</div>
-                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                    <h3 className="text-lg font-medium text-[var(--text)] mb-2">
                       Join Our Community
                     </h3>
-                    <p className="text-gray-600 dark:text-gray-400 mb-6">
+                    <p className="text-[var(--text-muted)] mb-6">
                       Connect with other DesignOS users, share your work, and get help from the community.
                     </p>
                     
                     <div className="space-y-4">
-                      <button className="px-6 py-2 bg-gold text-black rounded-md hover:bg-gold/90 font-medium">
+                      <button className="px-6 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] font-medium">
                         Join Forum
                       </button>
                       
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
                         <div className="text-center">
                           <div className="text-2xl mb-2">💬</div>
-                          <h4 className="font-medium text-gray-900 dark:text-white mb-1">
+                          <h4 className="font-medium text-[var(--text)] mb-1">
                             Discussions
                           </h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                          <p className="text-sm text-[var(--text-muted)]">
                             Ask questions and share ideas
                           </p>
                         </div>
                         
                         <div className="text-center">
                           <div className="text-2xl mb-2">🎨</div>
-                          <h4 className="font-medium text-gray-900 dark:text-white mb-1">
+                          <h4 className="font-medium text-[var(--text)] mb-1">
                             Show & Tell
                           </h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                          <p className="text-sm text-[var(--text-muted)]">
                             Share your designs and get feedback
                           </p>
                         </div>
                         
                         <div className="text-center">
                           <div className="text-2xl mb-2">🤝</div>
-                          <h4 className="font-medium text-gray-900 dark:text-white mb-1">
+                          <h4 className="font-medium text-[var(--text)] mb-1">
                             Collaboration
                           </h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                          <p className="text-sm text-[var(--text-muted)]">
                             Find collaborators for your projects
                           </p>
                         </div>

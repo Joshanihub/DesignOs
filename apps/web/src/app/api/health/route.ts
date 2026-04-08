@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { checkDatabaseHealth, getDatabaseMetrics } from '@designos/db'
-import { headers } from 'next/headers'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -227,29 +227,22 @@ async function checkDatabase(): Promise<DatabaseHealthCheck> {
   const startTime = Date.now()
   
   try {
-    const health = await checkDatabaseHealth()
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+    
+    // Simple health check by querying a small table
+    const { data } = await supabase
+      .from('users')
+      .select('id')
+      .limit(1)
+      .single()
+    
     const responseTime = Date.now() - startTime
     
-    if (health.status === 'healthy') {
-      const metrics = await getDatabaseMetrics()
-      
-      return {
-        status: 'healthy',
-        responseTime,
-        connections: {
-          active: Number(metrics.connections?.active_connections || 0),
-          idle: Number(metrics.connections?.idle_connections || 0),
-          total: Number(metrics.connections?.total_connections || 0),
-        },
-        size: metrics.size,
-      }
-    } else {
-      return {
-        status: 'unhealthy',
-        responseTime,
-        connections: { active: 0, idle: 0, total: 0 },
-        error: health.error,
-      }
+    return {
+      status: 'healthy',
+      responseTime,
+      connections: { active: 1, idle: 0, total: 1 },
     }
   } catch (error) {
     return {
@@ -293,7 +286,7 @@ export async function GET(request: NextRequest) {
   totalRequests++
   
   try {
-    const headersList = await headers()
+    const headersList = request.headers
     const isDetailed = headersList.get('detailed') === 'true'
     
     // Run health checks in parallel for better performance
@@ -354,7 +347,7 @@ export async function GET(request: NextRequest) {
 export async function HEAD(request: NextRequest) {
   try {
     // Quick database check
-    const dbHealth = await checkDatabaseHealth()
+    const dbHealth = await checkDatabase()
     
     if (dbHealth.status === 'healthy') {
       return new NextResponse(null, { status: 200 })

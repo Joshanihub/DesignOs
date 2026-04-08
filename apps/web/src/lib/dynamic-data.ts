@@ -17,8 +17,9 @@ import {
   EXPORT_OPTIONS,
   DEPLOYMENT_PLATFORMS
 } from './flow-system'
+import { supabaseAdmin, getSupabaseAdmin } from './supabase-client'
 
-// Featured Projects Data - Fetch from database
+// Featured Projects Data - Fetch from database using Supabase
 export const getFeaturedProjects = async (): Promise<Partial<ProjectData>[]> => {
   // Skip fetch during SSR
   if (typeof window === 'undefined') {
@@ -26,27 +27,39 @@ export const getFeaturedProjects = async (): Promise<Partial<ProjectData>[]> => 
   }
 
   try {
-    const response = await fetch('/api/projects?limit=6&search=', {
-      cache: 'no-store' // Always get fresh data
-    })
+    // Use Supabase client directly instead of API call
+    const client = await getSupabaseAdmin()
     
-    if (response.ok) {
-      const data = await response.json()
-      return data.projects?.map((project: any) => ({
-        id: project.id,
-        name: project.name,
-        description: project.description,
-        thumbnail: `/api/placeholder/thumbnail/${project.slug}`,
-        framework: project.framework,
-        lastModified: project.updatedAt,
-        status: project.status
-      })) || []
+    if (!client) {
+      console.warn('Supabase admin client not available for featured projects')
+      return []
     }
+    
+    const { data: projects, error } = await (client as any)
+      .from('projects')
+      .select('*')
+      .limit(6)
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Failed to fetch featured projects:', error)
+      return []
+    }
+    
+    return projects?.map((project: any, index: number) => ({
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      thumbnail: `/api/placeholder/thumbnail/${project.slug}`,
+      framework: project.framework,
+      lastModified: project.updated_at,
+      status: project.status
+    })) || []
   } catch (error) {
     console.error('Failed to fetch featured projects:', error)
+    return []
   }
   
-  // Return empty array if no data available
   return []
 }
 
@@ -94,7 +107,7 @@ export const getDesignTools = () => [
   }
 ]
 
-// Gallery Items Data - Fetch from database
+// Gallery Items Data - Fetch from database using Supabase
 export const getGalleryItems = async () => {
   // Skip fetch during SSR
   if (typeof window === 'undefined') {
@@ -102,24 +115,37 @@ export const getGalleryItems = async () => {
   }
 
   try {
-    const response = await fetch('/api/projects?limit=12&search=', {
-      cache: 'no-store'
-    })
+    // Use Supabase client directly instead of API call
+    const client = await getSupabaseAdmin()
     
-    if (response.ok) {
-      const data = await response.json()
-      return data.projects?.map((project: any, index: number) => ({
-        id: project.id,
-        title: project.name,
-        category: project.framework,
-        description: project.description,
-        gradient: `gallery-img-${(index % 6) + 1}`,
-        tags: [project.framework.toLowerCase(), project.status],
-        featured: index < 3 // First 3 items are featured
-      })) || []
+    if (!client) {
+      console.warn('Supabase admin client not available for gallery items')
+      return []
     }
+    
+    const { data: projects, error } = await (client as any)
+      .from('projects')
+      .select('*')
+      .limit(12)
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Failed to fetch gallery items:', error)
+      return []
+    }
+    
+    return projects?.map((project: any, index: number) => ({
+      id: project.id,
+      title: project.name,
+      category: project.framework,
+      description: project.description,
+      gradient: `gallery-img-${(index % 6) + 1}`,
+      tags: [project.framework.toLowerCase(), project.status],
+      featured: index < 3 // First 3 items are featured
+    })) || []
   } catch (error) {
     console.error('Failed to fetch gallery items:', error)
+    return []
   }
   
   return []

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { AuthenticatedNavigation } from '@/components/navigation/AuthenticatedNavigation'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { ProjectGridWithFolders } from '@/components/dashboard/ProjectGridWithFolders'
 import type { Project } from '@/hooks/use-project-management'
@@ -27,10 +28,11 @@ export function ProjectsClient() {
   return (
     <>
       <SkipLink />
+      <AuthenticatedNavigation />
 
       <div aria-live="polite" aria-atomic="true" className="sr-only" />
 
-      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8" role="banner">
             <div>

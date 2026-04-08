@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { UsageMetering } from '@/lib/usage-metering'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,10 +20,14 @@ export async function GET(req: NextRequest) {
         return NextResponse.json(summary)
 
       case 'limits':
-        const user = await db.user.findUnique({
-          where: { clerkId: userId },
-          select: { plan: true }
-        })
+        const cookieStore = await cookies()
+        const supabase = createClient(cookieStore)
+        
+        const { data: user } = await supabase
+          .from('users')
+          .select('plan')
+          .eq('clerk_id', userId)
+          .single()
         
         if (!user) {
           return NextResponse.json({ error: 'User not found' }, { status: 404 })

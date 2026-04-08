@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { SettingsNavigation } from '@/components/navigation/SettingsNavigation'
 import { useToast } from '@/components/ui/use-toast'
 import { SubscriptionManager } from '@/components/billing/subscription-manager'
 import { 
@@ -236,7 +238,9 @@ function BillingPageContent() {
   const currentPlan = user?.publicMetadata?.plan || 'free'
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <SettingsNavigation />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="text-center mb-12">
@@ -251,7 +255,7 @@ function BillingPageContent() {
         {/* Status Messages */}
         {success === 'true' && (
           <Card className="mb-8 border-green-800/50 bg-green-900/20">
-            <CardContent className="p-4 text-center">
+            <CardContent className="p-6 text-center">
               <Check className="w-8 h-8 text-green-400 mx-auto mb-2" />
               <h3 className="text-lg font-semibold text-green-300">Payment Successful!</h3>
               <p className="text-green-400">Your subscription has been activated.</p>
@@ -261,7 +265,7 @@ function BillingPageContent() {
 
         {canceled === 'true' && (
           <Card className="mb-8 border-yellow-800/50 bg-yellow-900/20">
-            <CardContent className="p-4 text-center">
+            <CardContent className="p-6 text-center">
               <X className="w-8 h-8 text-yellow-400 mx-auto mb-2" />
               <h3 className="text-lg font-semibold text-yellow-300">Payment Canceled</h3>
               <p className="text-yellow-400">Your subscription was not activated.</p>
@@ -286,8 +290,8 @@ function BillingPageContent() {
             <Card 
               key={plan.id} 
               className={`relative ${
-                (plan as any).popular ? 'border-[var(--gold)] ring-2 ring-[var(--gold)]/50' : 'border-[var(--border)]'
-              } ${currentPlan === plan.id ? 'bg-[var(--mid)]' : ''}`}
+                (plan as any).popular ? 'border-[var(--gold)] ring-2 ring-[var(--gold)]/50 bg-[var(--dark2)]' : 'border-[var(--border)] bg-[var(--dark2)]'
+              } ${currentPlan === plan.id ? 'ring-2 ring-[var(--gold)]/30' : ''}`}
             >
               {(plan as any).popular && (
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
@@ -348,10 +352,10 @@ function BillingPageContent() {
                 <Button 
                   className={`w-full ${
                     currentPlan === plan.id 
-                      ? 'bg-[var(--mid)] cursor-not-allowed' 
+                      ? 'bg-[var(--mid)] cursor-not-allowed border-[var(--border)]' 
                       : plan.price > 0 
-                        ? 'bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)]' 
-                        : 'bg-[var(--mid)] text-[var(--text)]'
+                        ? 'bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0' 
+                        : 'bg-[var(--mid)] text-[var(--text)] border-[var(--border)]'
                   }`}
                   disabled={currentPlan === plan.id || loading}
                   onClick={() => plan.priceId && handleSubscribe(plan.priceId)}

@@ -2,6 +2,7 @@
 
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { Navigation } from '@/components/navigation'
 import { useState, useEffect } from 'react'
 
 export default function PrivacyPolicy() {
@@ -20,6 +21,7 @@ export default function PrivacyPolicy() {
     return (
       <>
         <SkipLink />
+        <Navigation />
         <div className="min-h-screen bg-dark text-text" role="main" id="main-content">
           <div className="container mx-auto px-4 py-8">
             <div className="max-w-4xl mx-auto">
@@ -41,6 +43,7 @@ export default function PrivacyPolicy() {
   return (
     <>
       <SkipLink />
+      <Navigation />
       
       <div className="min-h-screen bg-dark text-text" role="main" id="main-content">
         <div className="container mx-auto px-4 py-8">

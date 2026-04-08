@@ -45,6 +45,10 @@ export function ClerkSupabaseExample() {
       try {
         setLoading(true)
         
+        if (!client) {
+          throw new Error('Supabase client not available')
+        }
+        
         // The RLS policy will automatically filter projects to only show the current user's projects
         const { data, error } = await client
           .from('projects')

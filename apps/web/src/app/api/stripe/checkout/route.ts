@@ -3,12 +3,21 @@ import { auth, currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
 import { stripe } from '@/lib/stripe'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 const checkoutSchema = z.object({
   priceId: z.string().min(1),
   userId: z.string().optional(),
 })
+
+export const dynamic = 'force-dynamic'
+
+// Helper function to get Supabase client
+async function getSupabaseClient() {
+  const cookieStore = await cookies()
+  return createClient(cookieStore)
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,9 +39,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const dbUser = await db.user.findUnique({
-      where: { clerkId: userId },
-    })
+    // Get user from Supabase
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+    
+    const { data: dbUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('clerk_id', userId)
+      .single()
 
     if (!dbUser) {
       return NextResponse.json(
@@ -55,10 +70,12 @@ export async function POST(req: NextRequest) {
 
       customerId = customer.id
 
-      await db.user.update({
-        where: { id: dbUser.id },
-        data: { stripeCustomerId: customerId },
-      })
+      // Update user with Stripe customer ID
+      const supabase = await getSupabaseClient()
+      await supabase
+        .from('users')
+        .update({ stripe_customer_id: customerId })
+        .eq('clerk_id', userId)
     }
 
     const session = await stripe.checkout.sessions.create({

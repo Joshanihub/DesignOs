@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { PrismaClient } from '@prisma/client'
 import { z } from 'zod'
 import { rateLimit, getClientIp, validateInput } from '@/lib/security'
 import { ValidationError } from '@/lib/errors'
-
-const db = new PrismaClient()
+import { supabaseAdmin, getUserByClerkId, getSupabaseAdmin } from '@/lib/supabase-client'
 
 const onboardingSchema = z.object({
   firstName: z.string().min(1).max(50),
@@ -34,41 +32,44 @@ export async function POST(req: NextRequest) {
     const validatedData = validateInput(onboardingSchema, body)
     console.log('Validated data:', validatedData)
 
-    // Test database connection
-    try {
-      await db.$connect()
-      console.log('Database connection successful')
-    } catch (dbError) {
-      console.error('Database connection failed:', dbError)
-      return NextResponse.json(
-        { error: 'Database connection failed' },
-        { status: 500 }
-      )
-    }
-
-    // Get user from database
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-    })
+    // Get user from Supabase
+    const user = await getUserByClerkId(userId)
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
     // Update user with onboarding data
-    const updatedUser = await db.user.update({
-      where: { id: user.id },
-      data: {
+    const client = await getSupabaseAdmin()
+    
+    if (!client) {
+      return NextResponse.json({ error: 'Database not available' }, { status: 500 })
+    }
+    
+    const { data: updatedUser, error } = await client
+      .from('profiles')
+      .update({
         name: `${validatedData.firstName} ${validatedData.lastName}`,
-        styleProfile: {
+        style_profile: {
           company: validatedData.company,
           role: validatedData.role,
           experience: validatedData.experience,
           onboardingCompleted: true,
           onboardingCompletedAt: new Date().toISOString(),
         },
-      },
-    })
+        onboarding_completed: true,
+      })
+      .match({ clerk_id: userId })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('Supabase update error:', error)
+      return NextResponse.json(
+        { error: 'Failed to update user profile' },
+        { status: 500 }
+      )
+    }
 
     // Update Clerk metadata to reflect onboarding completion
     try {
@@ -103,7 +104,5 @@ export async function POST(req: NextRequest) {
       { error: 'Failed to complete onboarding' },
       { status: 500 }
     )
-  } finally {
-    await db.$disconnect()
   }
 }

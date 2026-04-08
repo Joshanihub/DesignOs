@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,13 +10,19 @@ export async function GET() {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
 
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
     // Create the user manually for testing
     const clerkId = 'user_3BPGPrQfZaiqvxY5ibV1sfPWkId'
     
     // Check if user already exists
-    const existingUser = await db.user.findUnique({
-      where: { clerkId }
-    })
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('clerk_id', clerkId)
+      .single()
 
     if (existingUser) {
       return NextResponse.json({ 
@@ -25,16 +32,18 @@ export async function GET() {
     }
 
     // Create user in database
-    const newUser = await db.user.create({
-      data: {
-        clerkId: clerkId,
+    const { data: newUser } = await supabase
+      .from('users')
+      .insert({
+        clerk_id: clerkId,
         email: 'christine.shaw@example.com',
         name: 'Christine Shaw',
         plan: 'FREE',
-        aiGenerationsUsed: 0,
-        aiGenerationsLimit: 10,
-      }
-    })
+        ai_generations_used: 0,
+        ai_generations_limit: 10,
+      })
+      .select()
+      .single()
 
     return NextResponse.json({ 
       message: 'User created successfully',

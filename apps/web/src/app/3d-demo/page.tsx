@@ -25,6 +25,8 @@ import {
   PhysicsPlayground, 
   PhysicsPresets
 } from '@/components/3d'
+import { Navigation } from '@/components/navigation'
+import { SkipLink } from '@/components/accessibility/skip-link'
 
 // Create properly typed presets for the demo
 const demoGeometricPresets = {
@@ -425,6 +427,8 @@ export default function ThreeDDemoPage() {
 
   return (
     <div className="min-h-screen bg-dark text-white">
+      <SkipLink />
+      <Navigation />
       <div className="container mx-auto px-6 py-8">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-6xl font-bold text-gold mb-4">

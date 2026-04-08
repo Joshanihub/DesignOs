@@ -7,14 +7,27 @@ const globalForPrisma = globalThis as unknown as {
 // Enhanced database configuration with connection pooling
 const databaseUrl = process.env.DATABASE_URL
 
-if (!databaseUrl) {
-  throw new Error('DATABASE_URL is not set in the environment variables')
+// Skip database initialization during build
+const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || 
+                      process.env.DISABLE_DB === 'true' ||
+                      (process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL)
+
+console.log('🔧 Database check:', { isBuildTime, NEXT_PHASE: process.env.NEXT_PHASE, DISABLE_DB: process.env.DISABLE_DB, NODE_ENV: process.env.NODE_ENV, DATABASE_URL: !!process.env.DATABASE_URL })
+
+if (!databaseUrl && !isBuildTime) {
+  throw new Error('DATABASE_URL is not set in environment variables')
+}
+
+// Force disable during build
+if (isBuildTime) {
+  console.log('🔧 Build mode detected - skipping database initialization')
+  process.env.DATABASE_URL = 'disabled://build'
 }
 
 // Parse connection string to extract database name for logging
-const dbName = databaseUrl.split('/').pop()?.split('?')[0] || 'unknown'
+const dbName = databaseUrl ? databaseUrl.split('/').pop()?.split('?')[0] || 'unknown' : 'build-mode'
 
-export const db = globalForPrisma.prisma ?? new PrismaClient({
+export const db = isBuildTime ? null as any : (globalForPrisma.prisma ?? new PrismaClient({
   datasources: {
     db: {
       url: databaseUrl
@@ -23,25 +36,29 @@ export const db = globalForPrisma.prisma ?? new PrismaClient({
   log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
   // Connection pool configuration for production
   ...(process.env.NODE_ENV === 'production' && {
-    // Note: Connection pooling is handled at the database level
-    // These settings are for the client-side connection management
+    // Note: Connection pooling is handled at database level
+    // These settings are for client-side connection management
   })
-})
+}))
 
 // Enhanced error handling and connection management
-db.$connect()
-  .then(() => {
-    console.log(`✅ Database connected successfully to ${dbName}`)
-  })
-  .catch((error) => {
-    console.error(`❌ Database connection failed to ${dbName}:`, error)
-    process.exit(1)
-  })
+if (!isBuildTime) {
+  db.$connect()
+    .then(() => {
+      console.log(`✅ Database connected successfully to ${dbName}`)
+    })
+    .catch((error: Error) => {
+      console.error(`❌ Database connection failed to ${dbName}:`, error)
+      process.exit(1)
+    })
+}
 
 // Graceful shutdown
 process.on('beforeExit', async () => {
-  await db.$disconnect()
-  console.log('🔌 Database disconnected gracefully')
+  if (db) {
+    await db.$disconnect()
+    console.log('🔌 Database disconnected gracefully')
+  }
 })
 
 process.on('SIGINT', async () => {
@@ -64,6 +81,9 @@ export { PrismaClient }
 
 // Database health check function
 export async function checkDatabaseHealth() {
+  if (!db) {
+    return { status: 'unhealthy', error: 'Database not initialized', timestamp: new Date().toISOString() }
+  }
   try {
     await db.$queryRaw`SELECT 1`
     return { status: 'healthy', timestamp: new Date().toISOString() }
@@ -78,6 +98,12 @@ export async function checkDatabaseHealth() {
 
 // Database performance metrics
 export async function getDatabaseMetrics() {
+  if (!db) {
+    return {
+      error: 'Database not initialized',
+      timestamp: new Date().toISOString()
+    }
+  }
   try {
     // Get connection pool metrics (PostgreSQL specific)
     const connectionStats = await db.$queryRaw`

@@ -2,6 +2,7 @@
 
 import { ClerkSignUpWithConsent } from '@/components/auth/clerk-sign-up-with-consent'
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { AuthNavigation } from '@/components/navigation'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { SkeletonAuthForm } from '@/components/loading'
 import { useState, useEffect } from 'react'
@@ -72,6 +73,7 @@ export default function Page() {
     return (
       <>
         <SkipLink />
+        <AuthNavigation />
         <div className="auth-container" role="main" id="main-content">
           <div className="auth-card">
             <SkeletonAuthForm />
@@ -85,6 +87,9 @@ export default function Page() {
     <>
       {/* Skip Navigation Link */}
       <SkipLink />
+      
+      {/* Auth Navigation */}
+      <AuthNavigation />
       
       {/* Screen reader announcements */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">

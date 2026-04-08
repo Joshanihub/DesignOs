@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
 import { PrismaClient } from '@prisma/client'
 
-// Database connection
+// Database connection - skip during build
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
-export const db = globalForPrisma.prisma ?? new PrismaClient()
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+
+// Skip database initialization during build
+const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL
+
+export const db = isBuildTime ? null as any : (globalForPrisma.prisma ?? new PrismaClient())
+if (process.env.NODE_ENV !== 'production' && !isBuildTime) globalForPrisma.prisma = db
 
 /**
  * Ensures user exists in database and syncs with Clerk data

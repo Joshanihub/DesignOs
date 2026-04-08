@@ -162,6 +162,29 @@ nav.scrolled {
   transform: translateY(-2px);
 }
 
+.interactive {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: color 0.2s;
+}
+
+.interactive:hover {
+  color: var(--gold);
+}
+
+.interactive.active {
+  color: var(--gold);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 /* ── CINEMATIC HERO ── */
 .hero {
   position: relative;
@@ -2518,6 +2541,10 @@ html {
   
   .nav-logo {
     font-size: 20px;
+  }
+  
+  .nav-actions {
+    gap: 12px;
   }
   
   /* Hero Section */

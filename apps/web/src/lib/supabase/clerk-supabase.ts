@@ -1,5 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
-import { auth } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@clerk/nextjs/server'
+import { cookies } from 'next/headers'
+import { createServerClient } from '@supabase/auth-helpers-nextjs'
 
 // Supabase configuration
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -13,29 +14,70 @@ const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 export async function createClerkSupabaseClientServer() {
   // Get current user from Clerk
   const { userId } = await auth()
+  const user = await currentUser()
   
   // Create Supabase client with Clerk's JWT
+  const { createClient } = await import('@supabase/supabase-js')
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: {
       headers: {
-        Authorization: `Bearer ${await getSupabaseToken(userId)}`
+        Authorization: `Bearer ${await getSupabaseToken(userId)}`,
+        'x-clerk-user-id': userId || '',
+        'x-clerk-email': user?.emailAddresses?.[0]?.emailAddress || '',
       }
     }
   })
 
-  return { client: supabase, userId }
+  return { client: supabase, userId, user }
+}
+
+/**
+ * Creates a Supabase client using Next.js server components pattern
+ */
+export async function createSupabaseServerClient() {
+  const authData = await auth()
+  const user = await currentUser()
+  const cookieStore = await cookies()
+  
+  // Create Supabase client with Clerk JWT token
+  const supabase = createServerClient(
+    supabaseUrl,
+    supabaseAnonKey,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => {
+            cookieStore.set(name, value)
+          })
+        },
+      },
+      global: {
+        headers: {
+          // Pass Clerk user information to Supabase
+          'x-clerk-user-id': authData?.userId || '',
+          'x-clerk-email': user?.emailAddresses?.[0]?.emailAddress || '',
+        },
+      },
+    }
+  )
+
+  return supabase
 }
 
 /**
  * Creates a Supabase client for client components with Clerk authentication
  */
-export function createClerkSupabaseClientClient(sessionToken: string | null) {
+export async function createClerkSupabaseClientClient(sessionToken: string | null) {
   const headers: Record<string, string> = {}
   
   if (sessionToken) {
     headers.Authorization = `Bearer ${sessionToken}`
   }
 
+  const { createClient } = await import('@supabase/supabase-js')
   return createClient(supabaseUrl, supabaseAnonKey, {
     global: { headers }
   })
@@ -44,13 +86,138 @@ export function createClerkSupabaseClientClient(sessionToken: string | null) {
 /**
  * Creates a Supabase client with service role for admin operations
  */
-export function createSupabaseAdminClient() {
+export async function createSupabaseAdminClient() {
+  const { createClient } = await import('@supabase/supabase-js')
   return createClient(supabaseUrl, supabaseServiceRoleKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false
     }
   })
+}
+
+/**
+ * Ensures a user profile exists in Supabase after Clerk authentication
+ */
+export async function ensureUserProfile(clerkUser: any): Promise<void> {
+  const supabase = await createSupabaseAdminClient()
+  
+  // Check if profile exists
+  const { data: existingProfile } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('clerk_id', clerkUser.id)
+    .single()
+
+  // If profile doesn't exist, create it
+  if (!existingProfile) {
+    const profileData = {
+      clerk_id: clerkUser.id,
+      email: clerkUser.emailAddresses?.[0]?.emailAddress || '',
+      name: clerkUser.firstName && clerkUser.lastName 
+        ? `${clerkUser.firstName} ${clerkUser.lastName}` 
+        : clerkUser.firstName || clerkUser.username || 'User',
+      avatar_url: clerkUser.imageUrl,
+      plan: 'FREE',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }
+
+    await supabase.from('profiles').insert(profileData)
+  }
+}
+
+/**
+ * Gets the current authenticated user's profile from Supabase
+ */
+export async function getCurrentUserProfile() {
+  const authData = await auth()
+  const user = await currentUser()
+  
+  if (!authData?.userId || !user) {
+    return null
+  }
+
+  const supabase = await createSupabaseServerClient()
+  
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('clerk_id', authData.userId)
+    .single()
+
+  if (error) {
+    console.error('Error fetching user profile:', error)
+    return null
+  }
+
+  return profile
+}
+
+/**
+ * Updates a user profile in Supabase
+ */
+export async function updateUserProfile(clerkUserId: string, updates: Record<string, any>) {
+  const supabase = await createSupabaseAdminClient()
+  
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({
+      ...updates,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('clerk_id', clerkUserId)
+    .select()
+    .single()
+
+  if (error) {
+    throw new Error(`Failed to update profile: ${error.message}`)
+  }
+
+  return data
+}
+
+/**
+ * Deletes a user profile from Supabase (when user is deleted from Clerk)
+ */
+export async function deleteUserProfile(clerkUserId: string) {
+  const supabase = await createSupabaseAdminClient()
+  
+  // Delete all user-related data first (handle foreign key constraints)
+  await supabase.from('projects').delete().eq('clerk_id', clerkUserId)
+  await supabase.from('ai_generations').delete().eq('clerk_id', clerkUserId)
+  await supabase.from('comments').delete().eq('clerk_id', clerkUserId)
+  
+  // Finally delete the profile
+  const { error } = await supabase
+    .from('profiles')
+    .delete()
+    .eq('clerk_id', clerkUserId)
+
+  if (error) {
+    throw new Error(`Failed to delete profile: ${error.message}`)
+  }
+}
+
+/**
+ * Server-side hook for API routes to get authenticated Supabase client
+ */
+export async function getAuthenticatedSupabaseClient() {
+  const authData = await auth()
+  
+  if (!authData?.userId) {
+    throw new Error('Unauthorized: No valid session found')
+  }
+
+  const supabase = await createSupabaseAdminClient()
+  
+  // Set auth context for Row Level Security
+  await supabase.auth.setSession({
+    access_token: 'service_role', // Using service role for server-side
+    refresh_token: 'service_role',
+  })
+
+  return { supabase, userId: authData.userId }
 }
 
 /**

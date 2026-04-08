@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { MultiScreenGenerator } from '@/lib/multi-screen/screen-generator'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { ScreenDefinition, UserJourney, FlowConnection } from '@/lib/multi-screen/screen-generator'
+import { Navigation } from '@/components/navigation'
+import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface ScreenCanvas {
   screen: ScreenDefinition
@@ -154,6 +156,8 @@ export default function MultiScreenManager() {
   
   return (
     <div className="w-full h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden">
+      <SkipLink />
+      <Navigation />
       {/* Control Panel */}
       <motion.div
         initial={{ opacity: 0, x: -300 }}

@@ -1,270 +1,194 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
-import type { Prisma } from '@prisma/client'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 import { getClientIp, rateLimit } from '@/lib/security'
 import { RateLimitError } from '@/lib/errors'
-import {
-  mergeProjectMetadata,
-  mergeProjectMetadataObject,
-  normalizeProjectForClient,
-} from '@/lib/project-metadata'
 
-const updateProjectSchema = z.object({
+const UpdateProjectSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  description: z.string().optional(),
+  description: z.string().max(1000).optional(),
   htmlContent: z.string().optional(),
   cssContent: z.string().optional(),
   jsContent: z.string().optional(),
   componentTree: z.any().optional(),
   designTokens: z.any().optional(),
-  framework: z.enum(['HTML', 'REACT', 'VUE', 'NEXTJS', 'ANGULAR']).optional(),
-  isPublished: z.boolean().optional(),
-  isPasswordProtected: z.boolean().optional(),
-  publishPassword: z.string().optional(),
-  isStarred: z.boolean().optional(),
-  isArchived: z.boolean().optional(),
-  folderId: z.string().nullable().optional(),
-  folder: z.string().nullable().optional(),
-  sortOrder: z.number().int().min(0).optional(),
-  tags: z.array(z.string()).optional(),
-  metadata: z.record(z.any()).optional(),
 })
 
-async function getOwnedProject(projectId: string, clerkUserId: string) {
-  const user = await db.user.findUnique({
-    where: { clerkId: clerkUserId },
-    select: { id: true },
-  })
-
-  if (!user) {
-    return { user: null, project: null }
-  }
-
-  const project = await db.project.findFirst({
-    where: {
-      id: projectId,
-      userId: user.id,
-    },
-    include: {
-      versions: {
-        orderBy: { createdAt: 'desc' },
-        take: 10,
-      },
-      comments: {
-        include: {
-          author: {
-            select: {
-              id: true,
-              name: true,
-              avatar: true,
-            },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      },
-      shuffleHistory: {
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-      },
-      aiGenerations: {
-        orderBy: { createdAt: 'desc' },
-        take: 10,
-      },
-      analytics: true,
-    },
-  })
-
-  return { user, project }
+async function getCurrentDbUser(clerkUserId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+  
+  return data
 }
 
+async function getProjectWithAccess(projectId: string, userId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('projects')
+    .select('*')
+    .eq('id', projectId)
+    .eq('user_id', userId)
+    .single()
+  
+  return data
+}
+
+// GET /api/projects/[id] - Get project details
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
     const { userId } = await auth()
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const clientIp = getClientIp(req)
-    await rateLimit(`project_read:${userId}:${clientIp}:${id}`, 'API')
-
-    const { user, project } = await getOwnedProject(id, userId)
-
+    const user = await getCurrentDbUser(userId)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
+    const { id } = await params
+    const project = await getProjectWithAccess(id, user.id)
+    
     if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Project not found or access denied' }, { status: 404 })
     }
 
-    return NextResponse.json(normalizeProjectForClient(project))
+    return NextResponse.json({ project })
   } catch (error) {
-    if (error instanceof RateLimitError) {
-      return NextResponse.json(
-        { error: 'Rate limit exceeded' },
-        { status: 429 }
-      )
-    }
-
     console.error('Failed to fetch project:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to fetch project' },
       { status: 500 }
     )
   }
 }
 
+// PUT /api/projects/[id] - Update project
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
     const { userId } = await auth()
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const clientIp = getClientIp(req)
-    await rateLimit(`project_write:${userId}:${clientIp}:${id}`, 'DESIGNS_WRITE')
-
-    const body = updateProjectSchema.parse(await req.json())
-    const { user, project } = await getOwnedProject(id, userId)
-
+    const user = await getCurrentDbUser(userId)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
+    const { id } = await params
+    const project = await getProjectWithAccess(id, user.id)
+    
     if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Project not found or access denied' }, { status: 404 })
     }
 
-    if (body.htmlContent !== undefined && body.htmlContent !== project.htmlContent) {
-      const version = await (db as any).projectVersion.create({
-        data: {
-          projectId: id,
-          name: `Version ${Date.now()}`,
-          htmlContent: project.htmlContent || '',
-          cssContent: project.cssContent,
-          jsContent: project.jsContent,
-          componentTree: project.componentTree || {},
-          designTokens: project.designTokens || {},
-          createdById: user.id,
-        },
+    const body = await req.json()
+    const validatedData = UpdateProjectSchema.parse(body)
+
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
+    // Update project in Supabase
+    const { data: updatedProject, error } = await supabase
+      .from('projects')
+      .update({
+        ...validatedData,
+        updated_at: new Date().toISOString()
       })
-    }
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .select()
+      .single()
 
-    const {
-      isStarred,
-      isArchived,
-      folderId,
-      folder,
-      sortOrder,
-      tags,
-      metadata,
-      ...projectFields
-    } = body
-
-    const nextMetadata = mergeProjectMetadata(
-      mergeProjectMetadataObject((project as any).metadata, metadata),
-      {
-        isStarred,
-        isArchived,
-        folderId,
-        folder,
-        sortOrder,
-        tags,
-      }
-    )
-
-    const updatedProject = await (db as any).project.update({
-      where: { id },
-      data: {
-        ...projectFields,
-        metadata: nextMetadata as Prisma.InputJsonValue,
-      },
-      include: {
-        _count: {
-          select: {
-            versions: true,
-            comments: true,
-            aiGenerations: true,
-          },
-        },
-      },
-    })
-
-    return NextResponse.json(normalizeProjectForClient(updatedProject))
-  } catch (error) {
-    if (error instanceof z.ZodError) {
+    if (error) {
+      console.error('Database error:', error)
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
-        { status: 400 }
+        { error: 'Failed to update project in database' },
+        { status: 500 }
       )
     }
 
-    if (error instanceof RateLimitError) {
+    return NextResponse.json(updatedProject)
+  } catch (error) {
+    if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Rate limit exceeded' },
-        { status: 429 }
+        { error: 'Invalid project data', details: error.flatten() },
+        { status: 400 }
       )
     }
 
     console.error('Failed to update project:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to update project' },
       { status: 500 }
     )
   }
 }
 
+// DELETE /api/projects/[id] - Delete project
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
     const { userId } = await auth()
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const clientIp = getClientIp(req)
-    await rateLimit(`project_delete:${userId}:${clientIp}:${id}`, 'DESIGNS_WRITE')
-
-    const { user, project } = await getOwnedProject(id, userId)
-
+    const user = await getCurrentDbUser(userId)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
+    const { id } = await params
+    const project = await getProjectWithAccess(id, user.id)
+    
     if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Project not found or access denied' }, { status: 404 })
     }
 
-    await db.project.delete({
-      where: { id },
-    })
+    // Delete project from Supabase
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
 
-    return NextResponse.json({ message: 'Project deleted successfully' })
-  } catch (error) {
-    if (error instanceof RateLimitError) {
+    const { error } = await supabase
+      .from('projects')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', user.id)
+
+    if (error) {
+      console.error('Database error:', error)
       return NextResponse.json(
-        { error: 'Rate limit exceeded' },
-        { status: 429 }
+        { error: 'Failed to delete project from database' },
+        { status: 500 }
       )
     }
 
+    return NextResponse.json({ message: 'Project deleted successfully' })
+  } catch (error) {
     console.error('Failed to delete project:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to delete project' },
       { status: 500 }
     )
   }

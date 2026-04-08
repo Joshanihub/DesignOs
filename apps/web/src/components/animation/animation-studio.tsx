@@ -4,6 +4,8 @@ import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import TimelineEditor from './timeline-editor'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { Navigation } from '@/components/navigation'
+import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface AnimationElement {
   id: string
@@ -285,6 +287,8 @@ export default function AnimationStudio({
 
   return (
     <div className="h-screen bg-gray-900 text-white flex flex-col">
+      <SkipLink />
+      <Navigation />
       {/* Header */}
       <div className="bg-gray-800 border-b border-gray-700 p-4">
         <div className="flex items-center justify-between">

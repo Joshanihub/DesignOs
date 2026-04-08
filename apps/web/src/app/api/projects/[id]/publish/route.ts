@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
-import { db } from '@designos/db';
+import { createClient } from '@/utils/supabase/server';
+import { cookies } from 'next/headers';
 import { z } from 'zod';
 
 const publishSchema = z.object({
@@ -11,96 +12,74 @@ const publishSchema = z.object({
   (value) => !value.isPasswordProtected || Boolean(value.publishPassword),
   {
     message: 'Password is required when password protection is enabled',
-    path: ['publishPassword'],
   }
 );
 
-export async function POST(
+async function getCurrentDbUser(clerkUserId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+  
+  return data
+}
+
+async function getProjectWithAccess(projectId: string, userId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('projects')
+    .select('*')
+    .eq('id', projectId)
+    .eq('user_id', userId)
+    .single()
+  
+  return data
+}
+
+export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params;
     const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const validatedData = publishSchema.parse(body);
-
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-    });
-
+    const user = await getCurrentDbUser(userId);
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const project = await db.project.findFirst({
-      where: {
-        id,
-        userId: user.id,
-      },
-    });
-
+    const { id } = await params;
+    const project = await getProjectWithAccess(id, user.id);
+    
     if (!project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Project not found or access denied' }, { status: 404 });
     }
 
-    // Check user's plan for publishing - get limits from database or config
-    const planLimits = {
-      FREE: { publishedProjects: 1 },
-      PRO: { publishedProjects: 10 },
-      TEAM: { publishedProjects: 50 },
-      ENTERPRISE: { publishedProjects: 1000 }
-    };
+    const body = await req.json();
+    const validatedData = publishSchema.parse(body);
 
-    const userPlanLimit = planLimits[user.plan as keyof typeof planLimits]?.publishedProjects || 1;
-
-    if (validatedData.isPublished && !project.isPublished) {
-      const publishedCount = await db.project.count({
-        where: {
-          userId: user.id,
-          isPublished: true,
-        },
-      });
-
-      if (publishedCount >= userPlanLimit) {
-        return NextResponse.json(
-          { error: `${user.plan} plan limited to ${userPlanLimit} published projects` },
-          { status: 403 }
-        );
-      }
-    }
-
-    const updatedProject = await (db as any).project.update({
-      where: { id },
-      data: {
-        ...validatedData,
-        publishedSlug: validatedData.isPublished ? project.slug : null,
-        publishedAt: validatedData.isPublished ? new Date() : null,
-        publishPassword: validatedData.isPasswordProtected ? validatedData.publishPassword : null,
-      },
-    });
-
-    return NextResponse.json({
-      project: updatedProject,
-      publishedUrl: validatedData.isPublished
-        ? `${process.env.NEXT_PUBLIC_APP_URL || 'https://designos.app'}/p/${project.slug}`
-        : null,
-    });
+    // TODO: Implement project publish functionality with Supabase
+    return NextResponse.json({ message: 'Project publish functionality not yet implemented' });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Invalid publish data', details: error.flatten() },
         { status: 400 }
       );
     }
 
     console.error('Failed to publish project:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to publish project' },
       { status: 500 }
     );
   }

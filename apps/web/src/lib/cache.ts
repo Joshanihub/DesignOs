@@ -1,10 +1,13 @@
 import { Redis } from '@upstash/redis';
 
 // Initialize Redis client for caching and rate limiting
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL!,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-});
+// Only initialize if environment variables are provided
+const redis = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+  ? new Redis({
+      url: process.env.UPSTASH_REDIS_REST_URL,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN,
+    })
+  : null;
 
 export interface CacheOptions {
   ttl?: number; // Time to live in seconds
@@ -13,6 +16,7 @@ export interface CacheOptions {
 export class CacheService {
   // Basic cache operations
   static async get<T>(key: string): Promise<T | null> {
+    if (!redis) return null;
     try {
       const data = await redis.get(key);
       return data && typeof data === 'string' ? JSON.parse(data) : null;
@@ -23,6 +27,7 @@ export class CacheService {
   }
 
   static async set(key: string, value: any, options: CacheOptions = {}): Promise<boolean> {
+    if (!redis) return false;
     try {
       const serialized = JSON.stringify(value);
       if (options.ttl) {
@@ -38,6 +43,7 @@ export class CacheService {
   }
 
   static async del(key: string): Promise<boolean> {
+    if (!redis) return false;
     try {
       await redis.del(key);
       return true;
@@ -48,6 +54,7 @@ export class CacheService {
   }
 
   static async exists(key: string): Promise<boolean> {
+    if (!redis) return false;
     try {
       const result = await redis.exists(key);
       return result === 1;
@@ -63,6 +70,16 @@ export class CacheService {
     limit: number,
     window: number // in seconds
   ): Promise<{ allowed: boolean; remaining: number; resetTime: number }> {
+    if (!redis) {
+      // Fail open - allow request if Redis is not available
+      const now = Math.floor(Date.now() / 1000);
+      return {
+        allowed: true,
+        remaining: limit - 1,
+        resetTime: now + window,
+      };
+    }
+
     const key = `rate_limit:${identifier}`;
     const now = Math.floor(Date.now() / 1000);
     const windowStart = now - window;
@@ -161,6 +178,7 @@ export class CacheService {
 
   // Analytics events buffer
   static async bufferAnalyticsEvent(event: any): Promise<boolean> {
+    if (!redis) return false;
     const key = 'analytics_buffer';
     try {
       await redis.lpush(key, JSON.stringify(event));
@@ -174,6 +192,7 @@ export class CacheService {
   }
 
   static async getAnalyticsEvents(count: number = 100): Promise<any[]> {
+    if (!redis) return [];
     try {
       const events = await redis.lrange('analytics_buffer', 0, count - 1);
       return events.map(event => JSON.parse(event));
@@ -184,6 +203,7 @@ export class CacheService {
   }
 
   static async removeAnalyticsEvents(count: number = 100): Promise<boolean> {
+    if (!redis) return false;
     try {
       await redis.ltrim('analytics_buffer', count, -1);
       return true;
@@ -231,6 +251,9 @@ export class CacheService {
   // Health check
   static async healthCheck(): Promise<{ status: 'healthy' | 'unhealthy'; latency: number }> {
     const start = Date.now();
+    if (!redis) {
+      return { status: 'unhealthy', latency: Date.now() - start };
+    }
     try {
       await redis.ping();
       const latency = Date.now() - start;

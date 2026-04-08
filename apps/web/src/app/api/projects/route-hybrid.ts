@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Get projects from Supabase with RLS (new system)
-    const { client: supabase } = await createClerkSupabaseClientServer(req)
+    const { client: supabase } = await createClerkSupabaseClientServer()
     
     let supabaseQuery = supabase
       .from('projects')
@@ -215,7 +215,7 @@ export async function POST(req: NextRequest) {
     const uniqueSlug = `${slug}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
 
     // Create in Supabase first (with RLS)
-    const { client: supabase } = await createClerkSupabaseClientServer(req)
+    const { client: supabase } = await createClerkSupabaseClientServer()
     
     const { data: supabaseProject, error: supabaseError } = await supabase
       .from('projects')
@@ -233,7 +233,7 @@ export async function POST(req: NextRequest) {
           isArchived: false,
           isStarred: false,
           sortOrder: projectCount,
-        }) as Prisma.InputJsonValue,
+        }),
         // user_id is automatically set by RLS policy
       })
       .select()
@@ -264,7 +264,7 @@ export async function POST(req: NextRequest) {
           isArchived: false,
           isStarred: false,
           sortOrder: projectCount,
-        }) as Prisma.InputJsonValue,
+        }),
       },
       include: {
         _count: {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { stripe } from '@/lib/stripe'
 
 export async function GET(req: NextRequest) {
@@ -10,25 +11,30 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Get user from database
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-    })
+    // Get user from Supabase
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+    
+    const { data: user } = await supabase
+      .from('users')
+      .select('stripe_customer_id, plan')
+      .eq('clerk_id', userId)
+      .single()
 
-    if (!user || !user.stripeCustomerId) {
+    if (!user || !user.stripe_customer_id) {
       return NextResponse.json({ subscriptions: [] })
     }
 
     // Fetch subscriptions from Stripe
     const subscriptions = await stripe.subscriptions.list({
-      customer: user.stripeCustomerId,
+      customer: user.stripe_customer_id,
       status: 'all',
       expand: ['data.default_payment_method', 'data.customer'],
     })
 
     // Fetch invoices for history
     const invoices = await stripe.invoices.list({
-      customer: user.stripeCustomerId,
+      customer: user.stripe_customer_id,
       limit: 50,
     })
 
@@ -62,10 +68,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Get user from database
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-    })
+    // Get user from Supabase
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+    
+    const { data: user } = await supabase
+      .from('users')
+      .select('*')
+      .eq('clerk_id', userId)
+      .single()
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })

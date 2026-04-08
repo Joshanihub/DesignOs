@@ -11,6 +11,7 @@ import { Slider } from '@/components/ui/slider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { AuthenticatedNavigation } from '@/components/navigation/AuthenticatedNavigation'
 import { useScreenReader, useReducedMotion, useKeyboardNavigation } from '@/hooks/use-accessibility'
 import { 
   Sparkles, 
@@ -922,7 +923,7 @@ export default {
     return (
       <>
         <SkipLink />
-        <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+        <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <SkeletonAIGenerator />
           </div>
@@ -934,9 +935,10 @@ export default {
   console.log('✅ Authentication passed - rendering AI Generator')
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
+    <div className="pt-20 min-h-screen bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
       {/* Skip Navigation Link */}
       <SkipLink />
+      <AuthenticatedNavigation />
       
       {/* Screen reader announcements */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -944,7 +946,7 @@ export default {
       </div>
 
       {/* Header */}
-      <header className="border-b border-[var(--border)] backdrop-blur-lg bg-[var(--dark2)]/20" role="banner">
+      <header className="border-b border-[var(--border)] backdrop-blur-lg bg-[var(--dark2)]/20 pt-28" role="banner">
         <div className="max-w-screen-2xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -1000,7 +1002,7 @@ export default {
       </header>
 
       {/* Main Layout */}
-      <div className="flex h-[calc(100vh-60px)]">
+      <div className="flex h-[calc(100vh-120px)]">
             {/* Main Content Area */}
             <main className="flex-1 flex" role="main" id="main-content">
               <div className="w-96 border-r border-[var(--border)] flex flex-col" role="complementary">

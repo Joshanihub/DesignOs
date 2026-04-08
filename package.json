@@ -4,7 +4,7 @@
   "private": true,
   "description": "AI-powered next-generation frontend design platform",
   "scripts": {
-    "dev": "turbo dev",
+    "dev": "cd apps/web && npm run dev",
     "lint": "turbo lint",
     "type-check": "turbo type-check",
     "clean": "turbo clean",

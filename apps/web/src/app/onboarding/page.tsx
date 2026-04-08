@@ -86,7 +86,7 @@ export default function OnboardingPage() {
     return (
       <>
         <SkipLink />
-        <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+        <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-xl shadow-xl p-8">
               <SkeletonAuthForm />
@@ -251,7 +251,7 @@ export default function OnboardingPage() {
                       value={formData[field.id as keyof typeof formData]}
                       onChange={(e) => setFormData({...formData, [field.id]: e.target.value})}
                       placeholder={field.placeholder}
-                      className="bg-black"
+                      className="bg-[var(--dark2)] border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:border-[var(--gold)] focus:ring-[var(--gold)]"
                     />
                   </div>
                 ))}
@@ -306,7 +306,7 @@ export default function OnboardingPage() {
         {/* Dynamic announcements will go here */}
       </div>
       
-      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-xl shadow-xl">
             {/* Progress Bar */}
@@ -359,7 +359,7 @@ export default function OnboardingPage() {
               <Button
                 onClick={handleNext}
                 disabled={loading}
-                className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)]"
+                className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0"
               >
                 {loading ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

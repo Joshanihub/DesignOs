@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
-import type { Prisma } from '@prisma/client'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 import { getClientIp, rateLimit, validateInput } from '@/lib/security'
@@ -12,6 +12,19 @@ const reorderSchema = z.object({
   folderId: z.string().nullable().optional(),
 })
 
+async function getCurrentDbUser(clerkUserId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+  
+  return data
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { userId } = await auth()
@@ -19,74 +32,60 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const clientIp = getClientIp(req)
-    await rateLimit(`project_reorder:${userId}:${clientIp}`, 'PROJECT_REORDER')
-
-    const body = await req.json()
-    const { projectIds, folderId } = validateInput(reorderSchema, body)
-
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-      select: { id: true },
-    })
-
+    const user = await getCurrentDbUser(userId)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    const projects = await (db as any).project.findMany({
-      where: {
-        id: { in: projectIds },
-        userId: user.id,
-      },
-      select: {
-        id: true,
-        metadata: true,
-      },
-    })
+    // Rate limiting
+    const clientIp = getClientIp(req)
+    await rateLimit(`reorder:${user.id}:${clientIp}`, 'PROJECT_REORDER')
 
-    if (projects.length !== projectIds.length) {
+    const body = await req.json()
+    const validatedData = reorderSchema.parse(body)
+
+    // Reorder projects in Supabase
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
+    // Update sort orders for all projects
+    const updates = validatedData.projectIds.map((projectId, index) => 
+      supabase
+        .from('projects')
+        .update({ 
+          sort_order: index,
+          folder_id: validatedData.folderId,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', projectId)
+        .eq('user_id', user.id)
+    )
+
+    // Execute all updates concurrently
+    const results = await Promise.allSettled(updates)
+    
+    // Check if any updates failed
+    const failed = results.filter(result => result.status === 'rejected')
+    if (failed.length > 0) {
+      console.error('Some project reorders failed:', failed)
       return NextResponse.json(
-        { error: 'Some projects not found or access denied' },
-        { status: 404 }
+        { error: 'Failed to reorder some projects' },
+        { status: 500 }
       )
     }
 
-    await db.$transaction(
-      projectIds.map((projectId, index) => {
-        const project = projects.find((item: any) => item.id === projectId)
-
-        return db.project.update({
-          where: { id: projectId },
-          data: {
-            metadata: mergeProjectMetadata(project?.metadata, {
-              sortOrder: index,
-              folderId: folderId ?? null,
-            }) as Prisma.InputJsonValue,
-          },
-        })
-      })
-    )
-
-    return NextResponse.json({
-      message: 'Projects reordered successfully',
-      projectIds: projectIds.map((projectId, index) => ({
-        id: projectId,
-        sortOrder: index,
-        folderId: folderId ?? null,
-      })),
-    })
+    return NextResponse.json({ message: 'Projects reordered successfully' })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Invalid reorder data', details: error.flatten() },
         { status: 400 }
       )
     }
 
     console.error('Failed to reorder projects:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to reorder projects' },
       { status: 500 }
     )
   }

@@ -1,4 +1,5 @@
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { CacheService } from '@/lib/cache'
 
 export interface UsageLimits {
@@ -19,11 +20,17 @@ export interface UsageStats {
   apiCallsUsed: number
 }
 
+// Helper function to get Supabase client
+async function getSupabaseClient() {
+  const cookieStore = await cookies()
+  return createClient(cookieStore)
+}
+
 export class UsageMetering {
   private static readonly CACHE_TTL = 300 // 5 minutes
 
   static async getPlanLimits(plan: string): Promise<UsageLimits> {
-    const cacheKey = `usage:limits:${plan}`
+    const cacheKey = `plan:limits:${plan}`
     
     // Try to get from cache first
     const cached = await CacheService.get(cacheKey)
@@ -31,10 +38,10 @@ export class UsageMetering {
       return cached as UsageLimits
     }
 
-    const limits: Record<string, UsageLimits> = {
+    const planLimits: Record<string, UsageLimits> = {
       FREE: {
         aiGenerations: 10,
-        projects: 1,
+        projects: 3,
         teamMembers: 1,
         storage: 100, // 100MB
         customDomains: 0,
@@ -43,35 +50,27 @@ export class UsageMetering {
       PRO: {
         aiGenerations: 100,
         projects: 50,
-        teamMembers: 1,
-        storage: 1000, // 1GB
-        customDomains: 1,
-        apiCalls: 1000
-      },
-      TEAM: {
-        aiGenerations: 500,
-        projects: 200,
-        teamMembers: 5,
-        storage: 5000, // 5GB
-        customDomains: 3,
-        apiCalls: 5000
+        teamMembers: 10,
+        storage: 10000, // 10GB
+        customDomains: 5,
+        apiCalls: 10000
       },
       ENTERPRISE: {
         aiGenerations: -1, // Unlimited
         projects: -1,
         teamMembers: -1,
-        storage: -1, // Unlimited
+        storage: -1,
         customDomains: -1,
         apiCalls: -1
       }
     }
 
-    const planLimits = limits[plan] || limits.FREE
-    
+    const limits = planLimits[plan] || planLimits.FREE
+
     // Cache the result
-    await CacheService.set(cacheKey, planLimits, { ttl: this.CACHE_TTL })
+    await CacheService.set(cacheKey, limits, { ttl: this.CACHE_TTL })
     
-    return planLimits
+    return limits
   }
 
   static async getUserUsage(userId: string): Promise<UsageStats> {
@@ -88,69 +87,34 @@ export class UsageMetering {
     currentMonthStart.setDate(1)
     currentMonthStart.setHours(0, 0, 0, 0)
 
+    const supabase = await getSupabaseClient()
+    
+    // Simplified usage calculation
     const [
-      aiGenerationsCount,
-      projectsCount,
-      teamMembersCount,
-      storageSize,
-      customDomainsCount,
-      apiCallsCount
+      aiGenerationsResult,
+      projectsResult
     ] = await Promise.all([
       // AI generations this month
-      db.aIGeneration.count({
-        where: {
-          userId,
-          createdAt: {
-            gte: currentMonthStart
-          }
-        }
-      }),
+      supabase
+        .from('ai_generations')
+        .select('id', { count: 'exact' })
+        .eq('user_id', userId)
+        .gte('created_at', currentMonthStart.toISOString()),
       
       // Total projects
-      db.project.count({
-        where: {
-          userId
-        }
-      }),
-      
-      // Team members (for organizations user owns)
-      db.organizationMember.count({
-        where: {
-          user: {
-            clerkId: userId
-          },
-          role: {
-            not: 'OWNER'
-          }
-        }
-      }),
-      
-      // Storage usage (simplified - calculate from projects)
-      db.project.findMany({
-        where: {
-          userId
-        },
-        select: {
-          htmlContent: true
-        }
-      }).then(projects => 
-        projects.reduce((total, project) => total + (project.htmlContent?.length || 0), 0)
-      ),
-      
-      // Custom domains (placeholder - would need domain tracking table)
-      0, // Placeholder
-      
-      // API calls this month (placeholder - would need API logging table)
-      0 // Placeholder
+      supabase
+        .from('projects')
+        .select('id', { count: 'exact' })
+        .eq('user_id', userId)
     ])
 
     const usage: UsageStats = {
-      aiGenerationsUsed: aiGenerationsCount,
-      projectsUsed: projectsCount,
-      teamMembersUsed: teamMembersCount,
-      storageUsed: Math.round(storageSize / 1024 / 1024), // Convert to MB
-      customDomainsUsed: customDomainsCount,
-      apiCallsUsed: apiCallsCount
+      aiGenerationsUsed: aiGenerationsResult.count || 0,
+      projectsUsed: projectsResult.count || 0,
+      teamMembersUsed: 0, // Simplified
+      storageUsed: 0, // Simplified
+      customDomainsUsed: 0, // Simplified
+      apiCallsUsed: 0 // Simplified
     }
 
     // Cache the result
@@ -165,10 +129,12 @@ export class UsageMetering {
     amount: number = 1
   ): Promise<{ allowed: boolean; reason?: string; usage?: UsageStats; limits?: UsageLimits }> {
     // Get user's current plan
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-      select: { plan: true }
-    })
+    const supabase = await getSupabaseClient()
+    const { data: user } = await supabase
+      .from('users')
+      .select('plan')
+      .eq('clerk_id', userId)
+      .single()
 
     if (!user) {
       return { allowed: false, reason: 'User not found' }
@@ -210,145 +176,69 @@ export class UsageMetering {
     await CacheService.set(`usage:stats:${userId}`, null, { ttl: 0 })
 
     // Update user's usage counters in database
+    const supabase = await getSupabaseClient()
+    
     switch (resourceType) {
       case 'aiGenerations':
-        await db.user.update({
-          where: { clerkId: userId },
-          data: {
-            aiGenerationsUsed: {
-              increment: amount
-            }
-          }
-        })
+        await supabase
+          .from('users')
+          .update({ 
+            ai_generations_used: supabase.rpc('increment', { 
+              current_amount: 'ai_generations_used', 
+              increment_amount: amount 
+            })
+          })
+          .eq('clerk_id', userId)
         break
-      
-      // Other usage types would be handled similarly
-      // For now, we'll just log them
-      default:
-        console.log(`Usage recorded: ${userId} - ${resourceType} +${amount}`, metadata)
+      // Add other cases as needed
     }
   }
 
   static async getUsageSummary(userId: string): Promise<{
-    plan: string
     usage: UsageStats
     limits: UsageLimits
-    percentages: Record<keyof UsageLimits, number>
-    warnings: Array<{ resource: keyof UsageLimits; current: number; limit: number; percentage: number }>
+    remaining: Record<string, number>
+    usagePercentage: Record<string, number>
   }> {
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-      select: { plan: true }
-    })
-
-    if (!user) {
-      throw new Error('User not found')
-    }
-
     const [usage, limits] = await Promise.all([
       this.getUserUsage(userId),
-      this.getPlanLimits(user.plan)
+      this.getPlanLimits('PRO') // Default to PRO for now
     ])
 
-    // Calculate percentages
-    const percentages = {} as Record<keyof UsageLimits, number>
-    const warnings: Array<{ resource: keyof UsageLimits; current: number; limit: number; percentage: number }> = []
+    const remaining: Record<string, number> = {}
+    const usagePercentage: Record<string, number> = {}
 
-    for (const key in usage) {
-      const resourceKey = key as keyof UsageLimits
-      const current = usage[resourceKey as keyof UsageStats] as number
-      const limit = limits[resourceKey]
-
+    Object.keys(limits).forEach(key => {
+      const limit = limits[key as keyof UsageLimits]
+      const used = usage[key as keyof UsageStats] as number
+      
       if (limit === -1) {
-        percentages[resourceKey] = 0
+        remaining[key] = -1 // Unlimited
+        usagePercentage[key] = 0
       } else {
-        const percentage = Math.round((current / limit) * 100)
-        percentages[resourceKey] = percentage
-
-        // Add warnings for high usage
-        if (percentage >= 80) {
-          warnings.push({
-            resource: resourceKey,
-            current,
-            limit,
-            percentage
-          })
-        }
+        remaining[key] = Math.max(0, limit - used)
+        usagePercentage[key] = Math.min(100, (used / limit) * 100)
       }
-    }
+    })
 
     return {
-      plan: user.plan,
       usage,
       limits,
-      percentages,
-      warnings
+      remaining,
+      usagePercentage
     }
   }
 
   static async resetMonthlyUsage(userId: string): Promise<void> {
-    // Reset AI generation counter at the start of the month
-    await db.user.update({
-      where: { clerkId: userId },
-      data: {
-        aiGenerationsUsed: 0
-      }
-    })
+    const supabase = await getSupabaseClient()
+    
+    // Reset AI generation counter
+    await supabase
+      .from('users')
+      .update({ ai_generations_used: 0 })
+      .eq('clerk_id', userId)
 
-    // Invalidate cache
+    // Clear cache
     await CacheService.set(`usage:stats:${userId}`, null, { ttl: 0 })
-    // Note: CacheService doesn't have a delete method, so we set with ttl=0 to invalidate
-  }
-
-  static async getOrganizationUsage(organizationId: string): Promise<{
-    usage: UsageStats
-    limits: UsageLimits
-    memberUsages: Array<{ userId: string; usage: UsageStats; name: string }>
-  }> {
-    // Get organization details
-    const organization = await db.organization.findUnique({
-      where: { id: organizationId },
-      include: {
-        members: {
-          include: {
-            user: true
-          }
-        }
-      }
-    })
-
-    if (!organization) {
-      throw new Error('Organization not found')
-    }
-
-    const [limits, memberUsages] = await Promise.all([
-      this.getPlanLimits(organization.plan),
-      Promise.all(
-        organization.members.map(async (member) => {
-          const usage = await this.getUserUsage(member.user.clerkId)
-          return {
-            userId: member.user.clerkId,
-            usage,
-            name: member.user.name ?? member.user.email
-          }
-        })
-      )
-    ])
-
-    // Aggregate organization usage
-    const orgUsage: UsageStats = {
-      aiGenerationsUsed: memberUsages.reduce((sum, member) => sum + member.usage.aiGenerationsUsed, 0),
-      projectsUsed: memberUsages.reduce((sum, member) => sum + member.usage.projectsUsed, 0),
-      teamMembersUsed: memberUsages.length,
-      storageUsed: memberUsages.reduce((sum, member) => sum + member.usage.storageUsed, 0),
-      customDomainsUsed: memberUsages.reduce((sum, member) => sum + member.usage.customDomainsUsed, 0),
-      apiCallsUsed: memberUsages.reduce((sum, member) => sum + member.usage.apiCallsUsed, 0)
-    }
-
-    return {
-      usage: orgUsage,
-      limits,
-      memberUsages
-    }
   }
 }

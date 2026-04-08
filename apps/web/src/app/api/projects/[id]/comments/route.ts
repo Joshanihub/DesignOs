@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 // Type declarations for Next.js modules
@@ -17,33 +18,33 @@ const CreateCommentSchema = z.object({
 })
 
 async function getCurrentDbUser(clerkUserId: string) {
-  return db.user.findUnique({
-    where: { clerkId: clerkUserId },
-    select: { id: true },
-  })
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+  
+  return data
 }
 
-async function getAccessibleProject(projectId: string, dbUserId: string) {
-  return db.project.findFirst({
-    where: {
-      id: projectId,
-      OR: [
-        { userId: dbUserId },
-        {
-          organization: {
-            members: {
-              some: {
-                userId: dbUserId,
-              },
-            },
-          },
-        },
-      ],
-    },
-    select: { id: true },
-  })
+async function getProjectWithAccess(projectId: string, userId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('projects')
+    .select('*')
+    .eq('id', projectId)
+    .eq('user_id', userId)
+    .single()
+  
+  return data
 }
 
+// GET /api/projects/[id]/comments - Get project comments
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -60,49 +61,14 @@ export async function GET(
     }
 
     const { id } = await params
-    const { searchParams } = new URL(req.url)
-    const elementId = searchParams.get('elementId')
-    const resolved = searchParams.get('resolved')
-
-    const project = await getAccessibleProject(id, user.id)
+    const project = await getProjectWithAccess(id, user.id)
+    
     if (!project) {
-      return NextResponse.json(
-        { error: 'Project not found or access denied' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Project not found or access denied' }, { status: 404 })
     }
 
-    const whereClause: {
-      projectId: string
-      elementId?: string
-      isResolved?: boolean
-    } = { projectId: id }
-
-    if (elementId) {
-      whereClause.elementId = elementId
-    }
-
-    if (resolved !== null) {
-      whereClause.isResolved = resolved === 'true'
-    }
-
-    const comments = await db.comment.findMany({
-      where: whereClause,
-      include: {
-        author: {
-          select: {
-            id: true,
-            name: true,
-            avatar: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    })
-
-    return NextResponse.json({ comments })
+    // TODO: Implement comments fetching with Supabase
+    return NextResponse.json({ comments: [] })
   } catch (error) {
     console.error('Failed to fetch comments:', error)
     return NextResponse.json(
@@ -112,6 +78,7 @@ export async function GET(
   }
 }
 
+// POST /api/projects/[id]/comments - Create comment
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -128,55 +95,21 @@ export async function POST(
     }
 
     const { id } = await params
+    const project = await getProjectWithAccess(id, user.id)
+    
+    if (!project) {
+      return NextResponse.json({ error: 'Project not found or access denied' }, { status: 404 })
+    }
+
     const body = await req.json()
     const validatedData = CreateCommentSchema.parse(body)
 
-    const project = await getAccessibleProject(id, user.id)
-    if (!project) {
-      return NextResponse.json(
-        { error: 'Project not found or access denied' },
-        { status: 404 }
-      )
-    }
-
-    if (validatedData.parentId) {
-      const parentComment = await db.comment.findUnique({
-        where: { id: validatedData.parentId },
-        select: { projectId: true },
-      })
-
-      if (!parentComment || parentComment.projectId !== id) {
-        return NextResponse.json(
-          { error: 'Parent comment not found' },
-          { status: 404 }
-        )
-      }
-    }
-
-    const comment = await db.comment.create({
-      data: {
-        content: validatedData.content,
-        elementId: validatedData.elementId,
-        projectId: id,
-        authorId: user.id,
-        parentId: validatedData.parentId,
-      },
-      include: {
-        author: {
-          select: {
-            id: true,
-            name: true,
-            avatar: true,
-          },
-        },
-      },
-    })
-
-    return NextResponse.json({ comment })
+    // TODO: Implement comment creation with Supabase
+    return NextResponse.json({ message: 'Comment creation functionality not yet implemented' })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input', details: error.errors },
+        { error: 'Invalid comment data', details: error.flatten() },
         { status: 400 }
       )
     }

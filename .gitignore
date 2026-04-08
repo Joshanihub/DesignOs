@@ -85,3 +85,15 @@ temp/
 **/credentials/
 **/config/production.json
 **/config/secrets/*
+
+# Additional environment files
+**/.env.build
+**/debug-env.js
+**/test-*.js
+**/create-*.js
+**/setup-*.js
+
+# Database setup files (contain sensitive info)
+**/*.sql
+**/DATABASE_*.md
+**/SETUP_*.md

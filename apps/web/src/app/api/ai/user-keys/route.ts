@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 import { ensureUserInDatabase } from '@/lib/user-sync'
@@ -24,16 +25,27 @@ export async function GET() {
 
     await ensureUserInDatabase(userId)
 
-    const user = await db.user.findUniqueOrThrow({
-      where: { clerkId: userId },
-    })
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
 
-    const apiKeys = await (db as any).userAPIKey.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: 'desc' },
-    })
+    const { data: user } = await supabase
+      .from('users')
+      .select('id')
+      .eq('clerk_id', userId)
+      .single()
 
-    return NextResponse.json({ keys: apiKeys.map(serializeUserApiKey) })
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    const { data: apiKeys } = await supabase
+      .from('user_api_keys')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+
+    return NextResponse.json({ keys: apiKeys?.map(serializeUserApiKey) || [] })
   } catch (error) {
     console.error('Failed to fetch user keys:', error)
     return NextResponse.json(
@@ -52,12 +64,18 @@ export async function POST(request: NextRequest) {
 
     await ensureUserInDatabase(userId)
 
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
     const body = createUserApiKeySchema.parse(await request.json())
     const { name, providerType, apiKey, description } = body
 
-    const user = await db.user.findUnique({
-      where: { clerkId: userId }
-    })
+    const { data: user } = await supabase
+      .from('users')
+      .select('id')
+      .eq('clerk_id', userId)
+      .single()
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
@@ -66,13 +84,13 @@ export async function POST(request: NextRequest) {
     const keyHash = hashApiKey(apiKey)
     const encryptedKey = encryptApiKey(apiKey)
 
-    const existingKey = await db.userAPIKey.findFirst({
-      where: {
-        userId: user.id,
-        providerType,
-        keyHash,
-      },
-    })
+    const { data: existingKey } = await supabase
+      .from('user_api_keys')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('provider_type', providerType)
+      .eq('key_hash', keyHash)
+      .single()
 
     if (existingKey) {
       return NextResponse.json(
@@ -81,14 +99,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const userKey = await db.userAPIKey.create({
-      data: {
-        userId: user.id,
+    const { data: userKey } = await supabase
+      .from('user_api_keys')
+      .insert({
+        user_id: user.id,
         name,
-        providerId: providerType,
-        providerType,
-        keyHash,
-        encryptedKey,
+        provider_id: providerType,
+        provider_type: providerType,
+        key_hash: keyHash,
+        encrypted_key: encryptedKey,
         permissions: {
           canGenerate: true,
           canUseTools: true,
@@ -99,8 +118,9 @@ export async function POST(request: NextRequest) {
           addedAt: new Date().toISOString(),
           keyPreview: maskApiKey(apiKey),
         },
-      },
-    })
+      })
+      .select()
+      .single()
 
     return NextResponse.json({
       key: serializeUserApiKey(userKey),

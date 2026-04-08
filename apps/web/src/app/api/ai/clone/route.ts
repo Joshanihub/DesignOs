@@ -140,9 +140,11 @@ export async function POST(request: NextRequest) {
       data: {
         userId: dbUser.id,
         prompt: `Clone aesthetic from: ${validatedUrl}`,
+        enrichedPrompt: `Clone aesthetic from: ${validatedUrl}`,
         model: 'claude-3-sonnet-20240229',
-        tokensUsed: 0,
-        generationTime: 0,
+        tokensInput: 0,
+        tokensOutput: 0,
+        generationMs: 0,
       },
     })
 
@@ -245,8 +247,9 @@ export async function POST(request: NextRequest) {
             await db.aIGeneration.update({
               where: { id: generation.id },
               data: {
-                tokensUsed: estimatedTokens,
-                generationTime,
+                tokensInput: estimatedTokens,
+                tokensOutput: estimatedTokens,
+                generationMs: generationTime,
               },
             })
 

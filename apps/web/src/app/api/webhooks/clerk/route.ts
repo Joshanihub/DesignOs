@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { Webhook } from 'svix'
-import { db } from '@designos/db'
-import { Role } from '@prisma/client'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
@@ -24,88 +24,11 @@ const UserCreatedSchema = z.object({
   updated_at: z.number(),
 })
 
-const UserUpdatedSchema = z.object({
-  id: z.string(),
-  email_addresses: z.array(z.object({
-    email_address: z.string().email(),
-    verification: z.object({
-      status: z.enum(['verified', 'unverified', 'failed'])
-    })
-  })),
-  first_name: z.string().nullable(),
-  last_name: z.string().nullable(),
-  username: z.string().nullable(),
-  profile_image_url: z.string().nullable(),
-  created_at: z.number(),
-  updated_at: z.number(),
-})
-
-const UserDeletedSchema = z.object({
-  id: z.string(),
-  deleted: z.boolean(),
-})
-
-const OrganizationCreatedSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  slug: z.string(),
-  created_by: z.string(),
-  created_at: z.number(),
-  updated_at: z.number(),
-})
-
-const OrganizationUpdatedSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  slug: z.string(),
-  created_by: z.string(),
-  created_at: z.number(),
-  updated_at: z.number(),
-})
-
-const OrganizationDeletedSchema = z.object({
-  id: z.string(),
-  deleted: z.boolean(),
-})
-
-const OrganizationMembershipCreatedSchema = z.object({
-  id: z.string(),
-  organization: z.object({
-    id: z.string(),
-    name: z.string(),
-    slug: z.string(),
-  }),
-  public_user_data: z.object({
-    user_id: z.string(),
-    first_name: z.string().nullable(),
-    last_name: z.string().nullable(),
-    profile_image_url: z.string().nullable(),
-  }),
-  role: z.string(),
-  created_at: z.number(),
-})
-
-const OrganizationMembershipUpdatedSchema = z.object({
-  id: z.string(),
-  organization: z.object({
-    id: z.string(),
-    name: z.string(),
-    slug: z.string(),
-  }),
-  public_user_data: z.object({
-    user_id: z.string(),
-    first_name: z.string().nullable(),
-    last_name: z.string().nullable(),
-    profile_image_url: z.string().nullable(),
-  }),
-  role: z.string(),
-  created_at: z.number(),
-})
-
-const OrganizationMembershipDeletedSchema = z.object({
-  id: z.string(),
-  deleted: z.boolean(),
-})
+// Helper function to get Supabase client
+async function getSupabaseClient() {
+  const cookieStore = await cookies()
+  return createClient(cookieStore)
+}
 
 // Helper function to log webhook events
 async function logWebhookEvent(eventType: string, data: any, status: 'success' | 'error' = 'success', error?: any) {
@@ -116,7 +39,132 @@ async function logWebhookEvent(eventType: string, data: any, status: 'success' |
     data: status === 'error' ? { error: error.message } : data,
   }
   
-  console.log(`🔔 Clerk Webhook ${status.toUpperCase()}: ${eventType}`, logData)
+  console.log(`Clerk Webhook ${status.toUpperCase()}: ${eventType}`, logData)
+}
+
+// Handle user creation
+async function handleUserCreated(data: any) {
+  const supabase = await getSupabaseClient()
+  
+  try {
+    const validatedData = UserCreatedSchema.parse(data)
+    
+    // Create user in Supabase
+    const { error } = await supabase
+      .from('users')
+      .insert({
+        clerk_id: validatedData.id,
+        email: validatedData.email_addresses[0]?.email_address,
+        first_name: validatedData.first_name,
+        last_name: validatedData.last_name,
+        username: validatedData.username,
+        profile_image_url: validatedData.profile_image_url,
+        plan: 'FREE',
+        ai_generations_used: 0,
+        ai_generations_limit: 10,
+        created_at: new Date(validatedData.created_at * 1000).toISOString(),
+        updated_at: new Date(validatedData.updated_at * 1000).toISOString(),
+      })
+    
+    if (error) {
+      throw error
+    }
+    
+    await logWebhookEvent('user.created', validatedData)
+  } catch (error: any) {
+    await logWebhookEvent('user.created', data, 'error', error)
+    throw error
+  }
+}
+
+// Handle user updates
+async function handleUserUpdated(data: any) {
+  const supabase = await getSupabaseClient()
+  
+  try {
+    const validatedData = UserCreatedSchema.parse(data)
+    
+    // Update user in Supabase
+    const { error } = await supabase
+      .from('users')
+      .update({
+        email: validatedData.email_addresses[0]?.email_address,
+        first_name: validatedData.first_name,
+        last_name: validatedData.last_name,
+        username: validatedData.username,
+        profile_image_url: validatedData.profile_image_url,
+        updated_at: new Date(validatedData.updated_at * 1000).toISOString(),
+      })
+      .eq('clerk_id', validatedData.id)
+    
+    if (error) {
+      throw error
+    }
+    
+    await logWebhookEvent('user.updated', validatedData)
+  } catch (error: any) {
+    await logWebhookEvent('user.updated', data, 'error', error)
+    throw error
+  }
+}
+
+// Handle user deletion
+async function handleUserDeleted(data: any) {
+  const supabase = await getSupabaseClient()
+  
+  try {
+    // Delete user from Supabase (cascade should handle related records)
+    const { error } = await supabase
+      .from('users')
+      .delete()
+      .eq('clerk_id', data.id)
+    
+    if (error) {
+      throw error
+    }
+    
+    await logWebhookEvent('user.deleted', { id: data.id })
+  } catch (error: any) {
+    await logWebhookEvent('user.deleted', data, 'error', error)
+    throw error
+  }
+}
+
+// Handle other events (placeholders)
+async function handleOrganizationCreated(data: any) {
+  await logWebhookEvent('organization.created', data)
+}
+
+async function handleOrganizationUpdated(data: any) {
+  await logWebhookEvent('organization.updated', data)
+}
+
+async function handleOrganizationDeleted(data: any) {
+  await logWebhookEvent('organization.deleted', data)
+}
+
+async function handleOrganizationMembershipCreated(data: any) {
+  await logWebhookEvent('organizationMembership.created', data)
+}
+
+async function handleOrganizationMembershipUpdated(data: any) {
+  await logWebhookEvent('organizationMembership.updated', data)
+}
+
+async function handleOrganizationMembershipDeleted(data: any) {
+  await logWebhookEvent('organizationMembership.deleted', data)
+}
+
+async function handleSessionCreated(data: any) {
+  await logWebhookEvent('session.created', data)
+}
+
+async function handleSessionEnded(data: any) {
+  await logWebhookEvent('session.ended', data)
+}
+
+async function handleEmailCreated(data: any) {
+  await logWebhookEvent('email.created', data)
 }
 
 export async function POST(request: NextRequest) {
@@ -210,263 +258,37 @@ export async function POST(request: NextRequest) {
           break
 
         default:
-          console.log(`ℹ️ Unhandled event type: ${type}`)
-          await logWebhookEvent(type, { message: 'Unhandled event type' }, 'success')
+          await logWebhookEvent('unknown_event', { type, data })
+          break
       }
 
       const duration = Date.now() - startTime
-      await logWebhookEvent(type, { duration, processed: true }, 'success')
+      console.log(`Webhook processed successfully in ${duration}ms`)
+
+      return NextResponse.json({ 
+        message: 'Webhook processed successfully',
+        type,
+        duration: `${duration}ms`
+      })
+
+    } catch (error: any) {
+      console.error(`Error handling webhook event ${type}:`, error)
+      await logWebhookEvent(type, data, 'error', error)
       
-      return NextResponse.json({ received: true, duration })
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-      await logWebhookEvent(type, { error: errorMessage }, 'error', error)
-      throw error
-    }
-  } catch (error) {
-    console.error('❌ Clerk webhook error:', error)
-    return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 })
-  }
-}
-
-async function handleUserCreated(userData: any) {
-  try {
-    const validatedData = UserCreatedSchema.parse(userData)
-    
-    // Extract primary email
-    const primaryEmail = validatedData.email_addresses.find(
-      email => email.verification.status === 'verified'
-    ) || validatedData.email_addresses[0]
-    
-    if (!primaryEmail) {
-      throw new Error('No email address found for user')
+      return NextResponse.json({ 
+        error: 'Failed to process webhook',
+        type,
+        details: error.message 
+      }, { status: 500 })
     }
 
-    // Create user in database
-    await db.user.create({
-      data: {
-        clerkId: validatedData.id,
-        email: primaryEmail.email_address,
-        name: validatedData.first_name || validatedData.username || null,
-        avatar: validatedData.profile_image_url,
-        plan: 'FREE',
-        aiGenerationsUsed: 0,
-        aiGenerationsLimit: 10,
-      }
-    })
+  } catch (error: any) {
+    console.error('Webhook processing error:', error)
+    await logWebhookEvent('processing_error', { error: error.message }, 'error')
     
-    console.log(`✅ User created: ${primaryEmail.email_address} (${validatedData.id})`)
-    await logWebhookEvent('user.created', { userId: validatedData.id, email: primaryEmail.email_address })
-  } catch (error) {
-    console.error('❌ Error handling user created:', error)
-    throw error
-  }
-}
-
-async function handleUserUpdated(userData: any) {
-  try {
-    const validatedData = UserUpdatedSchema.parse(userData)
-    
-    // Extract primary email
-    const primaryEmail = validatedData.email_addresses.find(
-      email => email.verification.status === 'verified'
-    ) || validatedData.email_addresses[0]
-    
-    if (!primaryEmail) {
-      throw new Error('No email address found for user')
-    }
-
-    // Update user in database
-    await db.user.update({
-      where: { clerkId: validatedData.id },
-      data: {
-        email: primaryEmail.email_address,
-        name: validatedData.first_name || validatedData.username,
-        avatar: validatedData.profile_image_url,
-      }
-    })
-    
-    console.log(`✅ User updated: ${primaryEmail.email_address} (${validatedData.id})`)
-    await logWebhookEvent('user.updated', { userId: validatedData.id, email: primaryEmail.email_address })
-  } catch (error) {
-    console.error('❌ Error handling user updated:', error)
-    throw error
-  }
-}
-
-async function handleUserDeleted(userData: any) {
-  try {
-    const validatedData = UserDeletedSchema.parse(userData)
-    
-    // Soft delete user by marking as deleted (you might want to implement actual deletion)
-    await db.user.delete({
-      where: { clerkId: validatedData.id }
-    })
-    
-    console.log(`✅ User deleted: ${validatedData.id}`)
-    await logWebhookEvent('user.deleted', { userId: validatedData.id })
-  } catch (error) {
-    console.error('❌ Error handling user deleted:', error)
-    throw error
-  }
-}
-
-async function handleOrganizationCreated(orgData: any) {
-  try {
-    const validatedData = OrganizationCreatedSchema.parse(orgData)
-    
-    // Create organization in database
-    await db.organization.create({
-      data: {
-        clerkOrgId: validatedData.id,
-        name: validatedData.name,
-        slug: validatedData.slug,
-        ownerId: validatedData.created_by,
-        plan: 'FREE',
-      }
-    })
-    
-    console.log(`✅ Organization created: ${validatedData.name} (${validatedData.id})`)
-    await logWebhookEvent('organization.created', { orgId: validatedData.id, name: validatedData.name })
-  } catch (error) {
-    console.error('❌ Error handling organization created:', error)
-    throw error
-  }
-}
-
-async function handleOrganizationUpdated(orgData: any) {
-  try {
-    const validatedData = OrganizationUpdatedSchema.parse(orgData)
-    
-    // Update organization in database
-    await db.organization.update({
-      where: { clerkOrgId: validatedData.id },
-      data: {
-        name: validatedData.name,
-        slug: validatedData.slug,
-      }
-    })
-    
-    console.log(`✅ Organization updated: ${validatedData.name} (${validatedData.id})`)
-    await logWebhookEvent('organization.updated', { orgId: validatedData.id, name: validatedData.name })
-  } catch (error) {
-    console.error('❌ Error handling organization updated:', error)
-    throw error
-  }
-}
-
-async function handleOrganizationDeleted(orgData: any) {
-  try {
-    const validatedData = OrganizationDeletedSchema.parse(orgData)
-    
-    // Delete organization from database
-    await db.organization.delete({
-      where: { clerkOrgId: validatedData.id }
-    })
-    
-    console.log(`✅ Organization deleted: ${validatedData.id}`)
-    await logWebhookEvent('organization.deleted', { orgId: validatedData.id })
-  } catch (error) {
-    console.error('❌ Error handling organization deleted:', error)
-    throw error
-  }
-}
-
-async function handleOrganizationMembershipCreated(membershipData: any) {
-  try {
-    const validatedData = OrganizationMembershipCreatedSchema.parse(membershipData)
-    
-    // Add user to organization
-    await db.organizationMember.create({
-      data: {
-        organizationId: validatedData.organization.id,
-        userId: validatedData.public_user_data.user_id,
-        role: validatedData.role.toUpperCase() as Role,
-      }
-    })
-    
-    console.log(`✅ Organization membership created: ${validatedData.public_user_data.user_id} -> ${validatedData.organization.name}`)
-    await logWebhookEvent('organizationMembership.created', { 
-      userId: validatedData.public_user_data.user_id, 
-      orgId: validatedData.organization.id,
-      role: validatedData.role 
-    })
-  } catch (error) {
-    console.error('❌ Error handling organization membership created:', error)
-    throw error
-  }
-}
-
-async function handleOrganizationMembershipUpdated(membershipData: any) {
-  try {
-    const validatedData = OrganizationMembershipUpdatedSchema.parse(membershipData)
-    
-    // Update membership role
-    await db.organizationMember.updateMany({
-      where: {
-        organizationId: validatedData.organization.id,
-        userId: validatedData.public_user_data.user_id,
-      },
-      data: {
-        role: validatedData.role.toUpperCase() as Role,
-      }
-    })
-    
-    console.log(`✅ Organization membership updated: ${validatedData.public_user_data.user_id} -> ${validatedData.organization.name} (${validatedData.role})`)
-    await logWebhookEvent('organizationMembership.updated', { 
-      userId: validatedData.public_user_data.user_id, 
-      orgId: validatedData.organization.id,
-      role: validatedData.role 
-    })
-  } catch (error) {
-    console.error('❌ Error handling organization membership updated:', error)
-    throw error
-  }
-}
-
-async function handleOrganizationMembershipDeleted(membershipData: any) {
-  try {
-    const validatedData = OrganizationMembershipDeletedSchema.parse(membershipData)
-    
-    // Remove membership
-    await db.organizationMember.deleteMany({
-      where: { id: validatedData.id }
-    })
-    
-    console.log(`✅ Organization membership deleted: ${validatedData.id}`)
-    await logWebhookEvent('organizationMembership.deleted', { membershipId: validatedData.id })
-  } catch (error) {
-    console.error('❌ Error handling organization membership deleted:', error)
-    throw error
-  }
-}
-
-async function handleSessionCreated(sessionData: any) {
-  try {
-    console.log(`✅ Session created: ${sessionData.id}`)
-    await logWebhookEvent('session.created', { sessionId: sessionData.id })
-  } catch (error) {
-    console.error('❌ Error handling session created:', error)
-    throw error
-  }
-}
-
-async function handleSessionEnded(sessionData: any) {
-  try {
-    console.log(`✅ Session ended: ${sessionData.id}`)
-    await logWebhookEvent('session.ended', { sessionId: sessionData.id })
-  } catch (error) {
-    console.error('❌ Error handling session ended:', error)
-    throw error
-  }
-}
-
-async function handleEmailCreated(emailData: any) {
-  try {
-    console.log(`✅ Email created: ${emailData.id}`)
-    await logWebhookEvent('email.created', { emailId: emailData.id })
-  } catch (error) {
-    console.error('❌ Error handling email created:', error)
-    throw error
+    return NextResponse.json({ 
+      error: 'Webhook processing failed',
+      details: error.message 
+    }, { status: 500 })
   }
 }

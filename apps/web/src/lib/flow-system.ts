@@ -135,6 +135,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     id: 'dashboard',
     label: 'Dashboard',
     href: '/dashboard',
+    icon: 'Layout',
     requiresAuth: true,
     requiresOnboarding: true
   },
@@ -142,6 +143,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     id: 'ai-generator',
     label: 'AI Generator',
     href: '/ai-generator',
+    icon: 'Sparkles',
     requiresAuth: true,
     requiresOnboarding: true
   },
@@ -149,6 +151,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     id: 'projects',
     label: 'Projects',
     href: '/projects',
+    icon: 'Folder',
     requiresAuth: true,
     requiresOnboarding: true
   },
@@ -156,6 +159,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     id: 'billing',
     label: 'Billing',
     href: '/billing',
+    icon: 'CreditCard',
     requiresAuth: true,
     requiresOnboarding: true
   },
@@ -163,6 +167,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     id: 'settings',
     label: 'Settings',
     href: '/settings',
+    icon: 'Settings',
     requiresAuth: true,
     requiresOnboarding: true
   }
@@ -395,26 +400,67 @@ export function useFlowManager() {
 
   // Check onboarding status from database
   useEffect(() => {
-    if (isSignedIn && !statusChecked) {
+    // Only proceed if user is definitely signed in and has an ID
+    if (isSignedIn === true && user?.id && !statusChecked) {
       setStatusChecked(true)
+      
+      // Check if Supabase is configured
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      
+      if (!supabaseUrl || !supabaseAnonKey || supabaseUrl === 'undefined' || supabaseAnonKey === 'undefined') {
+        console.warn('Supabase not configured, using Clerk metadata fallback')
+        // Fallback to Clerk metadata directly
+        if (user?.publicMetadata?.onboardingCompleted) {
+          setOnboardingStatus(true)
+        } else {
+          setOnboardingStatus(false)
+        }
+        return
+      }
+      
+      // Only fetch if user is properly authenticated
+      // Use a timeout to prevent hanging requests
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 3000) // 3 second timeout
+      
       fetch('/api/user/onboarding-status', {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-        }
+        },
+        signal: controller.signal
       })
         .then(res => {
+          clearTimeout(timeoutId) // Clear timeout
           if (!res.ok) {
+            if (res.status === 401) {
+              console.warn('User not authenticated for onboarding status check')
+              // Fallback to Clerk metadata
+              if (user?.publicMetadata?.onboardingCompleted) {
+                setOnboardingStatus(true)
+              } else {
+                setOnboardingStatus(false)
+              }
+              return
+            }
             throw new Error(`HTTP error! status: ${res.status}`)
           }
           return res.json()
         })
         .then(data => {
-          console.log('Onboarding status response:', data)
-          setOnboardingStatus(data.hasCompletedOnboarding)
+          clearTimeout(timeoutId) // Ensure timeout is cleared
+          if (data) {
+            console.log('Onboarding status response:', data)
+            setOnboardingStatus(data.hasCompletedOnboarding)
+          }
         })
         .catch(error => {
-          console.error('Error checking onboarding status:', error)
+          clearTimeout(timeoutId) // Clear timeout on error
+          // Don't log abort errors as they're expected behavior
+          if (error.name !== 'AbortError') {
+            console.error('Error checking onboarding status:', error)
+          }
           // Fallback: check Clerk metadata directly
           if (user?.publicMetadata?.onboardingCompleted) {
             setOnboardingStatus(true)

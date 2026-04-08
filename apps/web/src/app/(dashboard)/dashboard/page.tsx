@@ -825,7 +825,7 @@ export default function DashboardPage() {
       <SkipLink />
       
       {/* Mobile menu button */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className="lg:hidden fixed top-4 left-4 z-40">
         <Button
           variant="ghost"
           size="sm"
@@ -837,7 +837,7 @@ export default function DashboardPage() {
         </Button>
       </div>
 
-      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] flex">
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)] flex">
         {/* Sidebar */}
         <DashboardSidebar 
           isOpen={sidebarOpen} 

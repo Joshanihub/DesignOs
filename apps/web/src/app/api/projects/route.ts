@@ -1,25 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
-import type { Prisma } from '@prisma/client'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 import { getClientIp, rateLimit, sanitizeQuery, validateInput } from '@/lib/security'
 import { RateLimitError, ValidationError } from '@/lib/errors'
-import { mergeProjectMetadata, normalizeProjectForClient } from '@/lib/project-metadata'
 
 const createProjectSchema = z.object({
   name: z.string().min(1).max(100),
   description: z.string().optional(),
   framework: z.enum(['HTML', 'REACT', 'VUE', 'NEXTJS', 'ANGULAR']).default('HTML'),
-  htmlContent: z.string().optional(),
-  cssContent: z.string().optional(),
-  jsContent: z.string().optional(),
-  componentTree: z.any().optional(),
-  designTokens: z.any().optional(),
-  metadata: z.record(z.any()).optional(),
 })
 
+async function getCurrentDbUser(clerkUserId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
+  
+  return data
+}
+
+// GET /api/projects - Get user projects
 export async function GET(req: NextRequest) {
   try {
     const { userId } = await auth()
@@ -27,81 +34,78 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const clientIp = getClientIp(req)
-    await rateLimit(`api:${userId}:${clientIp}`, 'API')
-
-    const { searchParams } = new URL(req.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = Math.min(parseInt(searchParams.get('limit') || '10'), 50)
-    const search = sanitizeQuery(searchParams.get('search') || '')
-
-    validateInput(z.number().int().min(1).max(1000), page)
-    validateInput(z.number().int().min(1).max(50), limit)
-    validateInput(z.string().max(100), search)
-
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-      select: { id: true },
-    })
-
+    const user = await getCurrentDbUser(userId)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    const where = {
-      userId: user.id,
-      ...(search && {
-        OR: [
-          { name: { contains: search, mode: 'insensitive' as const } },
-          { description: { contains: search, mode: 'insensitive' as const } },
-        ],
-      }),
+    const { searchParams } = new URL(req.url)
+    const search = searchParams.get('search') || ''
+    const page = parseInt(searchParams.get('page') || '1')
+    const limit = parseInt(searchParams.get('limit') || '10')
+
+    validateInput(z.string().max(100), search)
+
+    // Fetch projects from Supabase
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+    const { data: projects, error } = await supabase
+      .from('projects')
+      .select(`
+        *,
+        _count: {
+          versions: { count: true },
+          comments: { count: true },
+          ai_generations: { count: true }
+        }
+      `)
+      .eq('user_id', user.id)
+      .ilike('name', `%${search}%`)
+      .order('sort_order', { ascending: true })
+      .order('updated_at', { ascending: false })
+      .range((page - 1) * limit, page * limit - 1)
+
+    if (error) {
+      console.error('Database error:', error)
+      return NextResponse.json(
+        { error: 'Failed to fetch projects from database' },
+        { status: 500 }
+      )
     }
 
-    const [projects, total] = await Promise.all([
-      db.project.findMany({
-        where,
-        orderBy: { updatedAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
-        include: {
-          _count: {
-            select: {
-              versions: true,
-              comments: true,
-              aiGenerations: true,
-            },
-          },
-        },
-      }),
-      db.project.count({ where }),
-    ])
+    // Get total count for pagination
+    const { count } = await supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .ilike('name', `%${search}%`)
 
-    return NextResponse.json({
-      projects: projects.map(normalizeProjectForClient),
+    return NextResponse.json({ 
+      projects: projects || [],
       pagination: {
         page,
         limit,
-        total,
-        pages: Math.ceil(total / limit),
-      },
+        total: count || 0,
+        totalPages: Math.ceil((count || 0) / limit)
+      }
     })
   } catch (error) {
-    if (error instanceof RateLimitError) {
+    if (error instanceof ValidationError) {
       return NextResponse.json(
-        { error: 'Rate limit exceeded' },
-        { status: 429 }
+        { error: 'Invalid search query' },
+        { status: 400 }
       )
     }
 
     console.error('Failed to fetch projects:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to fetch projects' },
       { status: 500 }
     )
   }
 }
 
+// POST /api/projects - Create project
 export async function POST(req: NextRequest) {
   try {
     const { userId } = await auth()
@@ -109,82 +113,47 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const clientIp = getClientIp(req)
-    await rateLimit(`project_create:${userId}:${clientIp}`, 'PROJECT_CREATE')
-
-    const body = await req.json()
-    const validatedData = validateInput(createProjectSchema, body)
-
-    const user = await db.user.findUnique({
-      where: { clerkId: userId },
-    })
-
+    const user = await getCurrentDbUser(userId)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    const planLimits = {
-      FREE: { projects: 3 },
-      PRO: { projects: 50 },
-      TEAM: { projects: 200 },
-      ENTERPRISE: { projects: 1000 },
-    }
+    // Rate limiting
+    const clientIp = getClientIp(req)
+    await rateLimit(`project_create:${user.id}:${clientIp}`, 'PROJECT_CREATE')
 
-    const userPlanLimit = planLimits[user.plan as keyof typeof planLimits]?.projects || 3
+    const body = await req.json()
+    const validatedData = createProjectSchema.parse(body)
 
-    const projectCount = await db.project.count({
-      where: { userId: user.id },
-    })
-
-    if (projectCount >= userPlanLimit) {
-      return NextResponse.json(
-        { error: `${user.plan} plan limited to ${userPlanLimit} projects` },
-        { status: 403 }
-      )
-    }
-
-    const slug = validatedData.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '')
-      .substring(0, 50)
-
-    const uniqueSlug = `${slug}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
-
-    const project = await (db as any).project.create({
-      data: {
+    // Create project in Supabase
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+    const { data: project, error } = await supabase
+      .from('projects')
+      .insert({
         name: validatedData.name,
         description: validatedData.description,
         framework: validatedData.framework,
-        slug: uniqueSlug,
-        userId: user.id,
-        htmlContent: validatedData.htmlContent ?? '',
-        cssContent: validatedData.cssContent ?? '',
-        jsContent: validatedData.jsContent ?? '',
-        componentTree: validatedData.componentTree ?? { type: 'div', children: [] },
-        designTokens: validatedData.designTokens ?? {},
-        metadata: mergeProjectMetadata(validatedData.metadata, {
-          isArchived: false,
-          isStarred: false,
-          sortOrder: projectCount,
-        }) as Prisma.InputJsonValue,
-      },
-      include: {
-        _count: {
-          select: {
-            versions: true,
-            comments: true,
-            aiGenerations: true,
-          },
-        },
-      },
-    })
+        user_id: user.id,
+        slug: `${validatedData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+        sort_order: 0
+      })
+      .select()
+      .single()
 
-    return NextResponse.json(normalizeProjectForClient(project))
+    if (error) {
+      console.error('Database error:', error)
+      return NextResponse.json(
+        { error: 'Failed to create project in database' },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json(project)
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Validation failed', details: error.errors },
+        { error: 'Invalid project data', details: error.flatten() },
         { status: 400 }
       )
     }
@@ -196,16 +165,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (error instanceof ValidationError) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      )
-    }
-
     console.error('Failed to create project:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to create project' },
       { status: 500 }
     )
   }

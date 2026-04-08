@@ -117,36 +117,43 @@ class QueryTracker {
 class DatabaseClient {
   private static instance: DatabaseClient
   private prisma: PrismaClient
-  private queryTracker: QueryTracker
+  private queryTracker: QueryTracker | null = null
   private connectionPool: any[] = []
   private isActive = true
   
   private constructor() {
-    this.queryTracker = new QueryTracker()
-    this.prisma = new PrismaClient({
-      datasources: {
-        db: {
-          url: process.env.DATABASE_URL
-        }
-      },
-      log: [
-        {
-          emit: 'event',
-          level: 'query'
-        },
-        {
-          emit: 'event',
-          level: 'error'
-        },
-        {
-          emit: 'event',
-          level: 'info'
-        }
-      ]
-    })
+    // Skip database initialization during build
+    const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL
     
-    this.setupEventListeners()
-    this.setupGracefulShutdown()
+    if (!isBuildTime) {
+      this.queryTracker = new QueryTracker()
+      this.prisma = new PrismaClient({
+        datasources: {
+          db: {
+            url: process.env.DATABASE_URL
+          }
+        },
+        log: [
+          {
+            emit: 'event',
+            level: 'query'
+          },
+          {
+            emit: 'event',
+            level: 'error'
+          },
+          {
+            emit: 'event',
+            level: 'info'
+          }
+        ]
+      })
+      
+      this.setupEventListeners()
+      this.setupGracefulShutdown()
+    } else {
+      this.prisma = null as any
+    }
   }
   
   static getInstance(): DatabaseClient {
@@ -211,10 +218,15 @@ class DatabaseClient {
   }
   
   async disconnect(): Promise<void> {
-    await this.prisma.$disconnect()
+    if (this.prisma) {
+      await this.prisma.$disconnect()
+    }
   }
   
   async healthCheck(): Promise<boolean> {
+    if (!this.prisma) {
+      return false
+    }
     try {
       await this.prisma.$queryRaw`SELECT 1`
       return true
@@ -225,6 +237,20 @@ class DatabaseClient {
   }
   
   async getMetrics(): Promise<DatabaseMetrics> {
+    if (!this.queryTracker || !this.prisma) {
+      return {
+        connectionCount: 0,
+        activeConnections: 0,
+        idleConnections: 0,
+        totalQueries: 0,
+        slowQueries: 0,
+        averageQueryTime: 0,
+        lastQueryTime: 0,
+        errors: 0,
+        uptime: 0
+      }
+    }
+    
     const metrics = this.queryTracker.getMetrics()
     
     // Get connection info from Prisma
@@ -377,10 +403,28 @@ export const db = DatabaseClient.getInstance()
 
 // Export utility functions
 export async function getDatabaseHealth() {
-  return {
-    healthy: await db.healthCheck(),
-    metrics: await db.getMetrics(),
-    timestamp: new Date().toISOString()
+  try {
+    return {
+      healthy: await db.healthCheck(),
+      metrics: await db.getMetrics(),
+      timestamp: new Date().toISOString()
+    }
+  } catch (error) {
+    return {
+      healthy: false,
+      metrics: {
+        connectionCount: 0,
+        activeConnections: 0,
+        idleConnections: 0,
+        totalQueries: 0,
+        slowQueries: 0,
+        averageQueryTime: 0,
+        lastQueryTime: 0,
+        errors: 1,
+        uptime: 0
+      },
+      timestamp: new Date().toISOString()
+    }
   }
 }
 
@@ -390,11 +434,21 @@ export async function optimizeDatabase() {
 }
 
 export async function getSlowQueries(limit?: number) {
-  return db['queryTracker'].getSlowQueries(limit || 10)
+  try {
+    return db['queryTracker']?.getSlowQueries(limit || 10) || []
+  } catch (error) {
+    console.error('Failed to get slow queries:', error)
+    return []
+  }
 }
 
 export async function getErrorQueries(limit?: number) {
-  return db['queryTracker'].getErrorQueries(limit || 10)
+  try {
+    return db['queryTracker']?.getErrorQueries(limit || 10) || []
+  } catch (error) {
+    console.error('Failed to get error queries:', error)
+    return []
+  }
 }
 
 // Initialize database connection

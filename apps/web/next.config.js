@@ -1,55 +1,23 @@
+const path = require('path')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  outputFileTracingRoot: '.',
+  reactStrictMode: true,
   serverExternalPackages: ['@prisma/client'],
+  outputFileTracingRoot: path.resolve('../..'),
   
-  // Experimental features
-  experimental: {
-    optimizePackageImports: ['lucide-react'],
-  },
-
-  // Disable Turbopack for stability
-  // turbopack: {},
-  
-  webpack: (config, { isServer, runtime }) => {
-    // Fix for edge runtime CommonJS issue
-    if (runtime === 'edge' || runtime === 'edge-server') {
-      config.output = {
-        ...config.output,
-        library: {
-          type: 'module',
-        },
+  webpack: (config, { isServer }) => {
+    // Skip database initialization during build
+    if (process.env.NEXT_PHASE === 'phase-production-build') {
+      config.externals = {
+        ...config.externals,
+        '@prisma/client': 'commonjs @prisma/client',
+        '@designos/db': 'commonjs @designos/db',
       }
-    }
-    
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-      }
-    }
-    
-    // Optimize bundle size
-    config.optimization = {
-      ...config.optimization,
-      splitChunks: {
-        chunks: 'all',
-        cacheGroups: {
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: 'vendors',
-            chunks: 'all',
-          },
-        },
-      },
     }
     
     return config
   },
-  
-  reactStrictMode: true,
 }
 
 module.exports = nextConfig

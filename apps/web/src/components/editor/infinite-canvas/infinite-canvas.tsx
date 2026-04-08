@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion, useAnimation, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { useReducedMotion } from '@/hooks/use-accessibility'
+import { Navigation } from '@/components/navigation'
+import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface CanvasElement {
   id: string
@@ -267,6 +269,8 @@ export default function InfiniteCanvas() {
   
   return (
     <div className="w-full h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden relative">
+      <SkipLink />
+      <Navigation />
       {/* Canvas Controls */}
       <motion.div 
         initial={{ opacity: 0, y: -50 }}

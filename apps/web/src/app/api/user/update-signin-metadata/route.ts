@@ -6,7 +6,10 @@ let db: PrismaClient
 let dbConnectionError: Error | null = null
 
 function getDatabase() {
-  if (!db && !dbConnectionError) {
+  // Skip database initialization during build
+  const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL
+  
+  if (!db && !dbConnectionError && !isBuildTime) {
     try {
       db = new PrismaClient()
       // Test the connection

@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
 // Admin-only middleware helper
-async function checkAdminAccess(userId: string): Promise<boolean> {
+async function checkAdminAccess(userId: string, supabase: any): Promise<boolean> {
   // Check if user is admin (you'd implement proper role-based access)
-  const user = await db.user.findUnique({
-    where: { clerkId: userId },
-    select: { 
-      plan: true,
-      // Add admin role field when implemented
-    }
-  })
+  const { data: user } = await supabase
+    .from('users')
+    .select('plan')
+    .eq('clerk_id', userId)
+    .single()
 
   // For now, only allow enterprise plan users or specific admin emails
   // In production, implement proper role-based access control
@@ -28,8 +27,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
     // Check admin access
-    const isAdmin = await checkAdminAccess(userId)
+    const isAdmin = await checkAdminAccess(userId, supabase)
     if (!isAdmin) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
@@ -50,64 +53,70 @@ export async function GET(req: NextRequest) {
       subscriptions
     ] = await Promise.all([
       // Total users
-      db.user.count(),
+      supabase.from('users').select('id', { count: 'exact', head: true }),
       
       // Active users (logged in within last 30 days)
-      db.user.count({
-        where: {
-          updatedAt: {
-            gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-          }
-        }
-      }),
+      supabase
+        .from('users')
+        .select('id', { count: 'exact', head: true })
+        .gte('updated_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()),
       
       // Total projects
-      db.project.count(),
+      supabase.from('projects').select('id', { count: 'exact', head: true }),
       
       // Published projects
-      db.project.count({
-        where: { isPublished: true }
-      }),
+      supabase
+        .from('projects')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_published', true),
       
       // AI generations this month
-      db.aIGeneration.count({
-        where: {
-          createdAt: {
-            gte: currentMonthStart
-          }
-        }
-      }),
+      supabase
+        .from('ai_generations')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', currentMonthStart.toISOString()),
       
       // Organizations
-      db.organization.count(),
+      supabase.from('organizations').select('id', { count: 'exact', head: true }),
       
       // Active subscriptions (simplified)
-      db.user.count({
-        where: {
-          plan: {
-            in: ['PRO', 'TEAM', 'ENTERPRISE']
-          }
-        }
-      })
+      supabase
+        .from('users')
+        .select('id', { count: 'exact', head: true })
+        .in('plan', ['PRO', 'TEAM', 'ENTERPRISE'])
     ])
 
+    // Extract counts from Supabase responses
+    const totalUsersCount = totalUsers.count || 0
+    const activeUsersCount = activeUsers.count || 0
+    const totalProjectsCount = totalProjects.count || 0
+    const publishedProjectsCount = publishedProjects.count || 0
+    const aiGenerationsCount = aiGenerations.count || 0
+    const organizationsCount = organizations.count || 0
+    const subscriptionsCount = subscriptions.count || 0
+
     // Calculate revenue (simplified - would integrate with Stripe in production)
-    const monthlyRevenue = subscriptions * 29 // Average monthly revenue
+    const monthlyRevenue = subscriptionsCount * 29 // Average monthly revenue
     const totalRevenue = monthlyRevenue * 12 // Simplified annual estimate
 
     // Get plan distribution
-    const planDistribution = await db.user.groupBy({
-      by: ['plan'],
-      _count: true
-    })
+    const { data: planData } = await supabase
+      .from('users')
+      .select('plan')
+    
+    const planDistribution = planData?.reduce((acc: any, user: any) => {
+      const plan = user.plan || 'FREE'
+      acc[plan] = (acc[plan] || 0) + 1
+      return acc
+    }, {} as Record<string, number>)
 
     // Get top features (simplified - would track feature usage in production)
     const topFeatures = [
-      { name: 'AI Generation', usage: aiGenerations },
-      { name: 'Project Creation', usage: totalProjects },
-      { name: 'Team Collaboration', usage: organizations * 5 },
-      { name: 'Design Export', usage: publishedProjects * 2 },
-      { name: 'Comments', usage: totalProjects * 3 }
+      { name: 'AI Generation', usage: aiGenerationsCount },
+      { name: 'Project Creation', usage: totalProjectsCount },
+      { name: 'Team Collaboration', usage: organizationsCount * 5 },
+      { name: 'Design Export', usage: publishedProjectsCount * 2 },
+      { name: 'Comments', usage: totalProjectsCount * 3 }
     ]
 
     // Recent activity (simplified)
@@ -151,21 +160,21 @@ export async function GET(req: NextRequest) {
     const avgResponseTime = Math.floor(Math.random() * 500) + 100
 
     const stats = {
-      totalUsers,
-      activeUsers,
+      totalUsers: totalUsersCount,
+      activeUsers: activeUsersCount,
       totalRevenue,
       monthlyRevenue,
-      totalProjects,
-      publishedProjects,
-      aiGenerations,
+      totalProjects: totalProjectsCount,
+      publishedProjects: publishedProjectsCount,
+      aiGenerations: aiGenerationsCount,
       errorRate,
       avgResponseTime,
       topFeatures,
       recentActivity,
       systemHealth,
       planDistribution,
-      organizations,
-      subscriptions
+      organizations: organizationsCount,
+      subscriptions: subscriptionsCount
     }
 
     return NextResponse.json({ stats })

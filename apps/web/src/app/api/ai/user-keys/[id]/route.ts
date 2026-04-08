@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 import { z } from 'zod'
 
 import { serializeUserApiKey } from '@/lib/api-key-vault'
@@ -16,17 +17,26 @@ const updateUserApiKeySchema = z.object({
 )
 
 async function getAuthorizedUserKey(clerkUserId: string, id: string) {
-  const user = await db.user.findUnique({
-    where: { clerkId: clerkUserId },
-  })
+  // Initialize Supabase client
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data: user } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_id', clerkUserId)
+    .single()
 
   if (!user) {
     return { user: null, key: null }
   }
 
-  const key = await (db as any).userAPIKey.findFirst({
-    where: { id, userId: user.id },
-  })
+  const { data: key } = await supabase
+    .from('user_api_keys')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .single()
 
   return { user, key }
 }
@@ -86,14 +96,27 @@ export async function PATCH(
       return NextResponse.json({ error: 'Key not found' }, { status: 404 })
     }
 
-    const updatedKey = await db.userAPIKey.update({
-      where: { id },
-      data: {
-        ...(payload.isActive !== undefined && { isActive: payload.isActive }),
-        ...(payload.name !== undefined && { name: payload.name }),
-        updatedAt: new Date(),
-      },
-    })
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
+    const updateData: any = {
+      updated_at: new Date().toISOString()
+    }
+
+    if (payload.isActive !== undefined) {
+      updateData.is_active = payload.isActive
+    }
+    if (payload.name !== undefined) {
+      updateData.name = payload.name
+    }
+
+    const { data: updatedKey } = await supabase
+      .from('user_api_keys')
+      .update(updateData)
+      .eq('id', id)
+      .select()
+      .single()
 
     return NextResponse.json({
       key: serializeUserApiKey(updatedKey),
@@ -137,9 +160,14 @@ export async function DELETE(
       return NextResponse.json({ error: 'Key not found' }, { status: 404 })
     }
 
-    await db.userAPIKey.delete({
-      where: { id },
-    })
+    // Initialize Supabase client
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+
+    await supabase
+      .from('user_api_keys')
+      .delete()
+      .eq('id', id)
 
     return NextResponse.json({
       message: 'API key deleted successfully',
