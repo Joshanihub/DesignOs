@@ -5,6 +5,7 @@ import { dark } from '@clerk/themes'
 import { Toaster } from '@/components/ui/toaster'
 import { NavigationRequestCanceller } from '@/components/navigation-request-canceller'
 import { NavigationLoadingBar } from '@/components/loading/global-loading-indicator'
+import { Analytics } from "@vercel/analytics/next"
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -47,6 +48,7 @@ export default function RootLayout({
           <NavigationLoadingBar />
           {children}
           <Toaster />
+          <Analytics />
         </ClerkProvider>
       </body>
     </html>
