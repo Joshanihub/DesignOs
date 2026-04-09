@@ -5,6 +5,7 @@
   "description": "AI-powered next-generation frontend design platform",
   "scripts": {
     "dev": "cd apps/web && npm run dev",
+    "build": "cd apps/web && npm run build",
     "lint": "turbo lint",
     "type-check": "turbo type-check",
     "clean": "turbo clean",
