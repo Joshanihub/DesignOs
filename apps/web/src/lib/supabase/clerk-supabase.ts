@@ -1,6 +1,7 @@
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { cookies } from 'next/headers'
-import { createServerClient, type CookieOptions } from '@supabase/auth-helpers-nextjs'
+import { type NextRequest } from 'next/server'
+import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 // Supabase configuration
@@ -12,7 +13,7 @@ const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
  * Creates a Supabase client for server components with Clerk authentication
  * Uses the modern third-party auth integration approach
  */
-export async function createClerkSupabaseClientServer() {
+export async function createClerkSupabaseClientServer(request?: NextRequest) {
   // Get current user from Clerk
   const { userId } = await auth()
   const user = await currentUser()
@@ -48,9 +49,9 @@ export async function createSupabaseServerClient() {
         getAll() {
           return cookieStore.getAll()
         },
-        setAll(cookiesToSet: any[]) {
-          cookiesToSet.forEach(({ name, value }: { name: string; value: string }) => {
-            cookieStore.set(name, value)
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            cookieStore.set(name, value, options)
           })
         },
       },
