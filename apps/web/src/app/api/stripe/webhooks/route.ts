@@ -349,7 +349,6 @@ async function logWebhookEvent(eventType: string, data: any, status: 'success' |
   // Cache webhook event for debugging
   await CacheService.set(`webhook:${eventType}:${Date.now()}`, logData, { ttl: 86400 }) // 24 hours
   
-  console.log(`🔔 Stripe Webhook ${status.toUpperCase()}: ${eventType}`, logData)
 }
 
 export async function POST(req: NextRequest) {
@@ -456,7 +455,6 @@ export async function POST(req: NextRequest) {
           break
 
         default:
-          console.log(`ℹ️ Unhandled event type: ${type}`)
           await logWebhookEvent(type, { message: 'Unhandled event type' }, 'success')
       }
 
@@ -470,7 +468,6 @@ export async function POST(req: NextRequest) {
       throw error
     }
   } catch (error) {
-    console.error('❌ Webhook error:', error)
     return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 })
   }
 }
@@ -487,12 +484,10 @@ async function handleCustomerCreated(customerData: any) {
         .update({ stripe_customer_id: validatedData.id })
         .eq('email', validatedData.email)
       
-      console.log(`✅ Stripe customer created: ${validatedData.email} -> ${validatedData.id}`)
     }
     
     await logWebhookEvent('customer.created', validatedData)
   } catch (error) {
-    console.error('❌ Error handling customer created:', error)
     throw error
   }
 }
@@ -509,12 +504,10 @@ async function handleCustomerUpdated(customerData: any) {
         .update({ stripe_customer_id: validatedData.id })
         .eq('email', validatedData.email)
       
-      console.log(`✅ Stripe customer updated: ${validatedData.email}`)
     }
     
     await logWebhookEvent('customer.updated', validatedData)
   } catch (error) {
-    console.error('❌ Error handling customer updated:', error)
     throw error
   }
 }
@@ -530,10 +523,8 @@ async function handleCustomerDeleted(customerData: any) {
       .update({ stripe_customer_id: null })
       .eq('stripe_customer_id', validatedData.id)
     
-    console.log(`✅ Stripe customer deleted: ${validatedData.id}`)
     await logWebhookEvent('customer.deleted', validatedData)
   } catch (error) {
-    console.error('❌ Error handling customer deleted:', error)
     throw error
   }
 }
@@ -555,10 +546,8 @@ async function handleSubscriptionCreated(subscriptionData: any) {
         })
         .eq('stripe_customer_id', validatedData.customer)
     
-    console.log(`✅ Subscription created: ${validatedData.customer} -> Plan: ${plan}`)
     await logWebhookEvent('subscription.created', { ...validatedData, plan, aiGenerationsLimit })
   } catch (error) {
-    console.error('❌ Error handling subscription created:', error)
     throw error
   }
 }
@@ -580,10 +569,8 @@ async function handleSubscriptionUpdated(subscriptionData: any) {
         })
         .eq('stripe_customer_id', validatedData.customer)
     
-    console.log(`✅ Subscription updated: ${validatedData.customer} -> Plan: ${plan}`)
     await logWebhookEvent('subscription.updated', { ...validatedData, plan, aiGenerationsLimit })
   } catch (error) {
-    console.error('❌ Error handling subscription updated:', error)
     throw error
   }
 }
@@ -605,10 +592,8 @@ async function handleSubscriptionDeleted(subscriptionData: any) {
         })
         .eq('stripe_customer_id', validatedData.customer)
     
-    console.log(`✅ Subscription deleted: ${validatedData.customer}`)
     await logWebhookEvent('subscription.deleted', validatedData)
   } catch (error) {
-    console.error('❌ Error handling subscription deleted:', error)
     throw error
   }
 }
@@ -619,10 +604,8 @@ async function handleSubscriptionTrialWillEnd(subscriptionData: any) {
     
     // Send trial ending notification
     // This would integrate with your notification system
-    console.log(`⏰ Trial ending for customer: ${validatedData.customer}`)
     await logWebhookEvent('subscription.trial_will_end', validatedData)
   } catch (error) {
-    console.error('❌ Error handling subscription trial will end:', error)
     throw error
   }
 }
@@ -631,10 +614,8 @@ async function handleInvoiceCreated(invoiceData: any) {
   try {
     const validatedData = InvoiceCreatedSchema.parse(invoiceData)
     
-    console.log(`📄 Invoice created: ${validatedData.id} for customer: ${validatedData.customer}`)
     await logWebhookEvent('invoice.created', validatedData)
   } catch (error) {
-    console.error('❌ Error handling invoice created:', error)
     throw error
   }
 }
@@ -659,11 +640,9 @@ async function handlePaymentSucceeded(invoiceData: any) {
         })
         .eq('stripe_customer_id', validatedData.customer)
       
-      console.log(`💳 Payment succeeded: ${validatedData.customer} -> Limit: ${aiGenerationsLimit}`)
       await logWebhookEvent('invoice.payment_succeeded', { ...validatedData, aiGenerationsLimit })
     }
   } catch (error) {
-    console.error('❌ Error handling payment succeeded:', error)
     throw error
   }
 }
@@ -672,12 +651,10 @@ async function handlePaymentFailed(invoiceData: any) {
   try {
     const validatedData = InvoicePaymentFailedSchema.parse(invoiceData)
     
-    console.log(`❌ Payment failed: ${validatedData.customer} (Attempt: ${validatedData.attempt_count})`)
     await logWebhookEvent('invoice.payment_failed', validatedData)
     
     // Could implement notification system here
   } catch (error) {
-    console.error('❌ Error handling payment failed:', error)
     throw error
   }
 }
@@ -695,10 +672,8 @@ async function handleCheckoutCompleted(sessionData: any) {
         .eq('id', validatedData.metadata.projectId)
     }
     
-    console.log(`✅ Checkout completed: ${validatedData.id}`)
     await logWebhookEvent('checkout.session.completed', validatedData)
   } catch (error) {
-    console.error('❌ Error handling checkout completed:', error)
     throw error
   }
 }
@@ -707,10 +682,8 @@ async function handlePaymentIntentSucceeded(paymentIntentData: any) {
   try {
     const validatedData = PaymentIntentSucceededSchema.parse(paymentIntentData)
     
-    console.log(`💳 Payment intent succeeded: ${validatedData.id}`)
     await logWebhookEvent('payment_intent.succeeded', validatedData)
   } catch (error) {
-    console.error('❌ Error handling payment intent succeeded:', error)
     throw error
   }
 }
@@ -719,10 +692,8 @@ async function handlePaymentIntentPaymentFailed(paymentIntentData: any) {
   try {
     const validatedData = PaymentIntentPaymentFailedSchema.parse(paymentIntentData)
     
-    console.log(`❌ Payment intent failed: ${validatedData.id}`)
     await logWebhookEvent('payment_intent.payment_failed', validatedData)
   } catch (error) {
-    console.error('❌ Error handling payment intent payment failed:', error)
     throw error
   }
 }
@@ -731,10 +702,8 @@ async function handleChargeSucceeded(chargeData: any) {
   try {
     const validatedData = ChargeSucceededSchema.parse(chargeData)
     
-    console.log(`💳 Charge succeeded: ${validatedData.id}`)
     await logWebhookEvent('charge.succeeded', validatedData)
   } catch (error) {
-    console.error('❌ Error handling charge succeeded:', error)
     throw error
   }
 }
@@ -743,10 +712,8 @@ async function handleChargeFailed(chargeData: any) {
   try {
     const validatedData = ChargeFailedSchema.parse(chargeData)
     
-    console.log(`❌ Charge failed: ${validatedData.id} (${validatedData.failure_code})`)
     await logWebhookEvent('charge.failed', validatedData)
   } catch (error) {
-    console.error('❌ Error handling charge failed:', error)
     throw error
   }
 }
@@ -755,10 +722,8 @@ async function handlePaymentMethodAttached(paymentMethodData: any) {
   try {
     const validatedData = PaymentMethodAttachedSchema.parse(paymentMethodData)
     
-    console.log(`💳 Payment method attached: ${validatedData.id}`)
     await logWebhookEvent('payment_method.attached', validatedData)
   } catch (error) {
-    console.error('❌ Error handling payment method attached:', error)
     throw error
   }
 }
@@ -767,10 +732,8 @@ async function handlePaymentMethodDetached(paymentMethodData: any) {
   try {
     const validatedData = PaymentMethodDetachedSchema.parse(paymentMethodData)
     
-    console.log(`💳 Payment method detached: ${validatedData.id}`)
     await logWebhookEvent('payment_method.detached', validatedData)
   } catch (error) {
-    console.error('❌ Error handling payment method detached:', error)
     throw error
   }
 }
@@ -779,10 +742,8 @@ async function handlePaymentMethodUpdated(paymentMethodData: any) {
   try {
     const validatedData = PaymentMethodUpdatedSchema.parse(paymentMethodData)
     
-    console.log(`💳 Payment method updated: ${validatedData.id}`)
     await logWebhookEvent('payment_method.updated', validatedData)
   } catch (error) {
-    console.error('❌ Error handling payment method updated:', error)
     throw error
   }
 }

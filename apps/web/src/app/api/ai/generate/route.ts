@@ -199,7 +199,6 @@ async function generateWithRetry(
       }
 
     } catch (error) {
-      console.error(`Generation attempt ${attempt + 1} failed:`, error)
       if (attempt === maxRetries) {
         throw error
       }
@@ -266,7 +265,6 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
           retry_count: result.retryCount
         })
     } catch (error) {
-      console.error('Failed to save AI generation to database:', error)
       // Continue with response even if database save fails
     }
 

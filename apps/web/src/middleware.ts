@@ -68,8 +68,7 @@ async function ensureUserProfileInSupabase(userId: string, userEmail: string, us
   if (!supabaseUrl || !supabaseServiceKey || 
       supabaseUrl === 'https://your-project.supabase.co' || 
       supabaseServiceKey === 'your-service-role-key') {
-    console.log('Supabase not configured, skipping profile creation')
-    return
+        return
   }
 
   // Use service role client for admin operations
@@ -106,8 +105,7 @@ async function ensureUserProfileInSupabase(userId: string, userEmail: string, us
       await supabase.from('profiles').insert(profileData)
     }
   } catch (error) {
-    console.error('Error managing user profile in Supabase:', error)
-    // Continue with request even if profile operations fail
+        // Continue with request even if profile operations fail
   }
 }
 
@@ -131,8 +129,7 @@ export default clerkMiddleware(async (auth, req) => {
           // Ensure profile exists in Supabase (this function has its own validation)
           await ensureUserProfileInSupabase(userId, userEmail, userName, userAvatar)
         } catch (error) {
-          console.error('Error ensuring user profile in Supabase:', error)
-          // Continue with request even if profile creation fails
+                    // Continue with request even if profile creation fails
         }
       }
     } catch (error) {

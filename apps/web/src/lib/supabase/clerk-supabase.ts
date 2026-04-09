@@ -24,8 +24,7 @@ function isSupabaseConfigured(): boolean {
 export async function createClerkSupabaseClientServer(request?: NextRequest) {
   // Check if Supabase is configured
   if (!isSupabaseConfigured()) {
-    console.warn('Supabase not configured, skipping client creation')
-    const { userId } = await auth()
+        const { userId } = await auth()
     const user = await currentUser()
     return { client: null, userId, user }
   }
@@ -54,8 +53,7 @@ export async function createClerkSupabaseClientServer(request?: NextRequest) {
 export async function createSupabaseServerClient() {
   // Check if Supabase is configured
   if (!isSupabaseConfigured()) {
-    console.warn('Supabase not configured, skipping client creation')
-    return null
+        return null
   }
 
   const authData = await auth()
@@ -96,8 +94,7 @@ export async function createSupabaseServerClient() {
 export async function createClerkSupabaseClientClient(sessionToken: string | null) {
   // Check if Supabase is configured
   if (!isSupabaseConfigured()) {
-    console.warn('Supabase not configured, skipping client creation')
-    return null
+        return null
   }
 
   const headers: Record<string, string> = {}
@@ -117,8 +114,7 @@ export async function createClerkSupabaseClientClient(sessionToken: string | nul
 export async function createSupabaseAdminClient() {
   // Check if Supabase is configured
   if (!isSupabaseConfigured()) {
-    console.warn('Supabase not configured, skipping client creation')
-    return null
+        return null
   }
 
   return createClient(supabaseUrl!, supabaseServiceRoleKey!, {
@@ -136,8 +132,7 @@ export async function ensureUserProfile(clerkUser: any): Promise<void> {
   const supabase = await createSupabaseAdminClient()
   
   if (!supabase) {
-    console.warn('Supabase not configured, skipping profile creation')
-    return
+        return
   }
   
   // Check if profile exists
@@ -179,8 +174,7 @@ export async function getCurrentUserProfile() {
   const supabase = await createSupabaseServerClient()
   
   if (!supabase) {
-    console.warn('Supabase not configured, cannot fetch user profile')
-    return null
+        return null
   }
   
   const { data: profile, error } = await supabase
@@ -190,8 +184,7 @@ export async function getCurrentUserProfile() {
     .single()
 
   if (error) {
-    console.error('Error fetching user profile:', error)
-    return null
+        return null
   }
 
   return profile

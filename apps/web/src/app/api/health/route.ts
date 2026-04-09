@@ -333,8 +333,7 @@ export async function GET(request: NextRequest) {
     return response
   } catch (error) {
     errorCount++
-    console.error('Health check failed:', error)
-    
+        
     return NextResponse.json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
