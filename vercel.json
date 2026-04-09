@@ -200,187 +200,18 @@
     },
     {
       "source": "/dashboard",
-      "destination": "/dashboard/projects",
-      "permanent": true
-    },
-    {
-      "source": "/sign-up",
-      "destination": "/sign-up",
-      "permanent": true
-    },
-    {
-      "source": "/sign-in",
-      "destination": "/sign-in",
-      "permanent": true
-    },
-    {
-      "source": "/pricing",
-      "destination": "/pricing",
-      "permanent": true
-    },
-    {
-      "source": "/about",
-      "destination": "/about",
-      "permanent": true
-    },
-    {
-      "source": "/docs",
-      "destination": "/docs",
-      "permanent": true
-    },
-    {
-      "source": "/blog",
-      "destination": "/blog",
-      "permanent": true
-    },
-    {
-      "source": "/showcase",
-      "destination": "/showcase",
-      "permanent": true
-    },
-    {
-      "source": "/settings",
-      "destination": "/settings/profile",
-      "permanent": true
-    },
-    {
-      "source": "/billing",
-      "destination": "/billing/plans",
-      "permanent": true
-    },
-    {
-      "source": "/team",
-      "destination": "/team/members",
-      "permanent": true
-    },
-    {
-      "source": "/analytics",
-      "destination": "/analytics/overview",
-      "permanent": true
-    },
-    {
-      "source": "/editor",
-      "destination": "/editor/new",
+      "destination": "/dashboard",
       "permanent": true
     },
     {
       "source": "/projects",
-      "destination": "/dashboard/projects",
+      "destination": "/projects",
       "permanent": true
     },
     {
       "source": "/ai-generator",
       "destination": "/ai-generator",
       "permanent": true
-    },
-    {
-      "source": "/api/health",
-      "destination": "/api/health",
-      "permanent": true
-    },
-    {
-      "source": "/api/user",
-      "destination": "/api/user/profile",
-      "permanent": true
-    },
-    {
-      "source": "/api/organizations",
-      "destination": "/api/organizations/list",
-      "permanent": true
-    },
-    {
-      "source": "/api/ai/generations",
-      "destination": "/api/ai/generations/list",
-      "permanent": true
-    },
-    {
-      "source": "/api/comments",
-      "destination": "/api/comments/list",
-      "permanent": true
-    },
-    {
-      "source": "/api/analytics",
-      "destination": "/api/analytics/overview",
-      "permanent": true
-    },
-    {
-      "source": "/api/exports",
-      "destination": "/api/exports/list",
-      "permanent": true
-    },
-    {
-      "source": "/api/search",
-      "destination": "/api/search/query",
-      "permanent": true
-    },
-    {
-      "source": "/api/components",
-      "destination": "/api/components/list",
-      "permanent": true
-    },
-    {
-      "source": "/api/templates",
-      "destination": "/api/templates/list",
-      "permanent": true
-    },
-    {
-      "source": "/api/designs",
-      "destination": "/api/designs/list",
-      "permanent": true
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/health",
-      "destination": "/api/health/route.ts"
-    },
-    {
-      "source": "/api/user/(.*)",
-      "destination": "/api/user/$1/route.ts"
-    },
-    {
-      "source": "/api/organizations/(.*)",
-      "destination": "/api/organizations/$1/route.ts"
-    },
-    {
-      "source": "/api/ai/(.*)",
-      "destination": "/api/ai/$1/route.ts"
-    },
-    {
-      "source": "/api/stripe/(.*)",
-      "destination": "/api/stripe/$1/route.ts"
-    },
-    {
-      "source": "/api/webhooks/(.*)",
-      "destination": "/api/webhooks/$1/route.ts"
-    },
-    {
-      "source": "/api/designs/(.*)",
-      "destination": "/api/designs/$1/route.ts"
-    },
-    {
-      "source": "/api/comments/(.*)",
-      "destination": "/api/comments/$1/route.ts"
-    },
-    {
-      "source": "/api/analytics/(.*)",
-      "destination": "/api/analytics/$1/route.ts"
-    },
-    {
-      "source": "/api/exports/(.*)",
-      "destination": "/api/exports/$1/route.ts"
-    },
-    {
-      "source": "/api/search/(.*)",
-      "destination": "/api/search/$1/route.ts"
-    },
-    {
-      "source": "/api/components/(.*)",
-      "destination": "/api/components/$1/route.ts"
-    },
-    {
-      "source": "/api/templates/(.*)",
-      "destination": "/api/templates/$1/route.ts"
     }
   ],
   "build": {

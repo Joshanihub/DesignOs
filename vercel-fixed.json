@@ -1,0 +1,266 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/web/.next",
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "regions": ["iad1", "cle1", "hnd1", "fra1", "sfo1"],
+  "functions": {
+    "apps/web/src/app/api/**/*.ts": {
+      "maxDuration": 30,
+      "runtime": "nodejs18.x"
+    },
+    "apps/web/src/app/api/ai/**/*.ts": {
+      "maxDuration": 60,
+      "runtime": "nodejs18.x"
+    },
+    "apps/web/src/app/api/stripe/webhooks/**/*.ts": {
+      "maxDuration": 30,
+      "runtime": "nodejs18.x"
+    },
+    "apps/web/src/app/api/webhooks/**/*.ts": {
+      "maxDuration": 30,
+      "runtime": "nodejs18.x"
+    }
+  },
+  "env": {
+    "NEXT_PUBLIC_APP_URL": "@app_url",
+    "DATABASE_URL": "@database_url",
+    "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "@clerk_publishable_key",
+    "CLERK_SECRET_KEY": "@clerk_secret_key",
+    "CLERK_WEBHOOK_SECRET": "@clerk_webhook_secret",
+    "ANTHROPIC_API_KEY": "@anthropic_api_key",
+    "NEXT_PUBLIC_SUPABASE_URL": "@supabase_url",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "@supabase_anon_key",
+    "SUPABASE_SERVICE_ROLE_KEY": "@supabase_service_role_key",
+    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY": "@stripe_publishable_key",
+    "STRIPE_SECRET_KEY": "@stripe_secret_key",
+    "STRIPE_WEBHOOK_SECRET": "@stripe_webhook_secret",
+    "STRIPE_PRO_PRICE_ID": "@stripe_pro_price_id",
+    "STRIPE_TEAM_PRICE_ID": "@stripe_team_price_id",
+    "STRIPE_ENTERPRISE_PRICE_ID": "@stripe_enterprise_price_id",
+    "OPENAI_API_KEY": "@openai_api_key",
+    "REPLICATE_API_TOKEN": "@replicate_api_token",
+    "UPSTASH_REDIS_REST_URL": "@upstash_redis_url",
+    "UPSTASH_REDIS_REST_TOKEN": "@upstash_redis_token",
+    "NEXT_PUBLIC_ALGOLIA_SEARCH_KEY": "@algolia_search_key",
+    "ALGOLIA_APP_ID": "@algolia_app_id",
+    "ALGOLIA_ADMIN_API_KEY": "@algolia_admin_api_key",
+    "NEXT_PUBLIC_POSTHOG_KEY": "@posthog_key",
+    "NEXT_PUBLIC_SENTRY_DSN": "@sentry_dsn",
+    "SENTRY_AUTH_TOKEN": "@sentry_auth_token",
+    "AXIOM_DATASET": "@axiom_dataset",
+    "AXIOM_TOKEN": "@axiom_token",
+    "RESEND_API_KEY": "@resend_api_key",
+    "NEXT_PUBLIC_FEATURES": "@features",
+    "NODE_ENV": "@node_env"
+  },
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        },
+        {
+          "key": "X-RateLimit-Limit",
+          "value": "1000"
+        },
+        {
+          "key": "X-RateLimit-Remaining",
+          "value": "999"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/api/ai/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        },
+        {
+          "key": "X-RateLimit-Limit",
+          "value": "100"
+        },
+        {
+          "key": "X-RateLimit-Remaining",
+          "value": "99"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/api/stripe/webhooks/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/api/webhooks/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "1; mode=block"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), browsing-topics=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains; preload"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' api.anthropic.com api.clerk.com api.stripe.com js.stripe.com api.algolia.com events.posthog.com o46781.ingest.sentry.io api.axiom.co api.resend.com; frame-src 'self' js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400"
+        }
+      ]
+    },
+    {
+      "source": "/_next/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*\\.(png|jpg|jpeg|gif|ico|svg|webp|avif))",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*\\.(css|js))",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-CDN-Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/home",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard",
+      "permanent": true
+    },
+    {
+      "source": "/projects",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/ai-generator",
+      "destination": "/ai-generator",
+      "permanent": true
+    }
+  ],
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_APP_URL": "https://designos.app",
+      "NEXT_PUBLIC_ALGOLIA_SEARCH_KEY": "algolia_search_key",
+      "ALGOLIA_APP_ID": "algolia_app_id",
+      "NEXT_PUBLIC_POSTHOG_KEY": "posthog_key",
+      "NEXT_PUBLIC_SENTRY_DSN": "sentry_dsn",
+      "NEXT_PUBLIC_FEATURES": "ai-generator,export,analytics,team,pro,enterprise"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cleanup/old-data",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/analytics/daily",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/backup/database",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/health/check",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/metrics/collect",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cache/clear",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/notifications/send",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/reports/generate",
+      "schedule": "0 8 * * 0"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": true,
+    "preBuildCommand": "cd apps/web && npm run lint && npm run type-check",
+    "postBuildCommand": "cd apps/web && npm run test:ci"
+  }
+}

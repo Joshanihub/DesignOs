@@ -1,0 +1,54 @@
+[build]
+  base = "apps/web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[redirects]]
+  from = "/home"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/dashboard"
+  to = "/dashboard"
+  status = 301
+
+[[redirects]]
+  from = "/projects"
+  to = "/projects"
+  status = 301
+
+[[redirects]]
+  from = "/ai-generator"
+  to = "/ai-generator"
+  status = 301
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, must-revalidate"
+    X-RateLimit-Limit = "1000"
+    X-RateLimit-Remaining = "999"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-XSS-Protection = "1; mode=block"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[functions]
+  node_version = "20"
+
+[[edge_functions]]
+  path = "/api/*"
+  function = "api"
