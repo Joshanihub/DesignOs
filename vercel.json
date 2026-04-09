@@ -1,7 +1,0 @@
-{
-  "framework": "nextjs",
-  "buildCommand": "npm run prebuild && npm run build --workspace=@designos/web",
-  "outputDirectory": "apps/web/.next",
-  "installCommand": "npm install",
-  "ignoreCommand": "echo 'Skipping docs package to avoid vulnerabilities'"
-}
