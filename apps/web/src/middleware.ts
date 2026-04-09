@@ -1,10 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { createClient as createSupabaseClient } from '@/utils/supabase/middleware'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 // Security headers for all responses
 const securityHeaders = {
@@ -64,6 +60,10 @@ const isPublicRoute = createRouteMatcher([
  * Ensures user profile exists in Supabase after Clerk authentication
  */
 async function ensureUserProfileInSupabase(userId: string, userEmail: string, userName?: string, userAvatar?: string) {
+  // Get Supabase configuration
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
   // Skip Supabase operations if credentials are not configured
   if (!supabaseUrl || !supabaseServiceKey || 
       supabaseUrl === 'https://your-project.supabase.co' || 
@@ -114,9 +114,6 @@ async function ensureUserProfileInSupabase(userId: string, userEmail: string, us
 export default clerkMiddleware(async (auth, req) => {
   const { pathname } = req.nextUrl
   
-  // Create Supabase client for session management
-  const supabase = createSupabaseClient(req)
-  
   // Check if route is public
   if (!isPublicRoute(req)) {
     try {
@@ -131,7 +128,7 @@ export default clerkMiddleware(async (auth, req) => {
           const userName = req.headers.get('x-clerk-name') || undefined
           const userAvatar = req.headers.get('x-clerk-avatar') || undefined
 
-          // Ensure profile exists in Supabase
+          // Ensure profile exists in Supabase (this function has its own validation)
           await ensureUserProfileInSupabase(userId, userEmail, userName, userAvatar)
         } catch (error) {
           console.error('Error ensuring user profile in Supabase:', error)
