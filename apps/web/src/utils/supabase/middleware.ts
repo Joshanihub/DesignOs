@@ -12,9 +12,17 @@ export const createClient = (request: NextRequest) => {
     },
   });
 
+  // Check if Supabase credentials are configured
+  if (!supabaseUrl || !supabaseKey || 
+      supabaseUrl === 'https://your-project.supabase.co' || 
+      supabaseKey === 'your-anon-key') {
+    console.warn('Supabase credentials not configured, skipping client creation')
+    return supabaseResponse
+  }
+
   const supabase = createServerClient(
-    supabaseUrl!,
-    supabaseKey!,
+    supabaseUrl,
+    supabaseKey,
     {
       cookies: {
         getAll() {

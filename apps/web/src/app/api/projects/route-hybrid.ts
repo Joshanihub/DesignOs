@@ -54,6 +54,40 @@ export async function GET(req: NextRequest) {
     // Get projects from Supabase with RLS (new system)
     const { client: supabase } = await createClerkSupabaseClientServer()
     
+    if (!supabase) {
+      console.warn('Supabase not configured, falling back to Prisma only')
+      // Fallback to Prisma only if Supabase is not configured
+      const prismaQuery: Prisma.ProjectFindManyArgs = {
+        where: {
+          userId: user.id,
+          ...(search && {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { description: { contains: search, mode: 'insensitive' } },
+            ],
+          }),
+        },
+        orderBy: { updatedAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }
+
+      const [projects, totalCount] = await Promise.all([
+        db.project.findMany(prismaQuery),
+        db.project.count({ where: prismaQuery.where }),
+      ])
+
+      return NextResponse.json({
+        projects: projects.map(normalizeProjectForClient),
+        pagination: {
+          page,
+          limit,
+          total: totalCount,
+          totalPages: Math.ceil(totalCount / limit),
+        },
+      })
+    }
+    
     let supabaseQuery = supabase
       .from('projects')
       .select('*', { count: 'exact' })
@@ -216,6 +250,35 @@ export async function POST(req: NextRequest) {
 
     // Create in Supabase first (with RLS)
     const { client: supabase } = await createClerkSupabaseClientServer()
+    
+    if (!supabase) {
+      console.warn('Supabase not configured, creating project in Prisma only')
+      // Fallback to Prisma only if Supabase is not configured
+      const prismaProject = await (db as any).project.create({
+        data: {
+          name: validatedData.name,
+          description: validatedData.description,
+          framework: validatedData.framework,
+          slug: uniqueSlug,
+          htmlContent: validatedData.htmlContent ?? '',
+          cssContent: validatedData.cssContent ?? '',
+          jsContent: validatedData.jsContent ?? '',
+          componentTree: validatedData.componentTree ?? { type: 'div', children: [] },
+          designTokens: validatedData.designTokens ?? {},
+          metadata: mergeProjectMetadata(validatedData.metadata, {
+            isArchived: false,
+            isStarred: false,
+            sortOrder: projectCount,
+          }),
+          userId: user.id,
+        },
+      })
+
+      return NextResponse.json({
+        project: normalizeProjectForClient(prismaProject),
+        message: 'Project created successfully (Prisma only)',
+      })
+    }
     
     const { data: supabaseProject, error: supabaseError } = await supabase
       .from('projects')

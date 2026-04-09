@@ -5,21 +5,37 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 // Supabase configuration
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+// Helper function to check if Supabase is configured
+function isSupabaseConfigured(): boolean {
+  return !!(supabaseUrl && supabaseAnonKey && supabaseServiceRoleKey &&
+    supabaseUrl !== 'https://your-project.supabase.co' &&
+    supabaseAnonKey !== 'your-anon-key' &&
+    supabaseServiceRoleKey !== 'your-service-role-key')
+}
 
 /**
  * Creates a Supabase client for server components with Clerk authentication
  * Uses the modern third-party auth integration approach
  */
 export async function createClerkSupabaseClientServer(request?: NextRequest) {
+  // Check if Supabase is configured
+  if (!isSupabaseConfigured()) {
+    console.warn('Supabase not configured, skipping client creation')
+    const { userId } = await auth()
+    const user = await currentUser()
+    return { client: null, userId, user }
+  }
+
   // Get current user from Clerk
   const { userId } = await auth()
   const user = await currentUser()
   
   // Create Supabase client with Clerk's JWT
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  const supabase = createClient(supabaseUrl!, supabaseAnonKey!, {
     global: {
       headers: {
         Authorization: `Bearer ${await getSupabaseToken(userId)}`,
@@ -36,21 +52,27 @@ export async function createClerkSupabaseClientServer(request?: NextRequest) {
  * Creates a Supabase client using Next.js server components pattern
  */
 export async function createSupabaseServerClient() {
+  // Check if Supabase is configured
+  if (!isSupabaseConfigured()) {
+    console.warn('Supabase not configured, skipping client creation')
+    return null
+  }
+
   const authData = await auth()
   const user = await currentUser()
   const cookieStore = await cookies()
   
   // Create Supabase client with Clerk JWT token
   const supabase = createServerClient(
-    supabaseUrl,
-    supabaseAnonKey,
+    supabaseUrl!,
+    supabaseAnonKey!,
     {
       cookies: {
         getAll() {
           return cookieStore.getAll()
         },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => {
+        setAll(cookiesToSet: any[]) {
+          cookiesToSet.forEach(({ name, value, options }: { name: string; value: string; options?: any }) => {
             cookieStore.set(name, value, options)
           })
         },
@@ -72,13 +94,19 @@ export async function createSupabaseServerClient() {
  * Creates a Supabase client for client components with Clerk authentication
  */
 export async function createClerkSupabaseClientClient(sessionToken: string | null) {
+  // Check if Supabase is configured
+  if (!isSupabaseConfigured()) {
+    console.warn('Supabase not configured, skipping client creation')
+    return null
+  }
+
   const headers: Record<string, string> = {}
   
   if (sessionToken) {
     headers.Authorization = `Bearer ${sessionToken}`
   }
 
-  return createClient(supabaseUrl, supabaseAnonKey, {
+  return createClient(supabaseUrl!, supabaseAnonKey!, {
     global: { headers }
   })
 }
@@ -87,7 +115,13 @@ export async function createClerkSupabaseClientClient(sessionToken: string | nul
  * Creates a Supabase client with service role for admin operations
  */
 export async function createSupabaseAdminClient() {
-  return createClient(supabaseUrl, supabaseServiceRoleKey, {
+  // Check if Supabase is configured
+  if (!isSupabaseConfigured()) {
+    console.warn('Supabase not configured, skipping client creation')
+    return null
+  }
+
+  return createClient(supabaseUrl!, supabaseServiceRoleKey!, {
     auth: {
       autoRefreshToken: false,
       persistSession: false
@@ -100,6 +134,11 @@ export async function createSupabaseAdminClient() {
  */
 export async function ensureUserProfile(clerkUser: any): Promise<void> {
   const supabase = await createSupabaseAdminClient()
+  
+  if (!supabase) {
+    console.warn('Supabase not configured, skipping profile creation')
+    return
+  }
   
   // Check if profile exists
   const { data: existingProfile } = await supabase
@@ -139,6 +178,11 @@ export async function getCurrentUserProfile() {
 
   const supabase = await createSupabaseServerClient()
   
+  if (!supabase) {
+    console.warn('Supabase not configured, cannot fetch user profile')
+    return null
+  }
+  
   const { data: profile, error } = await supabase
     .from('profiles')
     .select('*')
@@ -158,6 +202,10 @@ export async function getCurrentUserProfile() {
  */
 export async function updateUserProfile(clerkUserId: string, updates: Record<string, any>) {
   const supabase = await createSupabaseAdminClient()
+  
+  if (!supabase) {
+    throw new Error('Supabase not configured, cannot update profile')
+  }
   
   const { data, error } = await supabase
     .from('profiles')
@@ -181,6 +229,10 @@ export async function updateUserProfile(clerkUserId: string, updates: Record<str
  */
 export async function deleteUserProfile(clerkUserId: string) {
   const supabase = await createSupabaseAdminClient()
+  
+  if (!supabase) {
+    throw new Error('Supabase not configured, cannot delete profile')
+  }
   
   // Delete all user-related data first (handle foreign key constraints)
   await supabase.from('projects').delete().eq('clerk_id', clerkUserId)
@@ -209,6 +261,10 @@ export async function getAuthenticatedSupabaseClient() {
   }
 
   const supabase = await createSupabaseAdminClient()
+  
+  if (!supabase) {
+    throw new Error('Supabase not configured, cannot create authenticated client')
+  }
   
   // Set auth context for Row Level Security
   await supabase.auth.setSession({
