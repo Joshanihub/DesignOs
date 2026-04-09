@@ -7,8 +7,7 @@ const nextConfig = {
   serverExternalPackages: ['@prisma/client'],
   // Set the correct directory for the monorepo structure
   // The app directory is at apps/web/src/app
-  // But Next.js needs to know where to find it
-  dir: './src',
+  // Next.js will automatically find the app directory
   
   // ESLint configuration
   eslint: {
