@@ -176,7 +176,7 @@ export class GDPRCompliance {
   static async deleteUserData(userIdOrClerkId: string): Promise<void> {
     const userId = await resolveUserId(userIdOrClerkId)
 
-    await db.$transaction(async (tx) => {
+    await db.$transaction(async (tx: any) => {
       await tx.comment.deleteMany({ where: { authorId: userId } })
       await tx.aIGeneration.deleteMany({ where: { userId } })
       await tx.project.deleteMany({ where: { userId } })
