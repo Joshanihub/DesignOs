@@ -1,6 +1,7 @@
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { cookies } from 'next/headers'
-import { createServerClient } from '@supabase/auth-helpers-nextjs'
+import { createServerClient, type CookieOptions } from '@supabase/auth-helpers-nextjs'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 // Supabase configuration
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -17,7 +18,6 @@ export async function createClerkSupabaseClientServer() {
   const user = await currentUser()
   
   // Create Supabase client with Clerk's JWT
-  const { createClient } = await import('@supabase/supabase-js')
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: {
       headers: {
@@ -48,8 +48,8 @@ export async function createSupabaseServerClient() {
         getAll() {
           return cookieStore.getAll()
         },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => {
+        setAll(cookiesToSet: any[]) {
+          cookiesToSet.forEach(({ name, value }: { name: string; value: string }) => {
             cookieStore.set(name, value)
           })
         },
@@ -77,7 +77,6 @@ export async function createClerkSupabaseClientClient(sessionToken: string | nul
     headers.Authorization = `Bearer ${sessionToken}`
   }
 
-  const { createClient } = await import('@supabase/supabase-js')
   return createClient(supabaseUrl, supabaseAnonKey, {
     global: { headers }
   })
@@ -87,7 +86,6 @@ export async function createClerkSupabaseClientClient(sessionToken: string | nul
  * Creates a Supabase client with service role for admin operations
  */
 export async function createSupabaseAdminClient() {
-  const { createClient } = await import('@supabase/supabase-js')
   return createClient(supabaseUrl, supabaseServiceRoleKey, {
     auth: {
       autoRefreshToken: false,
@@ -226,9 +224,14 @@ export async function getAuthenticatedSupabaseClient() {
 async function getSupabaseToken(userId: string | null): Promise<string | null> {
   if (!userId) return null
   
-  // In the third-party integration, Clerk handles the JWT creation
-  // This is a simplified version - in production, you'd use Clerk's getToken method
-  return userId
+  // For now, use userId as fallback
+  // In production, this should be replaced with proper JWT token retrieval
+  // TODO: Implement proper Clerk JWT token retrieval for Supabase RLS
+  if (process.env.NODE_ENV === 'development') {
+    return userId
+  }
+  
+  return null
 }
 
 /**
