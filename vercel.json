@@ -1,9 +1,8 @@
 {
-  "buildCommand": "cd apps/web && npm run build",
-  "outputDirectory": ".next",
+  "buildCommand": "npm run build --workspace=@designos/web",
+  "outputDirectory": "apps/web/.next",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "rootDirectory": "apps/web",
   "env": {
     "NEXT_PUBLIC_APP_URL": "@app_url",
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "@clerk_publishable_key",
