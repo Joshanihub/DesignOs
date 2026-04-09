@@ -47,7 +47,7 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
 
 [functions]
-  node_version = "20"
+  node_version = 20
 
 [[edge_functions]]
   path = "/api/*"
