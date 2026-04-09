@@ -5,5 +5,8 @@ export default defineConfig({
   format: ['cjs', 'esm'],
   dts: true,
   clean: true,
+  esbuildOptions: (options) => {
+    options.platform = 'node'
+  },
   external: [],
 })
