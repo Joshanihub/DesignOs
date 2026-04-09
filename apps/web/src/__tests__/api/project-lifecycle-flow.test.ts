@@ -229,10 +229,10 @@ describe('Project Lifecycle APIs', () => {
     })
     mocks.db.project.count.mockResolvedValue(1)
 
-    const { POST } = await import('@/app/api/projects/[id]/publish/route')
-    const response = await POST(
+    const { PATCH } = await import('@/app/api/projects/[id]/publish/route')
+    const response = await PATCH(
       new NextRequest('http://localhost:3000/api/projects/project-1/publish', {
-        method: 'POST',
+        method: 'PATCH',
         body: JSON.stringify({
           isPublished: true,
         }),

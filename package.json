@@ -72,6 +72,10 @@
     "typescript": "^5.6.3"
   },
   "packageManager": "npm@11.10.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=9.0.0"

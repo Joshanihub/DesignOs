@@ -175,10 +175,10 @@ describe('Billing and Collaboration Flow APIs', () => {
       },
     })
 
-    const { PUT } = await import('@/app/api/comments/[id]/route')
-    const response = await PUT(
+    const { PATCH } = await import('@/app/api/comments/[id]/route')
+    const response = await PATCH(
       new NextRequest('http://localhost:3000/api/comments/comment-1', {
-        method: 'PUT',
+        method: 'PATCH',
         body: JSON.stringify({
           content: 'Hijacked edit',
         }),

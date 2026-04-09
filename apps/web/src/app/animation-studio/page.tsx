@@ -1,10 +1,9 @@
 import AnimationStudio from '@/components/animation/animation-studio'
-import { Metadata } from 'next'
 
-export const metadata: Metadata = {
+export const metadata = {
   title: 'Animation Studio | DesignOS',
-  description: 'Professional animation studio with timeline editor, keyframe management, and real-time preview',
-  keywords: ['animation', 'timeline', 'keyframe', 'motion design', 'animation editor'],
+  description: 'Professional animation studio with timeline, keyframes, and advanced motion graphics',
+  keywords: ['animation', 'motion graphics', 'timeline', 'keyframes', 'animation studio'],
 }
 
 export default function AnimationStudioPage() {
