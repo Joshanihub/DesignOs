@@ -1,6 +1,6 @@
 "use client"
 
-import { ClerkSignUpWithConsent } from '@/components/auth/clerk-sign-up-with-consent'
+import SignUpForm from '@/components/auth/sign-up-form'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { AuthNavigation } from '@/components/navigation'
 import { useScreenReader } from '@/hooks/use-accessibility'
@@ -131,7 +131,7 @@ export default function Page() {
             </p>
           </div>
           
-          <ClerkSignUpWithConsent />
+          <SignUpForm />
           
           {/* Sign in link for existing users */}
           <div className="mt-6 text-center">

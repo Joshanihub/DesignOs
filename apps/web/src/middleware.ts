@@ -1,8 +1,51 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { validateAccessToken, COOKIE_CONFIG } from '@/lib/auth/auth-utils'
 
-// Security headers for all responses
+// Public routes that don't require authentication
+const publicRoutes = [
+  '/',
+  '/sign-in',
+  '/sign-up', 
+  '/api/auth',
+  '/api/webhooks',
+  '/p/',
+  '/terms-of-service',
+  '/privacy-policy',
+  '/3d-demo',
+  '/documentation',
+  '/tutorials',
+  '/blog',
+  '/support',
+  '/subscriptions'
+]
+
+// Check if route is public
+const isPublicRoute = (path: string): boolean => {
+  return publicRoutes.some(route => path.startsWith(route))
+}
+
+// Get user from JWT token (without database lookup for middleware)
+const getUserFromToken = async (token: string) => {
+  try {
+    const decoded = validateAccessToken(token)
+    
+    // Return basic user info from token without database lookup
+    // Database validation happens in API routes
+    return {
+      uuid: decoded.userId,
+      email: decoded.email,
+      name: null, // Will be populated in API routes
+      avatar: null,
+      plan: 'FREE', // Default plan
+      emailVerified: true,
+      authProvider: 'local'
+    }
+  } catch (error) {
+    return null
+  }
+}
+
+// Security headers
 const securityHeaders = {
   'X-DNS-Prefetch-Control': 'on',
   'X-Frame-Options': 'DENY',
@@ -11,18 +54,12 @@ const securityHeaders = {
   'Permissions-Policy': 'camera=(),microphone=(),geolocation=(),payment=()',
 }
 
-// Rate limiting store
+// Rate limiting for API routes
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
 const RATE_LIMIT_WINDOW = 60000
 const RATE_LIMIT_MAX = 100
 
-function getClientIP(req: NextRequest): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
-         req.headers.get('x-real-ip') || 
-         'unknown'
-}
-
-function checkRateLimit(ip: string, path: string): { allowed: boolean; remaining: number } {
+const checkRateLimit = (ip: string, path: string): { allowed: boolean; remaining: number } => {
   const key = `${ip}:${path}`
   const now = Date.now()
   const record = rateLimitStore.get(key)
@@ -40,109 +77,53 @@ function checkRateLimit(ip: string, path: string): { allowed: boolean; remaining
   return { allowed: true, remaining: RATE_LIMIT_MAX - record.count }
 }
 
-const isPublicRoute = createRouteMatcher([
-  '/',
-  '/sign-in(.*)',
-  '/sign-up(.*)',
-  '/api/webhooks(.*)',
-  '/p/(.*)',
-  '/terms-of-service',
-  '/privacy-policy',
-  '/3d-demo',
-  '/documentation',
-  '/tutorials',
-  '/blog',
-  '/support',
-  '/subscriptions',
-])
-
-/**
- * Ensures user profile exists in Supabase after Clerk authentication
- */
-async function ensureUserProfileInSupabase(userId: string, userEmail: string, userName?: string, userAvatar?: string) {
-  // Get Supabase configuration
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-  // Skip Supabase operations if credentials are not configured
-  if (!supabaseUrl || !supabaseServiceKey || 
-      supabaseUrl === 'https://your-project.supabase.co' || 
-      supabaseServiceKey === 'your-service-role-key') {
-        return
-  }
-
-  // Use service role client for admin operations
-  const { createClient } = await import('@supabase/supabase-js')
-  const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    }
-  })
-
-  try {
-    // Check if profile exists
-    const { data: existingProfile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('clerk_id', userId)
-      .single()
-
-    // If profile doesn't exist, create it
-    if (!existingProfile) {
-      const profileData = {
-        clerk_id: userId,
-        email: userEmail,
-        name: userName || 'User',
-        avatar_url: userAvatar || null,
-        plan: 'FREE',
-        ai_generations_used: 0,
-        ai_generations_limit: 10,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }
-
-      await supabase.from('profiles').insert(profileData)
-    }
-  } catch (error) {
-        // Continue with request even if profile operations fail
-  }
+const getClientIP = (req: NextRequest): string => {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+         req.headers.get('x-real-ip') || 
+         'unknown'
 }
 
-export default clerkMiddleware(async (auth, req) => {
+// Main middleware function
+export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
-  
-  // Check if route is public
-  if (!isPublicRoute(req)) {
-    try {
-      auth.protect()
-      
-      // After authentication, ensure user profile exists in Supabase
-      const { userId } = await auth()
-      if (userId) {
-        try {
-          // Get user information from Clerk headers
-          const userEmail = req.headers.get('x-clerk-email') || ''
-          const userName = req.headers.get('x-clerk-name') || undefined
-          const userAvatar = req.headers.get('x-clerk-avatar') || undefined
 
-          // Ensure profile exists in Supabase (this function has its own validation)
-          await ensureUserProfileInSupabase(userId, userEmail, userName, userAvatar)
-        } catch (error) {
-                    // Continue with request even if profile creation fails
-        }
-      }
-    } catch (error) {
-      // If auth.protect() fails, redirect to sign-in
-      const signInUrl = new URL('/sign-in', req.url)
-      signInUrl.searchParams.set('redirect_url', pathname)
-      return NextResponse.redirect(signInUrl)
-    }
+  // Skip middleware for static files and public routes
+  if (pathname.startsWith('/_next') || 
+      pathname.startsWith('/api/health') ||
+      pathname.includes('.') || 
+      isPublicRoute(pathname)) {
+    return NextResponse.next()
+  }
+
+  // Get token from cookie
+  const token = req.cookies.get(COOKIE_CONFIG.accessToken.name)?.value
+
+  if (!token) {
+    // Redirect to sign-in for protected routes
+    const signInUrl = new URL('/sign-in', req.url)
+    signInUrl.searchParams.set('redirect_url', pathname)
+    return NextResponse.redirect(signInUrl)
+  }
+
+  // Validate token and get user
+  const user = await getUserFromToken(token)
+
+  if (!user) {
+    // Clear invalid token and redirect
+    const response = NextResponse.redirect(new URL('/sign-in', req.url))
+    response.cookies.delete(COOKIE_CONFIG.accessToken.name)
+    response.cookies.delete(COOKIE_CONFIG.refreshToken.name)
+    return response
   }
 
   // Create response and apply security headers
   const response = NextResponse.next()
   
+  // Add user info to request headers for API routes
+  response.headers.set('x-user-id', user.uuid)
+  response.headers.set('x-user-email', user.email)
+  response.headers.set('x-user-plan', user.plan)
+
   // Apply security headers
   Object.entries(securityHeaders).forEach(([key, value]) => {
     response.headers.set(key, value)
@@ -168,7 +149,7 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   return response
-})
+}
 
 export const config = {
   matcher: [

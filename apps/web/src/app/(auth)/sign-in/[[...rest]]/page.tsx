@@ -1,6 +1,6 @@
 "use client"
 
-import { SignIn } from "@clerk/nextjs"
+import SignInForm from '@/components/auth/sign-in-form'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { AuthNavigation } from '@/components/navigation/AuthNavigation'
 import { useScreenReader } from '@/hooks/use-accessibility'
@@ -121,7 +121,7 @@ export default function Page() {
             </div>
           )}
           
-          <SignIn />
+          <SignInForm />
           
           {/* Sign up link for deleted account users */}
           <div className="mt-6 text-center">

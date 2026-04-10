@@ -27,6 +27,7 @@
   box-sizing: border-box;
 }
 
+
 html {
   scroll-behavior: smooth;
 }
@@ -94,13 +95,15 @@ nav {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: 50;
   padding: 24px 80px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  transition: all 0.3s ease;
+  transition: background 0.3s ease, backdrop-filter 0.3s ease, padding 0.3s ease;
   background: linear-gradient(to bottom, rgba(4,3,2,0.8) 0%, transparent 100%);
+  isolation: isolate;
+  contain: layout style paint;
 }
 
 nav.scrolled {
@@ -152,14 +155,16 @@ nav.scrolled {
   text-transform: uppercase;
   text-decoration: none;
   font-weight: 500;
-  transition: all 0.3s;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
   border: none;
   cursor: pointer;
+  contain: layout style paint;
+  isolation: isolate;
 }
 
 .nav-cta:hover {
   background: var(--gold-light);
-  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(201, 169, 110, 0.3);
 }
 
 .interactive {
@@ -169,6 +174,7 @@ nav.scrolled {
   text-transform: uppercase;
   letter-spacing: 1px;
   transition: color 0.2s;
+  contain: layout style paint;
 }
 
 .interactive:hover {
@@ -311,6 +317,8 @@ nav.scrolled {
   gap: 15px;
   opacity: 0;
   transition: opacity 1s ease;
+  isolation: isolate;
+  contain: layout style paint;
 }
 
 .figure-eyes.revealed {
@@ -326,10 +334,10 @@ nav.scrolled {
   animation: window-open 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-/* Background animation on load */
-.film-frame.loaded .figure-wrap {
+/* Background animation on load - DISABLED to prevent vertical movement */
+/* .film-frame.loaded .figure-wrap {
   animation: figure-background-float 6s ease-in-out infinite;
-}
+} */
 
 @keyframes window-close {
   0% {
@@ -637,15 +645,17 @@ nav.scrolled {
   text-transform: uppercase;
   text-decoration: none;
   font-weight: 500;
-  transition: all 0.3s;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
   display: inline-block;
   border: none;
   cursor: pointer;
+  contain: layout style paint;
+  isolation: isolate;
 }
 
 .btn-primary-gold:hover {
   background: var(--gold-light);
-  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(201, 169, 110, 0.3);
 }
 
 .btn-ghost-gold {
@@ -657,15 +667,17 @@ nav.scrolled {
   text-transform: uppercase;
   text-decoration: none;
   font-weight: 400;
-  transition: all 0.3s;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
   display: inline-block;
   background: transparent;
   cursor: pointer;
+  contain: layout style paint;
+  isolation: isolate;
 }
 
 .btn-ghost-gold:hover {
   background: rgba(201, 169, 110, 0.08);
-  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(201, 169, 110, 0.15);
 }
 
 /* ── REVEAL ANIMATIONS ── */
@@ -727,6 +739,7 @@ nav.scrolled {
   border-bottom: 1px solid var(--gold);
   padding-bottom: 2px;
   transition: opacity 0.2s;
+  contain: layout style paint;
 }
 
 .see-all:hover {
@@ -746,14 +759,15 @@ nav.scrolled {
   align-items: center;
   padding: 24px 0;
   border-bottom: 1px solid var(--border);
-  transition: all 0.2s;
+  transition: background 0.2s ease;
   cursor: pointer;
+  contain: layout style paint;
 }
 
 .tour-date:hover {
   background: rgba(201, 169, 110, 0.03);
-  padding-left: 16px;
-  padding-right: 16px;
+  isolation: isolate;
+  contain: layout style paint;
 }
 
 .td-date {
@@ -811,8 +825,10 @@ nav.scrolled {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.2s ease, color 0.2s ease;
   font-family: var(--font-ui);
+  contain: layout style paint;
+  isolation: isolate;
 }
 
 .btn-tickets:hover {
@@ -985,7 +1001,9 @@ nav.scrolled {
   cursor: pointer;
   font-family: var(--font-ui);
   font-weight: 500;
-  transition: background 0.2s;
+  transition: background 0.2s ease;
+  contain: layout style paint;
+  isolation: isolate;
 }
 
 .newsletter-btn:hover {
@@ -1042,6 +1060,7 @@ footer {
   text-decoration: none;
   transition: color 0.2s;
   font-weight: 300;
+  contain: layout style paint;
 }
 
 .footer-links a:hover {
@@ -1071,6 +1090,7 @@ footer {
   color: var(--text-muted);
   text-decoration: none;
   transition: color 0.2s;
+  contain: layout style paint;
 }
 
 .footer-legal a:hover {
@@ -1091,7 +1111,6 @@ footer {
 
 /* ── ENHANCED TOOL CARDS ── */
 .bg-dark\/50:hover {
-  transform: translateY(-4px);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
 }
 
@@ -1103,12 +1122,16 @@ html {
 
 /* ── ENHANCED GALLERY ITEMS ── */
 .gallery-item {
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+              filter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  contain: layout style paint;
+  will-change: transform, filter;
 }
 
 .gallery-item:hover {
-  transform: scale(1.02);
-  z-index: 10;
+  transform: scale(1.01);
+  filter: brightness(1.05);
+  isolation: isolate;
 }
 
 /* ── NEWSLETTER ENHANCEMENTS ── */
@@ -1276,14 +1299,17 @@ html {
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: border-color 0.3s ease,
+              box-shadow 0.3s ease;
   cursor: pointer;
+  contain: layout style paint;
+  will-change: border-color, box-shadow;
 }
 
 .project-card:hover {
-  transform: translateY(-4px);
   border-color: var(--gold);
-  box-shadow: 0 20px 40px rgba(201, 169, 110, 0.2);
+  box-shadow: 0 12px 24px rgba(201, 169, 110, 0.15);
+  isolation: isolate;
 }
 
 /* Settings Page */
@@ -1574,8 +1600,12 @@ html {
   padding: 40px;
   position: relative;
   overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+              border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+  contain: layout style paint;
+  will-change: transform, border-color, box-shadow;
 }
 
 .tool-card::before {
@@ -1596,11 +1626,11 @@ html {
 
 .tool-card:hover {
   border-color: var(--gold);
-  transform: translateY(-8px);
   box-shadow: 
-    0 20px 40px rgba(0, 0, 0, 0.4),
+    0 12px 24px rgba(0, 0, 0, 0.3),
     0 0 0 1px rgba(201, 169, 110, 0.1),
     inset 0 1px 0 rgba(201, 169, 110, 0.1);
+  isolation: isolate;
 }
 
 .tool-card-border {
@@ -1648,7 +1678,8 @@ html {
 .tool-card:hover .tool-icon {
   background: linear-gradient(135deg, rgba(201, 169, 110, 0.25) 0%, rgba(201, 169, 110, 0.1) 100%);
   border-color: rgba(201, 169, 110, 0.4);
-  transform: scale(1.05);
+  transform: scale(1.02);
+  contain: layout style paint;
 }
 
 .tool-icon-glow {
@@ -1817,8 +1848,12 @@ html {
   padding: 40px;
   position: relative;
   overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+              border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+  contain: layout style paint;
+  will-change: transform, border-color, box-shadow;
 }
 
 .feature-card::before {
@@ -1839,11 +1874,11 @@ html {
 
 .feature-card:hover {
   border-color: var(--gold);
-  transform: translateY(-8px);
   box-shadow: 
-    0 20px 40px rgba(0, 0, 0, 0.4),
+    0 12px 24px rgba(0, 0, 0, 0.3),
     0 0 0 1px rgba(201, 169, 110, 0.1),
     inset 0 1px 0 rgba(201, 169, 110, 0.1);
+  isolation: isolate;
 }
 
 .feature-card.highlight {
@@ -1905,7 +1940,8 @@ html {
 .feature-card:hover .feature-icon {
   background: linear-gradient(135deg, rgba(201, 169, 110, 0.25) 0%, rgba(201, 169, 110, 0.1) 100%);
   border-color: rgba(201, 169, 110, 0.4);
-  transform: scale(1.05);
+  transform: scale(1.02);
+  contain: layout style paint;
 }
 
 .feature-icon-glow {
@@ -2127,7 +2163,7 @@ html {
 
 .stat-item:hover {
   background: rgba(201, 169, 110, 0.08);
-  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(201, 169, 110, 0.15);
 }
 
 .stat-number {
@@ -2194,7 +2230,6 @@ html {
 
 .value-card:hover {
   border-color: var(--gold);
-  transform: translateY(-4px);
   box-shadow: 0 20px 40px rgba(201, 169, 110, 0.15);
 }
 
@@ -2248,7 +2283,6 @@ html {
 
 .team-member:hover {
   border-color: var(--gold);
-  transform: translateY(-4px);
   box-shadow: 0 20px 40px rgba(201, 169, 110, 0.15);
 }
 
