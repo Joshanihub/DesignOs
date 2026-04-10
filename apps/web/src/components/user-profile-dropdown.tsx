@@ -2,8 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import { useUser, useClerk } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
+import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { 
   User, 
@@ -18,8 +18,7 @@ import {
 import { useFlowManager } from '@/lib/flow-system'
 
 export function UserProfileDropdown() {
-  const { user, isSignedIn } = useUser()
-  const { signOut } = useClerk()
+  const { user, isSignedIn, signOut } = useAuth()
   const router = useRouter()
   const { hasCompletedOnboarding } = useFlowManager()
   const [isOpen, setIsOpen] = useState(false)
@@ -46,12 +45,12 @@ export function UserProfileDropdown() {
     return null
   }
 
-  const userInitial = user?.firstName?.charAt(0) || 
-                     user?.primaryEmailAddress?.emailAddress?.charAt(0) || 
+  const userInitial = user?.name?.charAt(0) || 
+                     user?.email?.charAt(0) || 
                      'U'
 
-  const displayName = user?.firstName || 
-                     user?.primaryEmailAddress?.emailAddress?.split('@')[0] || 
+  const displayName = user?.name || 
+                     user?.email?.split('@')[0] || 
                      'User'
 
   return (
@@ -84,7 +83,7 @@ export function UserProfileDropdown() {
                   {displayName}
                 </p>
                 <p className="text-xs text-[var(--text-muted)] truncate">
-                  {user?.primaryEmailAddress?.emailAddress}
+                  {user?.email}
                 </p>
               </div>
             </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useUser } from '@clerk/nextjs'
+import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { UserProfileDropdown } from '@/components/user-profile-dropdown'
 import { useFlowManager } from '@/lib/flow-system'
@@ -14,7 +14,7 @@ import { Plus, Sparkles } from 'lucide-react'
  */
 export function AuthenticatedNavigation() {
   const pathname = usePathname()
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useAuth()
   const { hasCompletedOnboarding } = useFlowManager()
 
   if (!isSignedIn) return null

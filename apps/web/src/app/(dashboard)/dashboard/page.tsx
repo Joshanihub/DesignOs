@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from "react"
 import { useParams } from "next/navigation"
-import { useUser, SignOutButton } from "@clerk/nextjs"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { useToast } from '@/components/ui/use-toast'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader, useKeyboardNavigation } from '@/hooks/use-accessibility'
+import { useAuth } from '@/hooks/use-auth'
 import { SkeletonCanvas, SkeletonLayerPanel, SkeletonPropertiesPanel } from '@/components/loading'
 import { useFlowManager } from '@/lib/flow-system'
 import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
@@ -48,7 +48,7 @@ import {
 
 export default function DashboardPage() {
   const params = useParams()
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn, isLoading, signOut } = useAuth()
   const router = useRouter()
   const { announce } = useScreenReader()
   const { toast } = useToast()
@@ -319,19 +319,20 @@ export default function DashboardPage() {
                 <div className="h-6 w-px bg-[var(--border)]" aria-hidden="true"></div>
                 <div className="flex items-center gap-2">
                   <div className="text-xs text-[var(--text-muted)]">
-                    {user?.firstName || user?.emailAddresses?.[0]?.emailAddress || 'User'}
+                    {user?.name || user?.email || 'User'}
                   </div>
-                  <SignOutButton>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="text-[var(--text-muted)] hover:text-red-400"
-                      onClick={() => announce('Signing out...')}
-                      aria-label="Sign out of DesignOS"
-                    >
-                      <LogOut className="w-4 h-4" aria-hidden="true" />
-                    </Button>
-                  </SignOutButton>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-[var(--text-muted)] hover:text-red-400"
+                    onClick={() => {
+                      announce('Signing out...')
+                      signOut()
+                    }}
+                    aria-label="Sign out of DesignOS"
+                  >
+                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                  </Button>
                 </div>
               </div>
             </div>

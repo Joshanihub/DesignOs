@@ -4,7 +4,7 @@
  */
 
 import { useRouter } from 'next/navigation'
-import { useUser } from '@clerk/nextjs'
+import { useAuth } from '@/hooks/use-auth'
 import { useState, useEffect } from 'react'
 
 // Flow Types
@@ -394,7 +394,7 @@ export const DEPLOYMENT_PLATFORMS = {
 // Main Flow Manager Hook
 export function useFlowManager() {
   const router = useRouter()
-  const { isSignedIn, user } = useUser()
+  const { isSignedIn, user } = useAuth()
   const [onboardingStatus, setOnboardingStatus] = useState<boolean | null>(null)
   const [statusChecked, setStatusChecked] = useState(false)
 

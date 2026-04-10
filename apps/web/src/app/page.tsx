@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
-import { useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader, useReducedMotion, useFocusManagement } from '@/hooks/use-accessibility'
 import { useDebounce, useThrottle, usePerformanceMonitor } from '@/hooks/use-performance'
+import { useAuth } from '@/hooks/use-auth'
 // import { ProfileCompletionBanner } from '@/components/profile-completion-banner' // REMOVED - conflicting component
 import { Sparkles } from 'lucide-react'
 import { useFlowManager } from '@/lib/flow-system'
@@ -26,7 +26,7 @@ import {
 
 
 export default function HomePage() {
-  const { isSignedIn, user } = useUser()
+  const { isSignedIn, user, isLoading: authLoading } = useAuth()
   const router = useRouter()
   const { navigateToFlow, navigateToDesignFlow, hasCompletedOnboarding, isOnboardingLoading } = useFlowManager()
   // Removed conflicting user flow manager
