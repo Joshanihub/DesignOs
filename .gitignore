@@ -97,3 +97,29 @@ temp/
 **/*.sql
 **/DATABASE_*.md
 **/SETUP_*.md
+
+# Test files and debug scripts (contain sensitive info)
+**/test-*.js
+**/test-*.html
+**/debug-*.js
+**/fix-*.js
+**/check-*.js
+**/diagnose-*.js
+**/execute-*.js
+**/direct-*.js
+**/simple-*.js
+**/add-*.js
+**/complete-*.js
+
+# Security audit files
+**/audit-report.json
+**/security-audit-report.json
+**/dependency-security-report.json
+
+# Temporary auth files
+**/auth-flow.html
+**/test-auth*.html
+
+# Backup and schema files
+**/schema-backup.prisma
+**/schema-clean.prisma
