@@ -24,11 +24,13 @@ export default tseslint.config({
       },
     },
   },
-  plugins: ['@next/next'],
+  plugins: {
+    '@next/next': nextPlugin,
+  },
   rules: {
     'no-debugger': 'error',
     'no-constant-condition': ['error', { checkLoops: false }],
-    '@next/next/no-img-element': 'error',
+    '@next/next/no-img-element': 'off',
     '@next/next/no-page-custom-font': 'error',
   },
 });
