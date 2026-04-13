@@ -1,4 +1,5 @@
 import tseslint from 'typescript-eslint'
+import nextPlugin from '@next/eslint-plugin-next'
 
 export default tseslint.config({
   ignores: ['.next/**', 'node_modules/**', 'coverage/**'],
@@ -23,8 +24,11 @@ export default tseslint.config({
       },
     },
   },
+  plugins: ['@next/next'],
   rules: {
     'no-debugger': 'error',
     'no-constant-condition': ['error', { checkLoops: false }],
+    '@next/next/no-img-element': 'error',
+    '@next/next/no-page-custom-font': 'error',
   },
 });

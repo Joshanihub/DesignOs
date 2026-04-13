@@ -27,7 +27,6 @@ const nextConfig = {
   
   // Disable SWC minification to avoid patching issues
   experimental: {
-    swcMinifyVersion: 'legacy',
     forceSwcTransforms: false,
   },
   
