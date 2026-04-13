@@ -2,5 +2,5 @@
   "framework": "nextjs",
   "buildCommand": "npm run build",
   "outputDirectory": ".next",
-  "installCommand": "cd ../.. && npm install && cd packages/db && npm run build && cd ../types && npm run build && cd ../ui && npm run build"
+  "installCommand": "cd ../.. && npm install && cd packages/supabase && npm run build && cd packages/db && npm run build && cd packages/types && npm run build && cd packages/ui && npm run build"
 }
