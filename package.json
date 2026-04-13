@@ -30,6 +30,8 @@
     "db:report": "tsx scripts/db-optimize.ts all",
     "db:cleanup": "tsx scripts/db-optimize.ts cleanup",
     "security:apply-rls": "scripts/apply-rls.bat",
+    "security:optimize-rls": "scripts/apply-rls-optimizations.bat",
+    "security:test-rls": "tsx scripts/test-rls-policies.ts",
     "secrets:scan": "node scripts/scan-secrets.js",
     "secrets:check": "git diff --cached --name-only | node scripts/scan-secrets.js",
     "pre-commit": "npm run secrets:check",

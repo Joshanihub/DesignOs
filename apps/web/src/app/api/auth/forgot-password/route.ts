@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { db } from '@designos/db'
+import { createAdminClient } from '@/utils/supabase/server'
 import { generatePasswordResetToken, generatePasswordResetExpires, isValidEmail, checkAuthRateLimit, getClientIP, hashToken } from '@/lib/auth/auth-utils'
 import { sendPasswordResetEmail } from '@/lib/email/email-service'
 
@@ -33,17 +33,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Initialize Supabase admin client
+    const supabase = createAdminClient()
+
     // Find user by email
-    const user = await db?.user.findUnique({
-      where: { email: validatedData.email.toLowerCase() },
-      select: {
-        uuid: true,
-        email: true,
-        name: true,
-        authProvider: true,
-        passwordHash: true
-      }
-    })
+    const { data: user } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', validatedData.email.toLowerCase())
+      .single()
 
     // Always return success to prevent email enumeration attacks
     if (!user || user.authProvider !== 'local' || !user.passwordHash) {
@@ -57,15 +55,18 @@ export async function POST(req: NextRequest) {
     const resetToken = await generatePasswordResetToken()
     const resetExpires = generatePasswordResetExpires()
 
-    // Create password reset token (skip during build time)
-    if (process.env.NEXT_PHASE !== 'phase-production-build' && process.env.DISABLE_DB !== 'true') {
-      await (db as any)?.passwordResetToken?.create?.({
-        data: {
-          userId: user.uuid,
-          tokenHash: await hashToken(resetToken),
-          expiresAt: resetExpires
-        }
+    // Create password reset token
+    const { error: tokenError } = await supabase
+      .from('password_reset_tokens')
+      .insert({
+        user_id: user.id,
+        token_hash: await hashToken(resetToken),
+        expires_at: resetExpires
       })
+
+    if (tokenError) {
+      console.error('Error creating password reset token:', tokenError)
+      // Continue anyway to prevent email enumeration
     }
 
     // Send password reset email

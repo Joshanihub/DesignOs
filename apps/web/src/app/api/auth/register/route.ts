@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { db } from '@designos/db'
+import { createAdminClient } from '@/utils/supabase/server'
 import { hashPassword, isValidEmail, validatePasswordStrength, checkAuthRateLimit, getClientIP, generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
 
@@ -45,10 +45,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Initialize Supabase admin client
+    const supabase = createAdminClient()
+
     // Check if user already exists
-    const existingUser = await db?.user.findUnique({
-      where: { email: validatedData.email.toLowerCase() }
-    })
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('id')
+      .eq('email', validatedData.email.toLowerCase())
+      .single()
 
     if (existingUser) {
       return NextResponse.json(
@@ -61,29 +66,25 @@ export async function POST(req: NextRequest) {
     const passwordHash = await hashPassword(validatedData.password)
 
     // Create user
-    const user = await db?.user.create({
-        data: {
-          uuid: crypto.randomUUID(),
-          email: validatedData.email.toLowerCase(),
-          name: validatedData.name,
-          passwordHash,
-          authProvider: 'local',
-          emailVerified: false, // Will require email verification
-          plan: 'FREE',
-          aiGenerationsUsed: 0,
-          aiGenerationsLimit: 10
-        },
-      select: {
-        uuid: true,
-        email: true,
-        name: true,
-        plan: true,
-        emailVerified: true,
-        createdAt: true
-      }
-    })
+    const { data: user, error: createError } = await supabase
+      .from('users')
+      .insert({
+        id: crypto.randomUUID(),
+        uuid: crypto.randomUUID(),
+        email: validatedData.email.toLowerCase(),
+        name: validatedData.name,
+        passwordhash: passwordHash,
+        authprovider: 'local',
+        emailverified: false, // Will require email verification
+        plan: 'FREE',
+        aigenerationsused: 0,
+        aigenerationslimit: 10
+      })
+      .select()
+      .single()
 
-    if (!user) {
+    if (createError || !user) {
+      console.error('Error creating user:', createError)
       return NextResponse.json(
         { error: 'Failed to create user account' },
         { status: 500 }
@@ -95,17 +96,17 @@ export async function POST(req: NextRequest) {
     const refreshToken = await generateRefreshToken(user.uuid)
 
     // Create session record
-    await db?.userSession.create({
-      data: {
-        userId: user.uuid,
-        tokenHash: await hashToken(accessToken),
-        refreshTokenHash: await hashToken(refreshToken),
-        deviceFingerprint: await generateDeviceFingerprint(req.headers.get('user-agent') || '', clientIP),
-        ipAddress: clientIP,
-        userAgent: req.headers.get('user-agent') || '',
-        expiresAt: new Date(Date.now() + 15 * 60 * 1000) // 15 minutes
-      }
-    })
+    await supabase
+      .from('user_sessions')
+      .insert({
+        user_id: user.id,
+        token_hash: await hashToken(accessToken),
+        refresh_token_hash: await hashToken(refreshToken),
+        device_fingerprint: await generateDeviceFingerprint(req.headers.get('user-agent') || '', clientIP),
+        ip_address: clientIP,
+        user_agent: req.headers.get('user-agent') || '',
+        expires_at: new Date(Date.now() + 15 * 60 * 1000) // 15 minutes
+      })
 
     // TODO: Send email verification
     // await sendEmailVerification(user.email)

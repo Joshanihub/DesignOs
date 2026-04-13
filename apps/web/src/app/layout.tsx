@@ -14,6 +14,13 @@ export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'DesignOS - AI-Powered Design Studio',
   description: 'Create stunning designs with AI. Generate, edit, and export production-ready websites and applications.',
+  icons: {
+    icon: [
+      { url: '/icons/app-image.png', sizes: 'any', type: 'image/png' },
+      { url: '/favicon.ico', sizes: 'any' }
+    ],
+    apple: { url: '/icons/app-image.png', sizes: 'any', type: 'image/png' },
+  },
 }
 
 export default function RootLayout({

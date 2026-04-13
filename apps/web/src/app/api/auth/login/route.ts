@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { db } from '@designos/db'
+import { createAdminClient } from '@/utils/supabase/server'
 import { verifyPassword, isValidEmail, checkAuthRateLimit, getClientIP, generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
 
@@ -35,21 +35,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Initialize Supabase admin client
+    const supabase = createAdminClient()
+
     // Find user by email
-    const user = await db?.user.findUnique({
-      where: { email: validatedData.email.toLowerCase() },
-      select: {
-        uuid: true,
-        email: true,
-        name: true,
-        passwordHash: true,
-        authProvider: true,
-        emailVerified: true,
-        plan: true,
-        loginAttempts: true,
-        lockedUntil: true
-      }
-    })
+    const { data: user } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', validatedData.email.toLowerCase())
+      .single()
 
     if (!user) {
       return NextResponse.json(
@@ -79,13 +73,13 @@ export async function POST(req: NextRequest) {
 
     if (!isPasswordValid) {
       // Increment login attempts
-      await db?.user.update({
-        where: { uuid: user.uuid },
-        data: {
-          loginAttempts: user.loginAttempts + 1,
-          lockedUntil: user.loginAttempts + 1 >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : user.lockedUntil
-        }
-      })
+      await supabase
+        .from('users')
+        .update({
+          loginattempts: user.loginattempts + 1,
+          lockeduntil: user.loginattempts + 1 >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : user.lockeduntil
+        })
+        .eq('id', user.id)
 
       return NextResponse.json(
         { error: 'Invalid email or password' },
@@ -94,14 +88,14 @@ export async function POST(req: NextRequest) {
     }
 
     // Reset login attempts on successful login
-    await db?.user.update({
-      where: { uuid: user.uuid },
-      data: {
-        loginAttempts: 0,
-        lockedUntil: null,
-        lastLoginAt: new Date()
-      }
-    })
+    await supabase
+      .from('users')
+      .update({
+        loginattempts: 0,
+        lockeduntil: null,
+        lastloginat: new Date()
+      })
+      .eq('id', user.id)
 
     // Generate JWT tokens
     const accessToken = await generateAccessToken(user.uuid, user.email)
@@ -111,17 +105,17 @@ export async function POST(req: NextRequest) {
     const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', clientIP)
     const expiresAt = new Date(Date.now() + (validatedData.rememberMe ? 7 * 24 * 60 * 60 * 1000 : 15 * 60 * 1000)) // 7 days or 15 minutes
 
-    await db?.userSession.create({
-      data: {
-        userId: user.uuid,
-        tokenHash: await hashToken(accessToken),
-        refreshTokenHash: await hashToken(refreshToken),
-        deviceFingerprint,
-        ipAddress: clientIP,
-        userAgent: req.headers.get('user-agent') || '',
-        expiresAt
-      }
-    })
+    await supabase
+      .from('user_sessions')
+      .insert({
+        user_id: user.id,
+        token_hash: await hashToken(accessToken),
+        refresh_token_hash: await hashToken(refreshToken),
+        device_fingerprint: deviceFingerprint,
+        ip_address: clientIP,
+        user_agent: req.headers.get('user-agent') || '',
+        expires_at: expiresAt
+      })
 
     // Set secure HTTP-only cookies
     const response = NextResponse.json({
