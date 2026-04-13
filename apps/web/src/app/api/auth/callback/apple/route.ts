@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@designos/db'
+import { cookies } from 'next/headers'
+import { createAdminClient } from '@/utils/supabase/server'
 import { exchangeCodeForToken, normalizeUserData, verifyOAuthState } from '@/lib/auth/oauth-utils'
 import { generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
+
+// Helper function to generate UUID
+function generateUUID(): string {
+  return crypto.randomUUID()
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,7 +16,7 @@ export async function POST(req: NextRequest) {
     const code = formData.get('code') as string
     const state = formData.get('state') as string
     const error = formData.get('error') as string
-    const user = formData.get('user') as string // Apple sends user info in form post
+    const appleUser = formData.get('user') as string // Apple sends user info in form post
 
     // Handle OAuth errors
     if (error) {
@@ -44,9 +50,9 @@ export async function POST(req: NextRequest) {
 
     // Parse user info if provided
     let userInfo = null
-    if (user) {
+    if (appleUser) {
       try {
-        userInfo = JSON.parse(user)
+        userInfo = JSON.parse(appleUser)
       } catch (e) {
         console.error('Failed to parse Apple user info:', e)
       }
@@ -61,88 +67,79 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Find or create user
-    let dbUser = await db?.user.findUnique({
-      where: { email: normalizedUser.email.toLowerCase() },
-      select: {
-        uuid: true,
-        email: true,
-        name: true,
-        plan: true,
-        emailVerified: true,
-        authProvider: true
-      }
-    })
+    // Initialize Supabase admin client for consistent access
+    const supabase = createAdminClient()
 
-    if (!dbUser) {
-      // Create new user
-      dbUser = await db?.user.create({
-        data: {
-          uuid: crypto.randomUUID(),
+    // Find or create user
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', normalizedUser.email.toLowerCase())
+      .single()
+
+    let user: any
+    if (!existingUser) {
+      // Create new user with proper snake_case field names
+      const { data: newUser, error: createError } = await supabase
+        .from('users')
+        .insert({
+          id: generateUUID(), // Primary key
+          uuid: generateUUID(),
           email: normalizedUser.email.toLowerCase(),
           name: normalizedUser.name || normalizedUser.email.split('@')[0],
-          authProvider: 'apple',
-          emailVerified: true, // Apple verifies email
+          authprovider: 'apple',
+          emailverified: true, // Apple verifies email
           plan: 'FREE',
-          aiGenerationsUsed: 0,
-          aiGenerationsLimit: 10
-        },
-        select: {
-          uuid: true,
-          email: true,
-          name: true,
-          plan: true,
-          emailVerified: true,
-          authProvider: true
-        }
-      })
-    } else if (dbUser.authProvider !== 'apple') {
+          aigenerationsused: 0,
+          aigenerationslimit: 10
+        })
+        .select()
+        .single()
+
+      if (createError) {
+        console.error('Error creating user:', createError)
+        return NextResponse.redirect(
+          new URL('/sign-in?error=user_creation_failed', req.url)
+        )
+      }
+      user = newUser
+    } else if (existingUser.authprovider !== 'apple') {
       // User exists with different auth provider
       return NextResponse.redirect(
         new URL('/sign-in?error=account_exists_with_different_provider', req.url)
       )
+    } else {
+      user = existingUser
     }
 
     // Check if social account already exists
-    const existingSocialAccount = await db?.socialAccount.findFirst({
-      where: {
-        provider: 'apple',
-        providerUserId: normalizedUser.providerId
-      }
-    })
+    const { data: existingSocialAccount } = await supabase
+      .from('social_accounts')
+      .select('*')
+      .eq('provider_user_id', normalizedUser.providerId)
+      .eq('provider', 'apple')
+      .single()
 
     if (!existingSocialAccount) {
       // Link social account
-      await db?.socialAccount.create({
-        data: {
-          userId: dbUser!.uuid,
+      const { error: socialError } = await supabase
+        .from('social_accounts')
+        .insert({
+          user_id: user.id,
           provider: 'apple',
-          providerUserId: normalizedUser.providerId,
-          providerEmail: normalizedUser.provideremail,
-          providerData: normalizedUser.providerdata
-        }
-      })
+          provider_user_id: normalizedUser.providerId,
+          provider_email: normalizedUser.provideremail,
+          provider_data: normalizedUser.providerdata
+        })
+
+      if (socialError) {
+        console.error('Error creating social account:', socialError)
+      }
     }
 
     // Generate JWT tokens
-    const accessToken = await generateAccessToken(dbUser.uuid, dbUser.email)
-    const refreshToken = await generateRefreshToken(dbUser.uuid)
-
-    // Create session record
-    const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', 'unknown')
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days for social login
-
-    await db?.userSession.create({
-      data: {
-        userId: dbUser.uuid,
-        tokenHash: await hashToken(accessToken),
-        refreshTokenHash: await hashToken(refreshToken),
-        deviceFingerprint,
-        ipAddress: 'unknown',
-        userAgent: req.headers.get('user-agent') || '',
-        expiresAt
-      }
-    })
+    const accessToken = await generateAccessToken(user.uuid, user.email)
+    const refreshToken = await generateRefreshToken(user.uuid)
 
     // Clear OAuth cookies
     const response = NextResponse.redirect(

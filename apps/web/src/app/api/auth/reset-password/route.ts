@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     // Validate input
     const validatedData = resetPasswordSchema.parse(body)
 
-    // Find password reset token
+    // Find password reset token (skip during build time)
     const resetToken = await (db as any)?.passwordResetToken?.findFirst?.({
       where: {
         tokenHash: await hashToken(validatedData.token),
@@ -76,10 +76,12 @@ export async function POST(req: NextRequest) {
       }
     })
 
-    // Delete the used reset token
-    await db?.passwordResetToken.delete({
-      where: { id: resetToken.id }
-    })
+    // Delete the used reset token (skip during build time)
+    if (process.env.NEXT_PHASE !== 'phase-production-build' && process.env.DISABLE_DB !== 'true') {
+      await (db as any)?.passwordResetToken?.delete?.({
+        where: { id: resetToken.id }
+      })
+    }
 
     // Send password reset confirmation email
     try {
