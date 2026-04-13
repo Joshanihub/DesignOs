@@ -2,17 +2,19 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
 // Using custom useAuth hook
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Button } from '@/components/ui/button'
 import { UserProfileDropdown } from '@/components/user-profile-dropdown'
 import { useFlowManager } from '@/lib/flow-system'
-import { Plus, Sparkles } from 'lucide-react'
+import { Plus, Sparkles, ChevronDown, BookOpen, Code, HelpCircle } from 'lucide-react'
 
 export function Navigation() {
   const pathname = usePathname()
   const { user, isSignedIn } = useUnifiedAuth()
   const { hasCompletedOnboarding, navigateToDesignFlow, isOnboardingLoading } = useFlowManager()
+  const [isDocsDropdownOpen, setIsDocsDropdownOpen] = useState(false)
 
   const getButtonText = () => {
     if (!hasCompletedOnboarding()) {
@@ -84,6 +86,15 @@ export function Navigation() {
         </li>
         <li>
           <Link 
+            href="/design-intelligence" 
+            className={`interactive ${pathname === '/design-intelligence' ? 'active' : ''}`} 
+            role="menuitem"
+          >
+            Design Intelligence
+          </Link>
+        </li>
+        <li>
+          <Link 
             href="/dashboard" 
             className={`interactive ${pathname === '/dashboard' ? 'active' : ''}`} 
             role="menuitem"
@@ -99,6 +110,52 @@ export function Navigation() {
           >
             Projects
           </Link>
+        </li>
+        <li className="relative">
+          <button
+            className={`interactive flex items-center ${pathname.startsWith('/docs') ? 'active' : ''}`}
+            onClick={() => setIsDocsDropdownOpen(!isDocsDropdownOpen)}
+            role="menuitem"
+            aria-haspopup="true"
+            aria-expanded={isDocsDropdownOpen}
+          >
+            Documentation
+            <ChevronDown className="w-4 h-4 ml-1" />
+          </button>
+          {isDocsDropdownOpen && (
+            <ul className="absolute top-full left-0 mt-2 w-48 bg-[var(--dark2)] border border-[var(--gold)]/20 rounded-lg shadow-lg z-50">
+              <li>
+                <Link 
+                  href="/docs/api" 
+                  className="flex items-center px-4 py-2 text-[var(--text)] hover:bg-[var(--gold)]/10 hover:text-[var(--gold)] transition-colors"
+                  role="menuitem"
+                >
+                  <Code className="w-4 h-4 mr-2" />
+                  API Documentation
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/docs/components" 
+                  className="flex items-center px-4 py-2 text-[var(--text)] hover:bg-[var(--gold)]/10 hover:text-[var(--gold)] transition-colors"
+                  role="menuitem"
+                >
+                  <BookOpen className="w-4 h-4 mr-2" />
+                  Components
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/docs/guides" 
+                  className="flex items-center px-4 py-2 text-[var(--text)] hover:bg-[var(--gold)]/10 hover:text-[var(--gold)] transition-colors"
+                  role="menuitem"
+                >
+                  <HelpCircle className="w-4 h-4 mr-2" />
+                  User Guides
+                </Link>
+              </li>
+            </ul>
+          )}
         </li>
         <li>
           <Link 
