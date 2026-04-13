@@ -29,8 +29,8 @@ export async function GET(req: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 600, // 10 minutes
-      domain: process.env.NODE_ENV === 'production' ? undefined : undefined // Let browser handle domain automatically
+      maxAge: 600 // 10 minutes
+      // NO DOMAIN - let browser handle automatically
     })
 
     return response
