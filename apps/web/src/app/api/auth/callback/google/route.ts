@@ -48,9 +48,9 @@ export async function GET(req: NextRequest) {
     console.log('- provider:', _provider)
     console.log('- codeVerifier:', codeVerifier)
 
-    // Verify state to prevent CSRF - simplified validation
-    // Google returns the full state, so we compare with stored state directly
-    const isValidState = state === storedState || (statePart && verifyOAuthState(state, statePart))
+    // Verify state to prevent CSRF
+    // Google returns the full state, so we extract and compare the state part
+    const isValidState = storedState ? verifyOAuthState(state, storedState) : false
     
     console.log('State validation:')
     console.log('- received state:', state)
@@ -202,7 +202,7 @@ export async function POST(req: NextRequest) {
 
     // Verify state to prevent CSRF
     const [statePart, _provider, codeVerifier] = storedState?.split('|') || []
-    const isValidState = state === storedState || (statePart && verifyOAuthState(state, statePart))
+    const isValidState = storedState ? verifyOAuthState(state, storedState) : false
 
     console.log('State validation:')
     console.log('- received state:', state)

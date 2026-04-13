@@ -258,10 +258,19 @@ export const verifyOAuthState = (state: string, storedState: string): boolean =>
     return false
   }
   
+  // Handle OAuth callback where Google returns full state
+  // Extract just the state part if it contains provider info
+  const receivedStatePart = state.split('|')[0]
+  const storedStatePart = storedState.split('|')[0]
+  
+  console.log('Extracted state parts:')
+  console.log('- receivedStatePart:', receivedStatePart)
+  console.log('- storedStatePart:', storedStatePart)
+  
   try {
     // Use constant-time comparison to prevent timing attacks
-    const stateBuffer = Buffer.from(state, 'utf8')
-    const storedStateBuffer = Buffer.from(storedState, 'utf8')
+    const stateBuffer = Buffer.from(receivedStatePart, 'utf8')
+    const storedStateBuffer = Buffer.from(storedStatePart, 'utf8')
     
     console.log('State buffer length:', stateBuffer.length)
     console.log('StoredState buffer length:', storedStateBuffer.length)
