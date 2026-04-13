@@ -40,7 +40,7 @@ export interface AgentPlan {
 }
 
 export interface AgentMemory {
-  userId: string;
+  user_id: string;
   preferences: {
     styles: string[];
     industries: string[];
@@ -96,7 +96,7 @@ export interface AgentSkill {
 }
 
 export interface AgentContext {
-  userId: string;
+  user_id: string;
   sessionId: string;
   memory: AgentMemory;
   plan?: AgentPlan;
@@ -519,7 +519,7 @@ export class DesignOSAgent {
         type,
         content,
         timestamp: new Date(),
-        userId: this.context.userId,
+        user_id: this.context.user_id,
         sessionId: this.context.sessionId,
         metadata
       };

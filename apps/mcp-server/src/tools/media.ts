@@ -721,7 +721,7 @@ export class MediaAPI {
         likes: photo.likes,
         views: photo.views || 0,
         downloads: photo.downloads || 0,
-        createdAt: photo.created_at,
+        createdat: photo.created_at,
         location: photo.location,
         camera: photo.exif,
       };
@@ -848,7 +848,7 @@ export class MediaAPI {
         likes: 0,
         views: 0,
         downloads: 0,
-        createdAt: photo.created_at,
+        createdat: photo.created_at,
         location: photo.location,
         camera: photo.camera,
       };

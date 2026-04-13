@@ -27,15 +27,15 @@ export const RATE_LIMITS = {
 
 // Input validation schemas
 export const schemas = {
-  userId: z.string().min(1).max(255), // Remove strict regex - Clerk IDs vary in format
+  user_id: z.string().min(1).max(255),
   projectId: z.string().uuid().min(1).max(255),
   projectName: z.string().min(1).max(100).regex(/^[a-zA-Z0-9\s\-_]+$/),
   projectDescription: z.string().max(1000).optional(),
   email: z.string().email().max(255),
   password: z.string().min(8).max(128).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/),
   searchQuery: z.string().min(1).max(100).regex(/^[a-zA-Z0-9\s\-_]+$/),
-  htmlContent: z.string().max(1000000), // 1MB limit
-  cssContent: z.string().max(500000),  // 500KB limit
+  htmlcontent: z.string().max(1000000), // 1MB limit
+  csscontent: z.string().max(500000),  // 500KB limit
   framework: z.enum(['HTML', 'REACT', 'VUE', 'NEXTJS', 'ANGULAR']),
   plan: z.enum(['FREE', 'PRO']),
 };
@@ -176,7 +176,7 @@ export const validateInput = <T>(schema: z.ZodSchema<T>, data: unknown): T => {
 
 // Security headers
 export const securityHeaders = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.stripe.com https://clerk.accounts.dev;",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://api.stripe.com;",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'X-XSS-Protection': '1; mode=block',

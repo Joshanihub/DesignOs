@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { SignOutButton } from '@clerk/nextjs'
+// Using custom sign out
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { SkeletonAuthForm } from '@/components/loading'
@@ -34,7 +34,7 @@ export default function SignOutPage() {
     // Clear any sensitive data
     localStorage.removeItem('designos_temp_data')
     
-    // Redirect after a short delay to allow Clerk to process
+    // Redirect after a short delay to complete sign-out
     setTimeout(() => {
       announce('Signed out successfully. Redirecting to homepage...')
       router.push('/')
@@ -106,14 +106,7 @@ export default function SignOutPage() {
             
             {/* Actions */}
             <div className="space-y-3">
-              <SignOutButton>
-                <Button
-                  onClick={handleSignOut}
-                  className="w-full bg-gold hover:bg-gold-light text-dark font-medium"
-                >
-                  Sign Out
-                </Button>
-              </SignOutButton>
+              <button onClick={() => window.location.href = '/api/auth/logout'}>Sign Out</button>
               
               <Button
                 onClick={handleGoBack}

@@ -8,6 +8,7 @@ const publicRoutes = [
   '/sign-up', 
   '/api/auth',
   '/api/webhooks',
+  '/api/health',
   '/p/',
   '/terms-of-service',
   '/privacy-policy',
@@ -32,13 +33,13 @@ const getUserFromToken = async (token: string) => {
     // Return basic user info from token without database lookup
     // Database validation happens in API routes
     return {
-      uuid: decoded.userId,
+      uuid: decoded.user_id,
       email: decoded.email,
       name: null, // Will be populated in API routes
       avatar: null,
       plan: 'FREE', // Default plan
-      emailVerified: true,
-      authProvider: 'local'
+      emailverified: true,
+      authprovider: 'local'
     }
   } catch (error) {
     return null
@@ -118,11 +119,6 @@ export default async function middleware(req: NextRequest) {
 
   // Create response and apply security headers
   const response = NextResponse.next()
-  
-  // Add user info to request headers for API routes
-  response.headers.set('x-user-id', user.uuid)
-  response.headers.set('x-user-email', user.email)
-  response.headers.set('x-user-plan', user.plan)
 
   // Apply security headers
   Object.entries(securityHeaders).forEach(([key, value]) => {

@@ -1,9 +1,11 @@
-import { createClient } from '@/utils/supabase/server';
-import { cookies } from 'next/headers';
 import { APIKeyManager } from './api-key-manager';
+import APIKeyStatusManager from './api-key-status';
+// Supabase server import removed - using database directly
+import { cookies } from 'next/headers';
+import { createClient } from '@/utils/supabase/server';
 
 export interface AIProviderConfig {
-  type: 'anthropic' | 'openai' | 'google' | 'cohere' | 'mistral';
+  type: 'anthropic' | 'openai' | 'google' | 'cohere' | 'mistral' | 'replicate';
   apiKey: string;
   model: string;
   userId?: string;
@@ -20,20 +22,36 @@ export interface AIResponse {
 
 export class AIProviderManager {
   // Get user's active API keys for a specific provider
-  static async getUserAPIKeys(userId: string, providerType: string) {
-    // Initialize Supabase client
+  static async getUserAPIKeys(userId: string, providerType: string): Promise<Array<{
+    id: string;
+    encryptedKey: string;
+    provider: string;
+    metadata: {
+      iv: string;
+      tag: string;
+    };
+  }>> {
     const cookieStore = await cookies()
     const supabase = createClient(cookieStore)
-
-    const { data } = await supabase
+    
+    const { data, error } = await supabase
       .from('user_api_keys')
-      .select('*')
+      .select('id, encrypted_key, metadata')
       .eq('user_id', userId)
       .eq('provider_type', providerType)
       .eq('is_active', true)
-      .order('last_used_at', { ascending: true }) // Use least recently used key first
-
-    return data || []
+    
+    if (error) {
+      console.error('Error fetching user API keys:', error)
+      return []
+    }
+    
+    return data?.map((key: any) => ({
+      id: key.id,
+      encryptedKey: key.encrypted_key,
+      provider: providerType,
+      metadata: key.metadata || { iv: '', tag: '' }
+    })) || []
   }
 
   // Get the best available API key for a provider
@@ -75,7 +93,7 @@ export class AIProviderManager {
     return null;
   }
 
-  // Generate AI response using the best available key
+  // Generate AI response with intelligent fallback and status monitoring
   static async generateResponse(
     userId: string,
     providerType: string,
@@ -83,76 +101,179 @@ export class AIProviderManager {
     prompt: string,
     options: any = {}
   ): Promise<AIResponse> {
-    const keyInfo = await this.getBestAPIKey(userId, providerType);
+    // Get provider ranking based on performance
+    const providerRanking = APIKeyStatusManager.getProviderRanking();
+    const allProviders = ['anthropic', 'openai', 'google', 'cohere', 'mistral', 'replicate'];
     
-    if (!keyInfo) {
-      throw new Error(`No API key available for ${providerType}. Please add your own API key in settings.`);
-    }
+    // Create ordered list: preferred provider first, then by performance ranking
+    const preferredOrder = providerType 
+      ? [providerType, ...allProviders.filter(p => p !== providerType)]
+      : providerRanking.map(r => r.provider).concat(allProviders.filter(p => !providerRanking.find(r => r.provider === p)));
+    
+    let lastError: Error | null = null;
 
-    try {
-      let response: AIResponse;
-
-      switch (providerType) {
-        case 'anthropic':
-          response = await this.generateAnthropicResponse(keyInfo.apiKey, model, prompt, options);
-          break;
-        case 'openai':
-          response = await this.generateOpenAIResponse(keyInfo.apiKey, model, prompt, options);
-          break;
-        case 'google':
-          response = await this.generateGoogleResponse(keyInfo.apiKey, model, prompt, options);
-          break;
-        case 'cohere':
-          response = await this.generateCohereResponse(keyInfo.apiKey, model, prompt, options);
-          break;
-        case 'mistral':
-          response = await this.generateMistralResponse(keyInfo.apiKey, model, prompt, options);
-          break;
-        default:
-          throw new Error(`Unsupported provider: ${providerType}`);
-      }
-
-      // Update key usage
-      if (keyInfo.keyType === 'user_owned' && keyInfo.keyId) {
-        // Initialize Supabase client
-        const cookieStore = await cookies()
-        const supabase = createClient(cookieStore)
+    // Try each provider in order
+    for (const provider of preferredOrder) {
+      try {
+        // Get user keys for this provider
+        const userKeys = await this.getUserAPIKeys(userId, provider);
+        const appKeyAvailable = !!process.env[`${provider.toUpperCase()}_API_KEY`];
         
-        await supabase
-          .from('user_api_keys')
-          .update({ last_used_at: new Date().toISOString() })
-          .eq('id', keyInfo.keyId)
-      }
-
-      // Log usage
-      await this.logUsage(userId, keyInfo, response);
-
-      return {
-        ...response,
-        keyType: keyInfo.keyType
-      };
-
-    } catch (error) {
-      // If user key fails, try app-managed key as fallback
-      if (keyInfo.keyType === 'user_owned') {
-        const appKey = await this.getBestAPIKey(userId, providerType);
-        if (appKey && appKey.keyType === 'app_managed') {
-          try {
-            const response = await this.generateResponse(
-              userId,
-              providerType,
-              model,
-              prompt,
-              options
-            );
-            return { ...response, keyType: 'app_managed' };
-          } catch (fallbackError) {
-            throw new Error(`Both user and app API keys failed for ${providerType}`);
-          }
+        // Get best key based on status monitoring
+        const bestKey = APIKeyStatusManager.getBestKey(provider, userKeys, appKeyAvailable);
+        
+        if (!bestKey) {
+          continue; // No available keys for this provider
         }
+
+        try {
+          let response: AIResponse;
+          let apiKey: string;
+          
+          if (bestKey.keyType === 'user_owned') {
+            const userKey = userKeys.find(k => k.id === bestKey.keyId);
+            if (!userKey) continue;
+            
+            // Decrypt the key
+            const metadata = userKey.metadata as any;
+            apiKey = APIKeyManager.decryptKey(
+              userKey.encryptedKey,
+              metadata.iv,
+              metadata.tag
+            );
+          } else {
+            apiKey = process.env[`${provider.toUpperCase()}_API_KEY`]!;
+          }
+
+          const providerModel = model || this.getDefaultModel(provider);
+
+          // Generate response
+          switch (provider) {
+            case 'anthropic':
+              response = await this.generateAnthropicResponse(apiKey, providerModel, prompt, options);
+              break;
+            case 'openai':
+              response = await this.generateOpenAIResponse(apiKey, providerModel, prompt, options);
+              break;
+            case 'google':
+              response = await this.generateGoogleResponse(apiKey, providerModel, prompt, options);
+              break;
+            case 'cohere':
+              response = await this.generateCohereResponse(apiKey, providerModel, prompt, options);
+              break;
+            case 'mistral':
+              response = await this.generateMistralResponse(apiKey, providerModel, prompt, options);
+              break;
+            case 'replicate':
+              response = await this.generateReplicateResponse(apiKey, providerModel, prompt, options);
+              break;
+            default:
+              throw new Error(`Unsupported provider: ${provider}`);
+          }
+
+          // Update key status - success
+          APIKeyStatusManager.updateKeyStatus(bestKey.keyId, provider, bestKey.keyType, true);
+
+          // Log usage
+          await this.logUsage(userId, { apiKey, keyType: bestKey.keyType, keyId: bestKey.keyId }, response);
+
+          return {
+            ...response,
+            keyType: bestKey.keyType,
+            provider
+          };
+
+        } catch (keyError) {
+          // Update key status - failure
+          APIKeyStatusManager.updateKeyStatus(bestKey.keyId, provider, bestKey.keyType, false, keyError);
+          
+          console.warn(`Failed ${bestKey.keyType} key for ${provider}:`, keyError);
+          lastError = keyError as Error;
+          continue; // Try next provider
+        }
+      } catch (providerError) {
+        console.warn(`Failed provider ${provider}:`, providerError);
+        lastError = providerError as Error;
+        continue; // Try next provider
       }
-      throw error;
     }
+
+    // If we get here, all providers and keys failed
+    const errorDetails = lastError?.message || 'Unknown error';
+    const suggestion = this.getFailureSuggestion(lastError);
+    throw new Error(`All AI providers failed. ${errorDetails}. ${suggestion}`);
+  }
+
+  // Get helpful suggestion based on error type
+  private static getFailureSuggestion(error: Error | null): string {
+    if (!error) return 'Please add your own API keys in settings.';
+    
+    const message = error.message.toLowerCase();
+    
+    if (message.includes('rate limit') || message.includes('429')) {
+      return 'Rate limits exceeded. Try again in a few minutes or add your own API keys.';
+    }
+    if (message.includes('quota') || message.includes('exceeded')) {
+      return 'API quota exceeded. Please add your own API keys or upgrade your plan.';
+    }
+    if (message.includes('invalid') || message.includes('unauthorized')) {
+      return 'Invalid API keys. Please check your API key configuration.';
+    }
+    
+    return 'Please add your own API keys in settings for better reliability.';
+  }
+
+  // Get API key by specific type (user_owned or app_managed)
+  private static async getBestAPIKeyByType(
+    userId: string,
+    providerType: string, 
+    keyType: 'user_owned' | 'app_managed'
+  ): Promise<{ apiKey: string; keyType: 'app_managed' | 'user_owned'; keyId?: string } | null> {
+    if (keyType === 'user_owned') {
+      const userKeys = await this.getUserAPIKeys(userId, providerType);
+      
+      if (userKeys.length > 0) {
+        const selectedKey = userKeys[0];
+        
+        // Decrypt the key
+        const metadata = selectedKey.metadata as any;
+        const decryptedKey = APIKeyManager.decryptKey(
+          selectedKey.encryptedKey,
+          metadata.iv,
+          metadata.tag
+        );
+
+        return {
+          apiKey: decryptedKey,
+          keyType: 'user_owned',
+          keyId: selectedKey.id
+        };
+      }
+    } else {
+      // App-managed key
+      const appKey = process.env[`${providerType.toUpperCase()}_API_KEY`];
+      if (appKey) {
+        return {
+          apiKey: appKey,
+          keyType: 'app_managed'
+        };
+      }
+    }
+
+    return null;
+  }
+
+  // Get default model for provider
+  private static getDefaultModel(providerType: string): string {
+    const defaultModels = {
+      anthropic: 'claude-3-5-sonnet-20241022',
+      openai: 'gpt-4',
+      google: 'gemini-1.5-pro',
+      cohere: 'command',
+      mistral: 'mistral-large-latest',
+      replicate: 'stability-ai/sdxl'
+    };
+    return defaultModels[providerType as keyof typeof defaultModels] || 'claude-3-5-sonnet-20241022';
   }
 
   private static async generateAnthropicResponse(
@@ -349,6 +470,60 @@ export class AIProviderManager {
     };
   }
 
+  private static async generateReplicateResponse(
+    apiKey: string,
+    model: string,
+    prompt: string,
+    options: any
+  ): Promise<AIResponse> {
+    const startTime = Date.now();
+    
+    // Import Replicate dynamically to avoid bundling issues
+    const { default: Replicate } = await import('replicate');
+    
+    const replicate = new Replicate({
+      auth: apiKey,
+    });
+
+    try {
+      const output = await replicate.run(model as any, {
+        input: {
+          prompt: prompt,
+          num_outputs: options.numOutputs || 1,
+          aspect_ratio: options.aspectRatio || "1:1",
+          output_format: options.outputFormat || "webp",
+          output_quality: options.outputQuality || 80,
+          negative_prompt: options.negativePrompt,
+          seed: options.seed,
+          num_inference_steps: options.numInferenceSteps || 25,
+          guidance_scale: options.guidanceScale || 7.5,
+          ...options.customInputs
+        }
+      });
+
+      const responseTime = Date.now() - startTime;
+
+      // Handle different output formats (URLs, base64, etc.)
+      let content = '';
+      if (Array.isArray(output)) {
+        content = output.map(item => typeof item === 'string' ? item : JSON.stringify(item)).join('\n');
+      } else if (typeof output === 'object') {
+        content = JSON.stringify(output);
+      } else {
+        content = String(output);
+      }
+
+      return {
+        content,
+        model,
+        provider: 'replicate',
+        keyType: 'user_owned'
+      };
+    } catch (error) {
+      throw new Error(`Replicate API error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
   // Log usage for tracking and billing
   private static async logUsage(
     userId: string,
@@ -356,42 +531,25 @@ export class AIProviderManager {
     response: AIResponse
   ) {
     try {
-      // Initialize Supabase client
       const cookieStore = await cookies()
-      const supabase = createClient(cookieStore)
-
-      // Create usage log
-      await supabase
-        .from('usage_logs')
+    const supabase = createClient(cookieStore)
+      
+      // Log usage in database
+      const { error } = await supabase
+        .from('ai_usage_logs')
         .insert({
           user_id: userId,
-          user_key_id: keyInfo.keyId,
+          provider: response.provider,
+          model: response.model,
           tokens_used: response.tokensUsed || 0,
-          model: response.model,
-          metadata: {
-            provider: response.provider,
-            keyType: keyInfo.keyType
-          }
+          cost: response.cost || 0,
+          key_type: response.keyType,
+          created_at: new Date().toISOString()
         })
-
-      // Create request log
-      await supabase
-        .from('request_logs')
-        .insert({
-          user_id: userId,
-          provider_id: response.provider,
-          key_id: keyInfo.keyId,
-          key_type: keyInfo.keyType,
-          requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          model: response.model,
-          tokensUsed: response.tokensUsed,
-          status: 'success',
-          metadata: {
-            provider: response.provider,
-            keyType: keyInfo.keyType
-          }
-        })
-
+      
+      if (error) {
+        console.error('Error logging AI usage:', error)
+      }
     } catch (error) {
       console.error('Error logging usage:', error);
       // Don't throw here - logging failure shouldn't break the main flow
@@ -429,6 +587,21 @@ export class AIProviderManager {
         'mistral-medium-latest',
         'mistral-small-latest',
         'codestral-latest'
+      ],
+      replicate: [
+        'stability-ai/sdxl',
+        'stability-ai/stable-diffusion-3',
+        'stability-ai/sdxl-turbo',
+        'black-forest-labs/flux-1.1-pro',
+        'black-forest-labs/flux-schnell',
+        'black-forest-labs/flux-dev',
+        'recraft-ai/recraft-v3',
+        'recraft-ai/recraft-v3-swift',
+        'ideogram-ai/ideogram-v2',
+        'kandinsky-community/kandinsky-2-2',
+        'lucataco/realistic-vision-v5.1',
+        'stability-ai/sdxl-lightning',
+        'mistralai/pixtral-12b'
       ]
     };
 
@@ -437,16 +610,20 @@ export class AIProviderManager {
 
   // Check if user has API keys for a provider
   static async hasUserAPIKeys(userId: string, providerType: string): Promise<boolean> {
-    // Initialize Supabase client
     const cookieStore = await cookies()
     const supabase = createClient(cookieStore)
-
-    const { count } = await supabase
+    
+    const { count, error } = await supabase
       .from('user_api_keys')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('provider_type', providerType)
       .eq('is_active', true)
+    
+    if (error) {
+      console.error('Error checking user API keys:', error)
+      return false
+    }
     
     return (count || 0) > 0
   }

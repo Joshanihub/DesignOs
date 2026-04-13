@@ -13,8 +13,6 @@ const REQUIRED_ENV_VARS = {
   // Critical (must have for production)
   critical: [
     'DATABASE_URL',
-    'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY',
-    'CLERK_SECRET_KEY',
     'ANTHROPIC_API_KEY'
   ],
   
@@ -44,8 +42,6 @@ const REQUIRED_ENV_VARS = {
 // Environment variable validation patterns
 const ENV_PATTERNS = {
   'DATABASE_URL': /^postgresql:\/\/.+:.+@.+:.+\/.+$/,
-  'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY': /^pk_test_[a-zA-Z0-9]+$/,
-  'CLERK_SECRET_KEY': /^sk_test_[a-zA-Z0-9]+$/,
   'STRIPE_SECRET_KEY': /^sk_test_[a-zA-Z0-9]+$/,
   'STRIPE_WEBHOOK_SECRET': /^whsec_[a-zA-Z0-9]+$/,
   'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY': /^pk_test_[a-zA-Z0-9]+$/,

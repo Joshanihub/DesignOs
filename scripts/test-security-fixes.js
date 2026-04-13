@@ -12,7 +12,7 @@ const http = require('http');
 const config = {
   baseUrl: process.env.TEST_URL || 'http://localhost:3000',
   timeout: 10000,
-  userAgent: 'Security-Test-Agent/1.0'
+  user_agent: 'Security-Test-Agent/1.0'
 };
 
 // Test results
@@ -32,7 +32,7 @@ function makeRequest(url, options = {}) {
     const req = lib.request(url, {
       timeout: config.timeout,
       headers: {
-        'User-Agent': config.userAgent,
+        'User-Agent': config.user_agent,
         ...options.headers
       },
       ...options

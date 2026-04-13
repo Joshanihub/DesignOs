@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { rateLimit, getClientIp } from '@/lib/security'
@@ -48,8 +48,18 @@ const anthropic = new Anthropic({
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await currentUser()
-    
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -123,7 +133,10 @@ Brand Guidelines:
 Create compelling, conversion-focused copy that drives action while maintaining brand consistency.`;
 
     // Ensure user exists in database
-    const dbUser = await ensureUserInDatabase(user.id)
+    if (!user.email) {
+      return NextResponse.json({ error: 'Invalid user email' }, { status: 400 })
+    }
+    const dbUser = await ensureUserInDatabase(user.id, user.email)
 
     const response = await anthropic.messages.create({
       model: 'claude-3-sonnet-20240229',
@@ -149,7 +162,7 @@ Create compelling, conversion-focused copy that drives action while maintaining 
     // Record copy generation in database (commented out until model is added)
     // await db.copyGeneration.create({
     //   data: {
-    //     userId: dbUser.id,
+    //     user_id: dbUser.id,
     //     designType: validatedInput.design.type,
     //     industry: validatedInput.design.industry,
     //     tone: validatedInput.design.tone,

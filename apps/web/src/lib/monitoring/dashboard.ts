@@ -213,7 +213,7 @@ export class MonitoringDashboard {
   trackAPIUsage(endpoint: string, method: string, status: number, duration: number, properties: {
     request_size?: number;
     response_size?: number;
-    user_id?: string;
+    userId?: string;
     request_id?: string;
     error_type?: string;
     rate_limited?: boolean;
@@ -230,7 +230,7 @@ export class MonitoringDashboard {
   trackSecurityEvent(event: string, severity: 'low' | 'medium' | 'high' | 'critical', properties: {
     ip_address?: string;
     user_agent?: string;
-    user_id?: string;
+    userId?: string;
     blocked?: boolean;
     reason?: string;
     category?: string;
@@ -238,7 +238,7 @@ export class MonitoringDashboard {
     analytics.trackSecurityEvent(event, severity, {
       ip_address: properties?.ip_address,
       user_agent: properties?.user_agent,
-      user_id: properties?.user_id,
+      user_id: properties?.userId,
       blocked: properties?.blocked,
       reason: properties?.reason,
       category: properties?.category,

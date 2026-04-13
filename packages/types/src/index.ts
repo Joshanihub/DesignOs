@@ -1,6 +1,5 @@
 export interface User {
   id: string
-  clerkId: string
   email: string
   name: string
   avatar?: string
@@ -22,14 +21,14 @@ export interface Organization {
   stripeSubscriptionId?: string
   seats: number
   brandKit?: Record<string, any>
-  createdAt: Date
-  updatedAt: Date
+  createdat: Date
+  updatedat: Date
 }
 
 export interface OrganizationMember {
   id: string
-  organizationId: string
-  userId: string
+  organizationid: string
+  user_id: string
   role: 'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER'
   joinedAt: Date
 }
@@ -40,21 +39,21 @@ export interface Project {
   slug: string
   description?: string
   thumbnail?: string
-  htmlContent: string
+  htmlcontent: string
   cssContent?: string
   jsContent?: string
-  componentTree: Record<string, any>
-  designTokens: Record<string, any>
+  componenttree: Record<string, any>
+  designtokens: Record<string, any>
   framework: 'HTML' | 'REACT' | 'VUE' | 'NEXTJS' | 'ANGULAR'
-  isPublished: boolean
+  ispublished: boolean
   publishedUrl?: string
   publishedAt?: Date
   isPasswordProtected: boolean
   publishPassword?: string
-  userId: string
+  user_id: string
   organizationId?: string
-  createdAt: Date
-  updatedAt: Date
+  createdat: Date
+  updatedat: Date
 }
 
 export interface ProjectVersion {
@@ -62,13 +61,13 @@ export interface ProjectVersion {
   projectId: string
   name: string
   description?: string
-  htmlContent: string
+  htmlcontent: string
   cssContent?: string
   jsContent?: string
-  componentTree: Record<string, any>
-  designTokens: Record<string, any>
+  componenttree: Record<string, any>
+  designtokens: Record<string, any>
   createdBy: string
-  createdAt: Date
+  createdat: Date
 }
 
 export interface Component {
@@ -84,7 +83,7 @@ export interface Component {
   tags: string[]
   isPremium: boolean
   usageCount: number
-  createdAt: Date
+  createdat: Date
 }
 
 export interface ShuffleHistory {
@@ -93,7 +92,7 @@ export interface ShuffleHistory {
   mode: 'LAYOUT' | 'COLOR' | 'TYPOGRAPHY' | 'FULL' | 'SUBTLE'
   resultSnapshot: Record<string, any>
   wasKept: boolean
-  createdAt: Date
+  createdat: Date
 }
 
 export interface Comment {
@@ -104,19 +103,19 @@ export interface Comment {
   author: string
   isResolved: boolean
   parentId?: string
-  createdAt: Date
+  createdat: Date
 }
 
 export interface AIGeneration {
   id: string
-  userId: string
+  user_id: string
   projectId?: string
   prompt: string
   model: string
   tokensUsed: number
   generationTime: number
   rating?: number
-  createdAt: Date
+  createdat: Date
 }
 
 export interface ProjectAnalytics {

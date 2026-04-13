@@ -309,43 +309,42 @@ class DatabaseClient {
     const indexes = [
       // User indexes
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_email ON users(email)',
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_clerk_id ON users(clerk_id)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_plan ON users(plan)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_created_at ON users(created_at)',
       
       // Project indexes
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_user_id ON projects(user_id)',
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_user_id ON projects(userId)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_slug ON projects(slug)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_published ON projects(published)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_created_at ON projects(created_at)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_updated_at ON projects(updated_at)',
       
       // AI Generation indexes
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ai_generations_user_id ON ai_generations(user_id)',
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ai_generations_user_id ON ai_generations(userId)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ai_generations_created_at ON ai_generations(created_at)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ai_generations_model ON ai_generations(model)',
       
       // Comment indexes
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_comments_project_id ON comments(project_id)',
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_comments_user_id ON comments(user_id)',
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_comments_user_id ON comments(userId)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_comments_created_at ON comments(created_at)',
       
       // Organization indexes
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organizations_owner_id ON organizations(owner_id)',
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organization_members_user_id ON organization_members(user_id)',
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organization_members_user_id ON organization_members(userId)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organization_members_org_id ON organization_members(organization_id)',
       
       // Request log indexes
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_request_logs_user_id ON request_logs(user_id)',
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_request_logs_user_id ON request_logs(userId)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_request_logs_created_at ON request_logs(created_at)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_request_logs_provider ON request_logs(provider)',
       
       // User API Key indexes
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_user_api_keys_user_id ON user_api_keys(user_id)',
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_user_api_keys_user_id ON user_api_keys(userId)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_user_api_keys_provider ON user_api_keys(provider)',
       
       // Audit log indexes
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_audit_logs_user_id ON audit_logs(user_id)',
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_audit_logs_user_id ON audit_logs(userId)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at)',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_audit_logs_action ON audit_logs(action)'
     ]

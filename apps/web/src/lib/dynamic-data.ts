@@ -13,38 +13,39 @@ import {
   COLOR_THEMES,
   DEVICE_PRESETS,
   QUICK_PROMPTS,
+  REPLICATE_MODELS,
   SHUFFLE_OPTIONS,
   EXPORT_OPTIONS,
-  DEPLOYMENT_PLATFORMS
+  DEPLOYMENT_PLATFORMS,
+  getFrameworks,
+  getDesignStyles,
+  getDesignModes,
+  getIndustries,
+  getColorThemes,
+  getDevicePresets,
+  getQuickPrompts,
+  getReplicateModels,
+  getShuffleOptions,
+  getExportOptions,
+  getDeploymentPlatforms
 } from './flow-system'
-import { supabaseAdmin, getSupabaseAdmin } from './supabase-client'
+// Supabase client integration removed - using database directly
 
-// Featured Projects Data - Fetch from database using Supabase
+// Featured Projects Data - Fetch from database using API
 export const getFeaturedProjects = async (): Promise<Partial<ProjectData>[]> => {
-  // Skip fetch during SSR
-  if (typeof window === 'undefined') {
-    return []
-  }
-
   try {
-    // Use Supabase client directly instead of API call
-    const client = await getSupabaseAdmin()
+    // Use API call for both server and client with proper caching
+    const response = await fetch('/api/projects/featured', {
+      cache: 'force-cache', // Cache for 5 minutes to prevent continuous retries
+      next: { revalidate: 300 } // Revalidate every 5 minutes
+    })
     
-    if (!client) {
-      console.warn('Supabase admin client not available for featured projects')
+    if (!response.ok) {
+      console.warn('Failed to fetch featured projects from API:', response.status)
       return []
     }
     
-    const { data: projects, error } = await (client as any)
-      .from('projects')
-      .select('*')
-      .limit(6)
-      .order('created_at', { ascending: false })
-    
-    if (error) {
-      console.error('Failed to fetch featured projects:', error)
-      return []
-    }
+    const { projects } = await response.json()
     
     return projects?.map((project: any, index: number) => ({
       id: project.id,
@@ -59,155 +60,80 @@ export const getFeaturedProjects = async (): Promise<Partial<ProjectData>[]> => 
     console.error('Failed to fetch featured projects:', error)
     return []
   }
-  
-  return []
 }
 
-// Design Tools Data
-export const getDesignTools = () => [
-  {
-    id: 'ai-generation',
-    title: 'AI Generation',
-    description: 'Generate designs with advanced AI assistance',
-    icon: '🤖',
-    features: ['Text-to-design', 'Style transfer', 'Auto-layout', 'Color palette generation'],
-    link: '/ai-generator',
-    category: 'ai',
-    enabled: true
-  },
-  {
-    id: 'code-export',
-    title: 'Code Export',
-    description: 'Export your projects as clean, production-ready code',
-    icon: '💻',
-    features: ['React/Next.js', 'Vue/Nuxt', 'HTML/CSS', 'Component library'],
-    link: '/ai-generator',
-    category: 'export',
-    enabled: true
-  },
-  {
-    id: 'design-tools',
-    title: 'Design Tools',
-    description: 'Professional design and customization tools',
-    icon: '🎨',
-    features: ['Vector editor', 'Typography tools', 'Color manager', 'Asset library'],
-    link: '/dashboard',
-    category: 'design',
-    enabled: true
-  },
-  {
-    id: 'collaboration',
-    title: 'Collaboration',
-    description: 'Real-time collaboration with your team',
-    icon: '👥',
-    features: ['Live editing', 'Version control', 'Comments', 'Share links'],
-    link: '/dashboard',
-    category: 'collaboration',
-    enabled: true
-  }
-]
-
-// Gallery Items Data - Fetch from database using Supabase
-export const getGalleryItems = async () => {
-  // Skip fetch during SSR
-  if (typeof window === 'undefined') {
+// Design Tools Data - Fetch from API
+export const getDesignTools = async () => {
+  try {
+    const response = await fetch('/api/config/design-tools', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch design tools from API:', response.status)
+      return []
+    }
+    
+    const { designTools } = await response.json()
+    return designTools || []
+  } catch (error) {
+    console.error('Failed to fetch design tools:', error)
     return []
   }
+}
 
+// Gallery Items Data - Fetch from database using API
+export const getGalleryItems = async () => {
   try {
-    // Use Supabase client directly instead of API call
-    const client = await getSupabaseAdmin()
+    // Use API call for both server and client with proper caching
+    const response = await fetch('/api/projects/gallery', {
+      cache: 'force-cache', // Cache for 5 minutes to prevent continuous retries
+      next: { revalidate: 300 } // Revalidate every 5 minutes
+    })
     
-    if (!client) {
-      console.warn('Supabase admin client not available for gallery items')
+    if (!response.ok) {
+      console.warn('Failed to fetch gallery items from API:', response.status)
       return []
     }
     
-    const { data: projects, error } = await (client as any)
-      .from('projects')
-      .select('*')
-      .limit(12)
-      .order('created_at', { ascending: false })
-    
-    if (error) {
-      console.error('Failed to fetch gallery items:', error)
-      return []
-    }
+    const { projects } = await response.json()
     
     return projects?.map((project: any, index: number) => ({
       id: project.id,
       title: project.name,
-      category: project.framework,
+      category: project.category,
       description: project.description,
-      gradient: `gallery-img-${(index % 6) + 1}`,
-      tags: [project.framework.toLowerCase(), project.status],
-      featured: index < 3 // First 3 items are featured
+      gradient: project.gradient || `gallery-img-${(index % 6) + 1}`,
+      tags: project.tags || [project.category?.toLowerCase() || 'design'],
+      featured: project.featured || index < 3 // First 3 items are featured
     })) || []
   } catch (error) {
     console.error('Failed to fetch gallery items:', error)
     return []
   }
-  
-  return []
 }
 
-// Features Data
-export const getFeatures = () => [
-  {
-    id: 'ai-powered',
-    title: 'AI-Powered Generation',
-    description: 'Transform your ideas into stunning designs with our advanced AI technology. Simply describe what you want, and watch as our AI creates professional-grade designs in seconds.',
-    icon: '🤖',
-    features: ['Text-to-design conversion', 'Multiple style options', 'Instant iterations', 'Smart suggestions'],
-    highlight: true,
-    category: 'core'
-  },
-  {
-    id: 'real-time-collaboration',
-    title: 'Real-Time Collaboration',
-    description: 'Work together seamlessly with your team in real-time. Share designs, get feedback, and iterate together no matter where you are in the world.',
-    icon: '👥',
-    features: ['Live editing', 'Comment system', 'Version history', 'Share links'],
-    highlight: false,
-    category: 'collaboration'
-  },
-  {
-    id: 'code-export',
-    title: 'Code Export',
-    description: 'Export your designs as clean, production-ready code. Choose from multiple frameworks and get pixel-perfect implementations every time.',
-    icon: '💻',
-    features: ['React/Next.js', 'Vue/Nuxt', 'HTML/CSS', 'Component libraries'],
-    highlight: false,
-    category: 'export'
-  },
-  {
-    id: 'design-system',
-    title: 'Design System',
-    description: 'Maintain consistency across all your projects with our comprehensive design system. Reusable components, brand guidelines, and more.',
-    icon: '🎨',
-    features: ['Component library', 'Style guides', 'Brand tokens', 'Typography system'],
-    highlight: false,
-    category: 'design'
-  },
-  {
-    id: 'cloud-storage',
-    title: 'Cloud Storage',
-    description: 'All your designs safely stored in the cloud with automatic backups. Access your work from anywhere and never lose your progress.',
-    icon: '☁️',
-    features: ['Auto-save', 'Version control', 'Unlimited storage', 'Offline mode'],
-    highlight: false,
-    category: 'storage'
-  },
-  {
-    id: 'analytics',
-    title: 'Analytics & Insights',
-    description: 'Get detailed insights about your designs and user interactions. Make data-driven decisions to improve your design outcomes.',
-    icon: '📊',
-    features: ['Usage analytics', 'Performance metrics', 'User feedback', 'A/B testing'],
-    highlight: false,
-    category: 'analytics'
+// Features Data - Fetch from API
+export const getFeatures = async () => {
+  try {
+    const response = await fetch('/api/config/features', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch features from API:', response.status)
+      return []
+    }
+    
+    const { features } = await response.json()
+    return features || []
+  } catch (error) {
+    console.error('Failed to fetch features:', error)
+    return []
   }
-]
+}
 
 // Company/About Data
 export const getCompanyData = () => ({
@@ -249,135 +175,68 @@ export const getCompanyData = () => ({
   ]
 })
 
-// Pricing Data
-export const getPricingPlans = () => [
-  {
-    id: 'free',
-    name: 'Free',
-    price: '$0',
-    period: 'month',
-    description: 'Perfect for trying out DesignOS',
-    features: [
-      '5 designs per month',
-      'Basic templates',
-      'Community support',
-      'Export to HTML',
-      'Basic AI generation'
-    ],
-    limitations: [
-      'Limited to 5 designs/month',
-      'Basic templates only',
-      'Community support'
-    ],
-    cta: 'Start Free',
-    popular: false
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    price: '$29',
-    period: 'month',
-    description: 'For professional designers and teams',
-    features: [
-      'Unlimited designs',
-      'Premium templates',
-      'Priority support',
-      'Export to all formats',
-      'Advanced AI features',
-      'Collaboration tools',
-      'Custom branding',
-      'Version history'
-    ],
-    limitations: [],
-    cta: 'Start Pro Trial',
-    popular: true
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    price: 'Custom',
-    period: 'month',
-    description: 'For large teams and organizations',
-    features: [
-      'Everything in Pro',
-      'Unlimited team members',
-      'SSO & advanced security',
-      'Dedicated support',
-      'Custom integrations',
-      'On-premise option',
-      'SLA guarantee',
-      'Custom training'
-    ],
-    limitations: [],
-    cta: 'Contact Sales',
-    popular: false
+// Pricing Data - Fetch from API
+export const getPricingPlans = async () => {
+  try {
+    const response = await fetch('/api/config/pricing', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch pricing plans from API:', response.status)
+      return []
+    }
+    
+    const { pricingPlans } = await response.json()
+    return pricingPlans || []
+  } catch (error) {
+    console.error('Failed to fetch pricing plans:', error)
+    return []
   }
-]
+}
 
-// Testimonials Data
-export const getTestimonials = () => [
-  {
-    id: 'testimonial-1',
-    name: 'Alex Chen',
-    role: 'Product Designer',
-    company: 'Tech Company',
-    content: 'DesignOS has revolutionized our design workflow. What used to take days now takes hours, and the quality is exceptional.',
-    avatar: '/api/placeholder/avatar/alex',
-    rating: 5
-  },
-  {
-    id: 'testimonial-2',
-    name: 'Jordan Rodriguez',
-    role: 'Frontend Developer',
-    company: 'Startup',
-    content: 'The code export feature is a game-changer. I get pixel-perfect implementations every time, which saves me countless hours.',
-    avatar: '/api/placeholder/avatar/jordan',
-    rating: 5
-  },
-  {
-    id: 'testimonial-3',
-    name: 'Taylor Watson',
-    role: 'Marketing Manager',
-    company: 'Growth Co',
-    content: 'Our landing pages have never looked better. The AI understands our brand and creates designs that convert.',
-    avatar: '/api/placeholder/avatar/taylor',
-    rating: 5
+// Testimonials Data - Fetch from API
+export const getTestimonials = async () => {
+  try {
+    const response = await fetch('/api/config/testimonials', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch testimonials from API:', response.status)
+      return []
+    }
+    
+    const { testimonials } = await response.json()
+    return testimonials || []
+  } catch (error) {
+    console.error('Failed to fetch testimonials:', error)
+    return []
   }
-]
+}
 
-// FAQ Data
-export const getFAQ = () => [
-  {
-    id: 'faq-1',
-    question: 'How does the AI generation work?',
-    answer: 'Our AI uses advanced machine learning models trained on millions of designs. Simply describe what you want, and the AI creates a unique design based on your specifications, style preferences, and industry best practices.',
-    category: 'ai'
-  },
-  {
-    id: 'faq-2',
-    question: 'Can I export my designs to code?',
-    answer: 'Yes! DesignOS supports exporting to multiple frameworks including React, Next.js, Vue, and plain HTML. The generated code is clean, production-ready, and follows best practices.',
-    category: 'export'
-  },
-  {
-    id: 'faq-3',
-    question: 'Is there a limit to how many designs I can create?',
-    answer: 'Free users can create up to 5 designs per month. Pro users have unlimited designs, and Enterprise users have unlimited designs with additional team features.',
-    category: 'pricing'
-  },
-  {
-    id: 'faq-4',
-    question: 'Can I collaborate with my team?',
-    answer: 'Pro and Enterprise plans include real-time collaboration features. You can share designs, leave comments, and work together in real-time.',
-    category: 'collaboration'
-  },
-  {
-    id: 'faq-5',
-    question: 'What happens to my designs if I cancel?',
-    answer: 'Your designs are always accessible and you can export them at any time. However, you won\'t be able to create new designs or use premium features after cancellation.',
-    category: 'billing'
+// FAQ Data - Fetch from API
+export const getFAQ = async () => {
+  try {
+    const response = await fetch('/api/config/faq', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch FAQ from API:', response.status)
+      return []
+    }
+    
+    const { faq } = await response.json()
+    return faq || []
+  } catch (error) {
+    console.error('Failed to fetch FAQ:', error)
+    return []
   }
-]
+}
 
 // Quick Actions Data
 export const getQuickActions = () => [
@@ -430,16 +289,17 @@ export const getDynamicContent = {
   testimonials: getTestimonials,
   faq: getFAQ,
   quickActions: getQuickActions,
-  frameworks: () => DESIGN_FRAMEWORKS,
-  styles: () => DESIGN_STYLES,
-  modes: () => DESIGN_MODES,
-  industries: () => INDUSTRIES,
-  colorThemes: () => COLOR_THEMES,
-  devicePresets: () => DEVICE_PRESETS,
-  quickPrompts: () => QUICK_PROMPTS,
-  shuffleOptions: () => SHUFFLE_OPTIONS,
-  exportOptions: () => EXPORT_OPTIONS,
-  deploymentPlatforms: () => DEPLOYMENT_PLATFORMS
+  frameworks: getFrameworks,
+  styles: getDesignStyles,
+  modes: getDesignModes,
+  industries: getIndustries,
+  colorThemes: getColorThemes,
+  devicePresets: getDevicePresets,
+  quickPrompts: getQuickPrompts,
+  replicateModels: getReplicateModels,
+  shuffleOptions: getShuffleOptions,
+  exportOptions: getExportOptions,
+  deploymentPlatforms: getDeploymentPlatforms
 }
 
 // Content Filtering and Sorting

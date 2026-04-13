@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
-import { MinimalNavigation } from '@/components/navigation'
+import { DocumentationNavigation } from '@/components/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface DocumentationSection {
@@ -33,18 +33,18 @@ interface SupportTicket {
   category: 'bug' | 'feature' | 'question' | 'account' | 'billing' | 'technical'
   priority: 'low' | 'medium' | 'high' | 'urgent'
   status: 'open' | 'in-progress' | 'resolved' | 'closed'
-  userId: string
+  user_id: string
   userName: string
   userEmail: string
   assignedTo?: string
-  createdAt: Date
-  updatedAt: Date
+  createdat: Date
+  updatedat: Date
   responses: Array<{
     id: string
-    userId: string
+    user_id: string
     userName: string
     content: string
-    createdAt: Date
+    createdat: Date
     isInternal: boolean
   }>
   attachments: string[]
@@ -412,27 +412,27 @@ asyncio.run(create_design())`,
       category: 'technical',
       priority: 'high',
       status: 'in-progress',
-      userId: 'user-123',
+      user_id: 'user-123',
       userName: 'John Doe',
       userEmail: 'john@example.com',
       assignedTo: 'support-456',
-      createdAt: new Date('2024-06-01T10:30:00'),
-      updatedAt: new Date('2024-06-01T14:20:00'),
+      createdat: new Date('2024-06-01T10:30:00'),
+      updatedat: new Date('2024-06-01T14:20:00'),
       responses: [
         {
           id: 'resp-1',
-          userId: 'support-456',
+          user_id: 'support-456',
           userName: 'Support Agent',
           content: 'Thank you for reporting this issue. Our team is investigating the AI generator service. We\'ll update you as soon as we have more information.',
-          createdAt: new Date('2024-06-01T11:00:00'),
+          createdat: new Date('2024-06-01T11:00:00'),
           isInternal: false
         },
         {
           id: 'resp-2',
-          userId: 'support-456',
+          user_id: 'support-456',
           userName: 'Support Agent',
           content: 'We\'ve identified the issue and are working on a fix. Expected resolution time is 2-3 hours.',
-          createdAt: new Date('2024-06-01T14:20:00'),
+          createdat: new Date('2024-06-01T14:20:00'),
           isInternal: false
         }
       ],
@@ -445,11 +445,11 @@ asyncio.run(create_design())`,
       category: 'feature',
       priority: 'medium',
       status: 'open',
-      userId: 'user-789',
+      user_id: 'user-789',
       userName: 'Jane Smith',
       userEmail: 'jane@example.com',
-      createdAt: new Date('2024-06-02T09:15:00'),
-      updatedAt: new Date('2024-06-02T09:15:00'),
+      createdat: new Date('2024-06-02T09:15:00'),
+      updatedat: new Date('2024-06-02T09:15:00'),
       responses: [],
       attachments: []
     }
@@ -585,9 +585,9 @@ If you've forgotten your password, you can easily reset it using the following s
   }, [])
 
   return (
-    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
-      <MinimalNavigation />
+      <DocumentationNavigation />
       {/* Header */}
       <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -644,7 +644,7 @@ If you've forgotten your password, you can easily reset it using the following s
       {/* Tab Navigation */}
       <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex space-x-8" aria-label="Documentation Tabs">
+          <div className="flex space-x-8" role="tablist" aria-label="Documentation Tabs">
             {[
               { id: 'documentation', name: 'Documentation', icon: '📚' },
               { id: 'support', name: 'Support', icon: '💬' },
@@ -665,7 +665,7 @@ If you've forgotten your password, you can easily reset it using the following s
                 {tab.name}
               </button>
             ))}
-          </nav>
+          </div>
         </div>
       </div>
 
@@ -795,7 +795,7 @@ If you've forgotten your password, you can easily reset it using the following s
                             <div className="flex items-center space-x-4 text-sm text-[var(--text-muted)]">
                               <span>{ticket.userName}</span>
                               <span>{ticket.userEmail}</span>
-                              <span>{formatDate(ticket.createdAt)}</span>
+                              <span>{formatDate(ticket.createdat)}</span>
                             </div>
                           </div>
                           

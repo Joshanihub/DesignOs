@@ -232,7 +232,7 @@ export class AIProviderRouter {
     // Get user's API keys
     const userKeys = await (db as any).userAPIKey.findMany({
       where: { 
-        userId: request.userId,
+        user_id: request.userId,
         isActive: true 
       }
     });
@@ -506,10 +506,10 @@ export class AIProviderRouter {
     });
   }
 
-  private async recordFallbackSuccess(userId: string, userKeyId: string, requestId: string): Promise<void> {
+  private async recordFallbackSuccess(user_id: string, userKeyId: string, requestId: string): Promise<void> {
     await (db as any).requestLog.create({
       data: {
-        userId,
+        user_id,
         providerId: 'user_fallback',
         keyId: userKeyId,
         keyType: 'user_owned',

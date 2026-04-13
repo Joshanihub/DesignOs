@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-// Force Node.js runtime to avoid edge runtime issues with Clerk
+// Force Node.js runtime to avoid legacy auth edge runtime issues
 export const runtime = 'nodejs'
 
 // Security headers for all responses

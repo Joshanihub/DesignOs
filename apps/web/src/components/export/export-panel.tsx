@@ -148,7 +148,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({ project, className }) 
             <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span>HTML Content:</span>
-                <span className="text-muted-foreground">{project.htmlContent.length} chars</span>
+                <span className="text-muted-foreground">{project.htmlcontent.length} chars</span>
               </div>
               {project.cssContent && (
                 <div className="flex justify-between text-sm">

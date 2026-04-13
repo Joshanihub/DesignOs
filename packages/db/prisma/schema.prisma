@@ -8,8 +8,7 @@ datasource db {
 }
 
 model User {
-  id                String    @id @default(cuid())
-  clerkId           String    @unique
+  uuid              String    @id @default(cuid())
   email             String    @unique
   name              String?
   avatar            String?
@@ -20,8 +19,23 @@ model User {
   styleProfile      Json?     // AI-learned design preferences
   customSkills      Json?     // User-defined agent skills
   brandKit          Json?     // Saved brand colors, fonts, logo
+  
+  // Authentication fields
+  authProvider      String    @default("local") // "local", "google", "github", "apple"
+  passwordHash      String?   // For local authentication
+  emailVerified     Boolean   @default(false)
+  lastLoginAt       DateTime?
+  loginAttempts     Int       @default(0)
+  lockedUntil       DateTime?
+  
+  // Password reset fields
+  passwordResetToken String?   @unique
+  passwordResetExpires DateTime?
+  
   organizationMembers OrganizationMember[]
   projects          Project[]
+  userSessions      UserSession[]
+  socialAccounts    SocialAccount[]
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   
@@ -99,7 +113,7 @@ model UserAPIKey {
   lastUsedAt  DateTime?
 
   // Relations
-  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User @relation(fields: [userId], references: [uuid], onDelete: Cascade)
   usageLogs   UsageLog[]
 
   @@map("user_api_keys")
@@ -140,7 +154,7 @@ model RequestLog {
 
   // Relations
   provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user        User? @relation(fields: [userId], references: [uuid], onDelete: SetNull)
 
   @@map("request_logs")
 }
@@ -175,7 +189,7 @@ model AuditLog {
   createdAt   DateTime @default(now())
 
   // Relations
-  user        User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user        User? @relation(fields: [userId], references: [uuid], onDelete: SetNull)
 
   @@map("audit_logs")
 }
@@ -184,7 +198,6 @@ model Organization {
   id                  String    @id @default(cuid())
   name                String
   slug                String    @unique
-  clerkOrgId          String    @unique
   plan                Plan      @default(FREE)
   ownerId             String
   brandKit            Json?
@@ -193,7 +206,7 @@ model Organization {
   projects            Project[]
   createdAt           DateTime  @default(now())
   
-  owner                User                 @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  owner                User                 @relation("OrganizationOwner", fields: [ownerId], references: [uuid])
 
   @@map("organizations")
 }
@@ -205,7 +218,7 @@ model OrganizationMember {
   role           Role         @default(VIEWER)
   joinedAt       DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [uuid], onDelete: Cascade)
 
   @@unique([organizationId, userId])
   @@map("organization_members")
@@ -231,7 +244,7 @@ model Project {
   publishPassword String?
   userId          String
   organizationId  String?
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [uuid], onDelete: Cascade)
   organization    Organization? @relation(fields: [organizationId], references: [id])
   versions        ProjectVersion[]
   comments        Comment[]
@@ -259,7 +272,7 @@ model ProjectVersion {
   thumbnail   String?
   createdById String
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  creator     User      @relation(fields: [createdById], references: [id])
+  creator     User      @relation(fields: [createdById], references: [uuid])
   createdAt   DateTime  @default(now())
 
   @@map("project_versions")
@@ -304,7 +317,7 @@ model Comment {
   isResolved Boolean  @default(false)
   parentId   String?
   createdAt  DateTime @default(now())
-  author     User     @relation(fields: [authorId], references: [id])
+  author     User     @relation(fields: [authorId], references: [uuid])
   project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("comments")
@@ -325,7 +338,7 @@ model AIGeneration {
   rating         Int?     // 1-5, user feedback
   createdAt      DateTime @default(now())
   project        Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
 
   @@map("ai_generations")
 }
@@ -411,6 +424,41 @@ enum ShuffleMode {
   SUBTLE
 }
 
+// Authentication Models
+model UserSession {
+  id            String   @id @default(cuid())
+  userId        String
+  tokenHash     String   @unique
+  refreshTokenHash String?
+  deviceFingerprint String?
+  ipAddress     String?
+  userAgent     String?
+  isActive      Boolean  @default(true)
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
+
+  @@map("user_sessions")
+}
+
+model SocialAccount {
+  id            String   @id @default(cuid())
+  userId        String
+  provider      String   // "google", "github", "apple"
+  providerUserId String
+  providerEmail String?
+  providerData  Json?    // Store additional provider-specific data
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@map("social_accounts")
+}
+
 // GDPR Compliance Models
 model UserConsent {
   id          String   @id @default(cuid())
@@ -427,7 +475,7 @@ model UserConsent {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
 
   @@map("user_consent")
 }
@@ -445,7 +493,7 @@ model DataRequest {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
 
   @@map("data_requests")
 }

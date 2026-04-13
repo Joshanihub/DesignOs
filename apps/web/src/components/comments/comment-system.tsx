@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect, useRef } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -24,7 +25,7 @@ interface Comment {
   content: string
   elementId?: string
   isResolved: boolean
-  createdAt: string
+  createdat: string
   author: {
     id: string
     name: string
@@ -49,7 +50,7 @@ export function CommentSystem({
   onCommentAdded,
   onCommentResolved 
 }: CommentSystemProps) {
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const { toast } = useToast()
   const [comments, setComments] = useState<Comment[]>([])
   const [loading, setLoading] = useState(false)
@@ -325,7 +326,7 @@ export function CommentSystem({
                     {isAuthor && <span className="ml-1 text-xs text-[var(--text-muted)]">(You)</span>}
                   </div>
                   <div className="text-xs text-[var(--text-muted)]">
-                    {formatDate(comment.createdAt)}
+                    {formatDate(comment.createdat)}
                   </div>
                 </div>
               </div>

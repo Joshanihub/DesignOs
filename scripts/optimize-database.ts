@@ -459,7 +459,7 @@ class DatabaseOptimizer {
     // Clean up old request logs (keep last 30 days) - using auditLog as fallback
     const deletedLogs = await this.db.auditLog.deleteMany({
       where: {
-        createdAt: {
+        createdat: {
           lt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) // 30 days ago
         }
       }
@@ -470,7 +470,7 @@ class DatabaseOptimizer {
     // Clean up old usage logs (keep last 90 days) - using auditLog as fallback
     const deletedUsageLogs = await this.db.auditLog.deleteMany({
       where: {
-        createdAt: {
+        createdat: {
           lt: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) // 90 days ago
         }
       }
@@ -481,7 +481,7 @@ class DatabaseOptimizer {
     // Clean up old audit logs (keep last 1 year)
     const deletedAuditLogs = await this.db.auditLog.deleteMany({
       where: {
-        createdAt: {
+        createdat: {
           lt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000) // 1 year ago
         }
       }

@@ -25,8 +25,8 @@ interface WhiteLabelConfig {
   privacyPolicyUrl: string
   termsOfServiceUrl: string
   enabled: boolean
-  createdAt: Date
-  updatedAt: Date
+  createdat: Date
+  updatedat: Date
 }
 
 interface AnalyticsData {
@@ -79,8 +79,8 @@ interface EnterpriseSettings {
   dataExport: boolean
   backupFrequency: 'daily' | 'weekly' | 'monthly'
   retentionPeriod: number
-  createdAt: Date
-  updatedAt: Date
+  createdat: Date
+  updatedat: Date
 }
 
 interface EnterpriseFeaturesProps {
@@ -118,8 +118,8 @@ export default function EnterpriseFeatures({
       dataExport: true,
       backupFrequency: 'daily',
       retentionPeriod: 365, // days
-      createdAt: new Date(),
-      updatedAt: new Date()
+      createdat: new Date(),
+      updatedat: new Date()
     }
   )
 
@@ -142,8 +142,8 @@ export default function EnterpriseFeatures({
     privacyPolicyUrl: 'https://custom.com/privacy',
     termsOfServiceUrl: 'https://custom.com/terms',
     enabled: false,
-    createdAt: new Date(),
-    updatedAt: new Date()
+    createdat: new Date(),
+    updatedat: new Date()
   })
 
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData>({
@@ -193,7 +193,7 @@ export default function EnterpriseFeatures({
 
   // Update settings
   const updateSettings = useCallback((updates: Partial<EnterpriseSettings>) => {
-    const updatedSettings = { ...currentSettings, ...updates, updatedAt: new Date() }
+    const updatedSettings = { ...currentSettings, ...updates, updatedat: new Date() }
     setCurrentSettings(updatedSettings)
     onSettingsUpdate?.(updatedSettings)
     announce('Enterprise settings updated')
@@ -201,7 +201,7 @@ export default function EnterpriseFeatures({
 
   // Update white label config
   const updateWhiteLabelConfig = useCallback((updates: Partial<WhiteLabelConfig>) => {
-    const updatedConfig = { ...whiteLabelConfig, ...updates, updatedAt: new Date() }
+    const updatedConfig = { ...whiteLabelConfig, ...updates, updatedat: new Date() }
     setWhiteLabelConfig(updatedConfig)
     announce('White label configuration updated')
   }, [whiteLabelConfig, announce])

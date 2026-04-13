@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -108,7 +109,7 @@ const onboardingSteps: OnboardingStep[] = [
 ]
 
 export function OnboardingWizard() {
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const router = useRouter()
   const { toast } = useToast()
   const [currentStep, setCurrentStep] = useState(0)

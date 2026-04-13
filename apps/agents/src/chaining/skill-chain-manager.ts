@@ -409,7 +409,7 @@ export class SkillChainManager {
     
     if (config.mode === 'full') {
       updatedContext.memory = {
-        userId: updatedContext.userId,
+        user_id: updatedContext.user_id,
         preferences: updatedContext.memory.preferences,
         history: updatedContext.memory.history,
         context: {
@@ -421,7 +421,7 @@ export class SkillChainManager {
     } else if (config.mode === 'filtered') {
       const filtered = this.filterResult(result, config);
       updatedContext.memory = {
-        userId: updatedContext.userId,
+        user_id: updatedContext.user_id,
         preferences: updatedContext.memory.preferences,
         history: updatedContext.memory.history,
         context: {
@@ -440,7 +440,7 @@ export class SkillChainManager {
         });
       }
       updatedContext.memory = {
-        userId: updatedContext.userId,
+        user_id: updatedContext.user_id,
         preferences: updatedContext.memory.preferences,
         history: updatedContext.memory.history,
         context: {

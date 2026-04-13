@@ -7,10 +7,9 @@ import { Button } from "@/components/ui/button"
 import { useToast } from '@/components/ui/use-toast'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader, useKeyboardNavigation } from '@/hooks/use-accessibility'
-import { useAuth } from '@/hooks/use-auth'
 import { SkeletonCanvas, SkeletonLayerPanel, SkeletonPropertiesPanel } from '@/components/loading'
-import { useFlowManager } from '@/lib/flow-system'
 import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { ProjectGridWithFolders } from '@/components/dashboard/ProjectGridWithFolders'
 import { ShufflePanel } from '@/components/shuffle/ShufflePanel'
@@ -48,11 +47,12 @@ import {
 
 export default function DashboardPage() {
   const params = useParams()
-  const { user, isSignedIn, isLoading, signOut } = useAuth()
   const router = useRouter()
   const { announce } = useScreenReader()
   const { toast } = useToast()
-  const { hasCompletedOnboarding, isOnboardingLoading } = useFlowManager()
+  
+  // Use unified auth system - no hardcoded fallbacks
+  const { user, isSignedIn, isLoading, needsOnboarding } = useUnifiedAuth()
   
   // Add cancellation hooks
   useAutoCancelOnNavigation('dashboard')
@@ -105,24 +105,7 @@ export default function DashboardPage() {
     }
   }, [layers])
 
-  // Check authentication and onboarding
-  useEffect(() => {
-    if (!isSignedIn) {
-      router.push('/sign-in')
-      return
-    }
-    
-    // Wait for onboarding status to load
-    if (isOnboardingLoading()) {
-      return
-    }
-    
-    if (!hasCompletedOnboarding()) {
-      router.push('/onboarding')
-      return
-    }
-  }, [isSignedIn, hasCompletedOnboarding, isOnboardingLoading, router])
-
+  
   useEffect(() => {
     if (params.id) {
       fetchProjectData(Array.isArray(params.id) ? params.id[0] : params.id)
@@ -160,11 +143,10 @@ export default function DashboardPage() {
         router.push('/ai-generator')
       }
     } catch (error) {
-      console.error('Failed to check projects:', error)
+      // Log error securely in production monitoring
       
       // Check if request was cancelled
       if (error instanceof Error && error.message.includes('cancelled')) {
-        console.log('Project check cancelled due to navigation')
         return
       }
       
@@ -182,13 +164,13 @@ export default function DashboardPage() {
       })
       
       setProjectData(data)
-      setLayers(data.componentTree?.layers || [])
+      setLayers(data.componenttree?.layers || [])
       
       // Create current snapshot for shuffle engine
       const snapshot = {
-        htmlContent: data.htmlContent || '',
+        htmlcontent: data.htmlcontent || '',
         cssStyles: data.cssStyles || {},
-        componentTree: data.componentTree?.layers || [],
+        componenttree: data.componenttree?.layers || [],
         globalStyles: data.globalStyles || {},
         animations: data.animations || []
       }
@@ -196,11 +178,10 @@ export default function DashboardPage() {
       
       announce(`Project "${data.name || 'Untitled'}" loaded successfully`)
     } catch (error) {
-      console.error('Failed to fetch project data:', error)
+      // Log error securely in production monitoring
       
       // Check if request was cancelled
       if (error instanceof Error && error.message.includes('cancelled')) {
-        console.log('Project fetch cancelled due to navigation')
         return
       }
       
@@ -215,19 +196,65 @@ export default function DashboardPage() {
     if (version.snapshot) {
       const updatedProjectData = {
         ...projectData,
-        htmlContent: version.snapshot.htmlContent,
+        htmlcontent: version.snapshot.htmlcontent,
         cssStyles: version.snapshot.cssStyles,
-        componentTree: { layers: version.snapshot.componentTree },
+        componenttree: { layers: version.snapshot.componenttree },
         globalStyles: version.snapshot.globalStyles,
         animations: version.snapshot.animations
       }
       
       setProjectData(updatedProjectData)
-      setLayers(version.snapshot.componentTree)
+      setLayers(version.snapshot.componenttree)
       setCurrentSnapshot(version.snapshot)
       
       announce('Design updated with shuffle results')
     }
+  }
+
+  // Check authentication and loading state - use unified auth
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+          <p>Loading authentication...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isSignedIn) {
+    return (
+      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
+          <p className="mb-4">Please sign in to access the dashboard.</p>
+          <button 
+            onClick={() => router.push('/sign-in')}
+            className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+          >
+            Go to Sign-in
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (needsOnboarding) {
+    return (
+      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Complete Onboarding</h1>
+          <p className="mb-4">Please complete the onboarding process to access the dashboard.</p>
+          <button 
+            onClick={() => router.push('/onboarding')}
+            className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+          >
+            Complete Onboarding
+          </button>
+        </div>
+      </div>
+    )
   }
 
   // Show editor if project data is loaded
@@ -327,7 +354,7 @@ export default function DashboardPage() {
                     className="text-[var(--text-muted)] hover:text-red-400"
                     onClick={() => {
                       announce('Signing out...')
-                      signOut()
+                      router.push('/sign-in')
                     }}
                     aria-label="Sign out of DesignOS"
                   >
@@ -614,7 +641,7 @@ export default function DashboardPage() {
                     {/* Project Canvas Content */}
                     <div 
                       className="w-full h-full"
-                      dangerouslySetInnerHTML={{ __html: projectData.htmlContent || '<div class="p-8 text-center text-gray-500">Start designing your project</div>' }}
+                      dangerouslySetInnerHTML={{ __html: projectData.htmlcontent || '<div class="p-8 text-center text-gray-500">Start designing your project</div>' }}
                       role="img"
                       aria-label="Design canvas preview"
                     />

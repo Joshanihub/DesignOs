@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { rateLimit, getClientIp } from '@/lib/security'
@@ -57,8 +57,18 @@ const anthropic = new Anthropic({
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await currentUser()
-    
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -144,7 +154,7 @@ ${validatedInput.design.description}
 Please provide a comprehensive, professional critique following the 10-dimension framework. Be thorough, specific, and provide actionable recommendations that would significantly improve this design.`
 
     // Ensure user exists in database
-    const dbUser = await ensureUserInDatabase(user.id)
+    const dbUser = await ensureUserInDatabase(user.id, user.email)
 
     const response = await anthropic.messages.create({
       model: 'claude-3-sonnet-20240229',
@@ -170,7 +180,7 @@ Please provide a comprehensive, professional critique following the 10-dimension
     // Record critique in database (commented out until model is added)
     // await db.designCritique.create({
     //   data: {
-    //     userId: dbUser.id,
+    //     user_id: dbUser.id,
     //     overallScore: validatedOutput.overallScore,
     //     dimensions: validatedOutput.dimensions,
     //     strengths: validatedOutput.strengths,

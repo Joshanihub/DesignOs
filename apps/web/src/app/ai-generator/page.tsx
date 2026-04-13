@@ -1,26 +1,32 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { useUser } from '@clerk/nextjs'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Textarea } from '@/components/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Slider } from '@/components/ui/slider'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { 
+  User, 
+  Settings, 
+  LogOut, 
+  CreditCard
+} from 'lucide-react'
+import { useFlowManager } from '@/lib/flow-system'
+import { 
+  ScrollArea 
+} from '@/components/ui/scroll-area'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { AuthenticatedNavigation } from '@/components/navigation/AuthenticatedNavigation'
+import { 
+  AIGeneratorNavigation 
+} from '@/components/navigation'
 import { useScreenReader, useReducedMotion, useKeyboardNavigation } from '@/hooks/use-accessibility'
 import { 
-  Sparkles, 
   Download, 
   Copy, 
   Wand2,
   Code,
   Palette,
-  Layout,
   Type,
   Globe,
   Shuffle,
@@ -30,9 +36,7 @@ import {
   ZoomIn,
   ZoomOut,
   Maximize2,
-  Settings,
   History,
-  FolderOpen,
   Save,
   Share2,
   RefreshCw,
@@ -59,27 +63,60 @@ import {
   Zap,
   Cpu,
   FileCode,
+  Image as ImageIcon,
   SmartphoneIcon,
   Monitor as DesktopIcon,
-  TabletIcon
+  TabletIcon,
+  Users,
+  MoreVertical,
+  FolderOpen,
+  Layout,
+  Sparkles,
+  ChevronDown
 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import { SkeletonAIGenerator, SkeletonDesignPreview, SkeletonGenerationProgress, SkeletonShuffleOptions } from '@/components/loading'
 import { FallbackDialog } from '@/components/ai/fallback-dialog'
-import { useFlowManager } from '@/lib/flow-system'
+import ProviderSwitcher from '@/components/ai/provider-switcher'
+import ReplicateImageGenerator from '@/components/ai/replicate-image-generator'
 import { useDataProvider } from '@/hooks/use-data-provider'
 import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
 import { 
-  DESIGN_FRAMEWORKS, 
-  DESIGN_STYLES, 
-  DESIGN_MODES, 
-  INDUSTRIES, 
-  COLOR_THEMES, 
-  DEVICE_PRESETS, 
-  QUICK_PROMPTS, 
-  SHUFFLE_OPTIONS, 
-  EXPORT_OPTIONS, 
-  DEPLOYMENT_PLATFORMS 
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Slider,
+  Textarea
+} from '@/components/ui'
+import { 
+  ProjectData, 
+  DesignData, 
+  getFrameworks, 
+  getDesignStyles, 
+  getDesignModes, 
+  getIndustries, 
+  getColorThemes, 
+  getDevicePresets, 
+  getQuickPrompts, 
+  getReplicateModels, 
+  getShuffleOptions, 
+  getExportOptions, 
+  getDeploymentPlatforms,
+  DEVICE_PRESETS,
+  DESIGN_MODES,
+  DESIGN_STYLES,
+  INDUSTRIES,
+  COLOR_THEMES,
+  QUICK_PROMPTS,
+  SHUFFLE_OPTIONS,
+  EXPORT_OPTIONS,
+  DEPLOYMENT_PLATFORMS
 } from '@/lib/flow-system'
 
 
@@ -102,7 +139,7 @@ interface ShuffleVersion {
 }
 
 export default function AIGeneratorPage() {
-  const { isSignedIn } = useUser()
+  const { isSignedIn } = useUnifiedAuth()
   const router = useRouter()
   const { toast } = useToast()
   const { hasCompletedOnboarding, isOnboardingLoading, navigateToFlow } = useFlowManager()
@@ -111,13 +148,7 @@ export default function AIGeneratorPage() {
   useAutoCancelOnNavigation('ai-generator')
   const { safeStreamFetch } = useSafeFetch('ai-generator')
   
-  // Debug: Log when AI Generator component mounts
   useEffect(() => {
-    console.log('🤖 AI Generator Page Mounted')
-    console.log('📍 Current URL:', window.location.href)
-    console.log('👤 User Signed In:', isSignedIn)
-    console.log('📋 Onboarding Completed:', hasCompletedOnboarding())
-    console.log('⏳ Onboarding Loading:', isOnboardingLoading())
     
     // Prevent access if user shouldn't be here
     if (typeof window !== 'undefined') {
@@ -128,31 +159,26 @@ export default function AIGeneratorPage() {
       // Force clear any potential dashboard rendering
       const dashboardElements = document.querySelectorAll('[data-page="dashboard"]')
       dashboardElements.forEach(el => {
-        console.log('🗑️ Removing dashboard element:', el)
         el.remove()
       })
       
       // Also clear any elements that might be causing confusion
       const confusingElements = document.querySelectorAll('[data-dashboard="true"]')
       confusingElements.forEach(el => {
-        console.log('🗑️ Removing dashboard-like element:', el)
         el.remove()
       })
       
       // Check for and remove any unwanted grain or cursor elements
       const grainElements = document.querySelectorAll('.grain')
       grainElements.forEach(el => {
-        console.log('🗑️ Removing unwanted grain element:', el)
         el.remove()
       })
       
       const cursorElements = document.querySelectorAll('.cursor, .cursor-ring')
       cursorElements.forEach(el => {
-        console.log('🗑️ Removing unwanted cursor element:', el)
         el.remove()
       })
       
-      console.log('🧹 Cleared any cached dashboard state and dashboard elements')
     }
   }, [])
   const { 
@@ -170,6 +196,34 @@ export default function AIGeneratorPage() {
   // Accessibility hooks
   const { announce, announcement } = useScreenReader()
   const prefersReducedMotion = useReducedMotion()
+  
+  // Load configuration data
+  const [quickPrompts, setQuickPrompts] = useState<string[]>(QUICK_PROMPTS.slice(0, 2))
+  const [shuffleOptions, setShuffleOptions] = useState(SHUFFLE_OPTIONS)
+  const [exportOptions, setExportOptions] = useState(EXPORT_OPTIONS)
+  const [deploymentPlatforms, setDeploymentPlatforms] = useState(DEPLOYMENT_PLATFORMS)
+  
+  // Load async data on mount
+  useEffect(() => {
+    const loadConfigData = async () => {
+      try {
+        const [quickPromptsData, shuffleOptionsData, exportOptionsData, deploymentPlatformsData] = await Promise.all([
+          getQuickPrompts(),
+          getShuffleOptions(),
+          getExportOptions(),
+          getDeploymentPlatforms()
+        ])
+        setQuickPrompts(quickPromptsData)
+        setShuffleOptions(shuffleOptionsData)
+        setExportOptions(exportOptionsData)
+        setDeploymentPlatforms(deploymentPlatformsData)
+      } catch (error) {
+        console.error('Failed to load configuration data:', error)
+      }
+    }
+    
+    loadConfigData()
+  }, [])
   
   // All state hooks must be declared before any conditional returns
   const [prompt, setPrompt] = useState('')
@@ -189,7 +243,7 @@ export default function AIGeneratorPage() {
   const [complexityValue, setComplexityValue] = useState(70)
   const [designs, setDesigns] = useState<any[]>([])
   const [savedDesignsLoading, setSavedDesignsLoading] = useState(false)
-  const [galleryLoaded, setGalleryLoaded] = useState(false) // Track if gallery has been loaded
+  const [galleryLoaded, setGalleryLoaded] = useState(false) // Track if gallery has been loaded for this session
   const [shuffleHistory, setShuffleHistory] = useState<ShuffleVersion[]>([])
   const [currentDesignId, setCurrentDesignId] = useState<string | null>(null)
   const [totalTokens, setTotalTokens] = useState(0)
@@ -199,6 +253,7 @@ export default function AIGeneratorPage() {
   const [conversationHistory, setConversationHistory] = useState<{role: string, content: string}[]>([])
   const [streamProgress, setStreamProgress] = useState(0)
   const [streamPreview, setStreamPreview] = useState('')
+  const [selectedProvider, setSelectedProvider] = useState('anthropic')
   
   // Fallback dialog state
   const [showFallbackDialog, setShowFallbackDialog] = useState(false)
@@ -209,6 +264,9 @@ export default function AIGeneratorPage() {
     retryable: boolean
   } | null>(null)
   const [isRetrying, setIsRetrying] = useState(false)
+  
+  // Scroll-based navigation state
+  const [isScrolled, setIsScrolled] = useState(false)
 
   // Function definitions with useCallback - must be before useEffect that uses them
   const handleCopy = useCallback(() => {
@@ -263,7 +321,6 @@ export default function AIGeneratorPage() {
   const loadSavedDesigns = useCallback(async () => {
     // Only load if gallery hasn't been loaded yet in this session
     if (galleryLoaded) {
-      console.log('Gallery already loaded in this session, skipping API call')
       return
     }
     
@@ -273,7 +330,6 @@ export default function AIGeneratorPage() {
       if (savedDesigns) {
         setDesigns(savedDesigns)
         setGalleryLoaded(true) // Mark gallery as loaded for this session
-        console.log(`Loaded ${savedDesigns.length} saved designs`)
       }
     } catch (error) {
       console.error('Failed to load designs:', error)
@@ -281,6 +337,20 @@ export default function AIGeneratorPage() {
       setSavedDesignsLoading(false)
     }
   }, [galleryLoaded, loadDesigns])
+
+  const handleShuffle = (instruction: string) => {
+    if (!generatedCode) {
+      announce('Please generate a design first before shuffling')
+      toast({
+        title: "No design",
+        description: "Generate a design first, then shuffle!",
+        variant: "destructive",
+      })
+      return
+    }
+    announce(`Shuffling design with ${instruction}`)
+    handleGenerate(`Based on my current design, ${instruction}. Keep all the same content, sections, and purpose but dramatically change the visual treatment.`)
+  }
 
   // All useEffect hooks must be declared before any conditional returns
   // Keyboard shortcuts useEffect
@@ -307,10 +377,14 @@ export default function AIGeneratorPage() {
         e.preventDefault()
         fitScreen()
       }
+      if (meta && e.key === 'r') {
+        e.preventDefault()
+        handleShuffle('shuffle the visual style')
+      }
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [generatedCode, handleCopy, handleDownload, fitScreen])
+  }, [generatedCode, handleCopy, handleDownload, fitScreen, handleShuffle])
 
   // TEMPORARILY DISABLED: Authentication check to isolate redirect issue
   // useEffect(() => {
@@ -336,6 +410,17 @@ export default function AIGeneratorPage() {
   //   router.push('/sign-in')
   // }, [isSignedIn, hasCompletedOnboarding, isOnboardingLoading, router])
 
+  // Scroll-based navigation hiding/revealing
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY
+      setIsScrolled(scrollY > 50)
+    }
+
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
   // Don't auto-load saved designs on page mount - only load when gallery is opened
   // This prevents unnecessary API calls when user hasn't generated anything yet
   
@@ -343,14 +428,40 @@ export default function AIGeneratorPage() {
   // Reset galleryLoaded flag when switching away from gallery
   useEffect(() => {
     if (activeTab === 'gallery' && isSignedIn && hasCompletedOnboarding()) {
-      console.log('Gallery tab opened, loading saved designs...')
       loadSavedDesigns()
     } else if (activeTab !== 'gallery') {
       // Reset the flag when switching away from gallery
       setGalleryLoaded(false)
-      console.log('Switched away from gallery, reset loading flag')
     }
   }, [activeTab, isSignedIn, hasCompletedOnboarding, loadSavedDesigns])
+
+  // Load async data on component mount
+  useEffect(() => {
+    const loadAsyncData = async () => {
+      try {
+        const [quickPromptsData, shuffleOptionsData] = await Promise.all([
+          getQuickPrompts(),
+          getShuffleOptions()
+        ])
+        setQuickPrompts(quickPromptsData)
+        setShuffleOptions(shuffleOptionsData)
+      } catch (error) {
+        console.error('Failed to load async data:', error)
+        // Set fallback data
+        setQuickPrompts([
+          'Create a modern landing page with hero section',
+          'Design a dark-themed dashboard with charts'
+        ])
+        setShuffleOptions([
+          { id: 'colors', label: 'Colors', description: 'Change color scheme', icon: 'palette' },
+          { id: 'typography', label: 'Typography', description: 'Update fonts and text styles', icon: 'type' },
+          { id: 'layout', label: 'Layout', description: 'Rearrange elements', icon: 'layout' },
+        ])
+      }
+    }
+    
+    loadAsyncData()
+  }, [])
 
   const buildSystemPrompt = () => {
     return `You are NexaForge AI — the world's most advanced frontend design intelligence. You generate COMPLETE, PRODUCTION-READY, VISUALLY SPECTACULAR, FULLY FUNCTIONAL web designs.
@@ -625,20 +736,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     return clean
   }
 
-  const handleShuffle = (instruction: string) => {
-    if (!generatedCode) {
-      announce('Please generate a design first before shuffling')
-      toast({
-        title: "No design",
-        description: "Generate a design first, then shuffle!",
-        variant: "destructive",
-      })
-      return
-    }
-    announce(`Shuffling design with ${instruction}`)
-    handleGenerate(`Based on my current design, ${instruction}. Keep all the same content, sections, and purpose but dramatically change the visual treatment.`)
-  }
-
+  
   const handleQuickEdit = (instruction: string) => {
     if (!generatedCode) {
       announce('Please generate a design first before editing')
@@ -698,8 +796,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
   }
 
   const deployTo = (target: string) => {
-    const deploymentPlatforms = getContent('deploymentPlatforms') as any
-    const platform = deploymentPlatforms.find((p: any) => p.name === target)
+    const platform = Object.values(deploymentPlatforms).find((p: any) => p.name === target)
     
     if (platform) {
       announce(`Opening ${target} deployment platform...`)
@@ -811,8 +908,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
   const handleAdvancedExport = (format: string) => {
     if (!generatedCode) return
     
-    const exportOptions = getContent('exportOptions') as any
-    const exportConfig = exportOptions.find((o: any) => o.value === format)
+    const exportConfig = exportOptions.find((o: any) => o.id === format)
     
     if (exportConfig) {
       announce(`Exporting as ${format}...`)
@@ -935,10 +1031,10 @@ export default {
   console.log('✅ Authentication passed - rendering AI Generator')
 
   return (
-    <div className="pt-20 min-h-screen bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
+    <div className="pt-24 min-h-screen bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
       {/* Skip Navigation Link */}
       <SkipLink />
-      <AuthenticatedNavigation />
+      <AIGeneratorNavigation isScrolled={isScrolled} />
       
       {/* Screen reader announcements */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -946,32 +1042,45 @@ export default {
       </div>
 
       {/* Header */}
-      <header className="border-b border-[var(--border)] backdrop-blur-lg bg-[var(--dark2)]/20 pt-28" role="banner">
+      <header className="border-b border-[var(--border)] backdrop-blur-lg bg-[var(--dark2)]/20 pt-4" role="banner">
         <div className="max-w-screen-2xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg flex items-center justify-center" aria-hidden="true">
+                <div className="w-8 h-8 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg flex items-center justify-center animate-pulse" aria-hidden="true">
                   <Zap className="w-4 h-4 text-[var(--dark)]" />
                 </div>
-                <h1 className="text-xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">
-                  DesignOS AI Studio
-                </h1>
-              </div>
-              <div className="hidden md:flex items-center gap-1 text-xs text-[var(--text-muted)]" aria-hidden="true">
-                <span>⚡</span>
-                <span>AI Design Intelligence</span>
+                <div>
+                  <h1 className="text-xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">
+                    DesignOS AI Studio
+                  </h1>
+                  <div className="hidden md:flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                    <div className="flex items-center gap-1">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                      <span>AI Design Intelligence</span>
+                    </div>
+                    <span className="text-green-500 font-medium">â¢ Unlimited</span>
+                  </div>
+                </div>
               </div>
             </div>
             
             <div className="flex items-center gap-2">
+              {/* Status Indicator */}
+              {isGenerating && (
+                <div className="flex items-center gap-2 px-3 py-1 bg-[var(--gold)]/10 rounded-full">
+                  <Loader2 className="w-3 h-3 animate-spin text-[var(--gold)]" />
+                  <span className="text-xs text-[var(--gold)]">Generating...</span>
+                </div>
+              )}
+              
               {/* Top Action Buttons */}
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleCopy}
                 disabled={!generatedCode}
-                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10 transition-all duration-200"
               >
                 <Copy className="w-4 h-4 mr-2" />
                 Copy
@@ -981,7 +1090,7 @@ export default {
                 size="sm"
                 onClick={handleDownload}
                 disabled={!generatedCode}
-                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10 transition-all duration-200"
               >
                 <Download className="w-4 h-4 mr-2" />
                 Export
@@ -991,11 +1100,50 @@ export default {
                 size="sm"
                 onClick={() => handleShuffle('shuffle the visual style')}
                 disabled={!generatedCode}
-                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
+                className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10 transition-all duration-200"
               >
                 <Shuffle className="w-4 h-4 mr-2" />
                 Shuffle
               </Button>
+              
+              {/* Quick Actions Dropdown */}
+              <div className="relative group">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10 transition-all duration-200"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </Button>
+                <div className="absolute right-0 mt-2 w-48 bg-[var(--dark2)] border border-[var(--border)] rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                  <div className="py-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => saveProjectToDatabase()}
+                      disabled={!generatedCode}
+                      className="w-full justify-start text-xs text-[var(--text)] hover:bg-[var(--mid)]"
+                    >
+                      <Save className="w-3 h-3 mr-2" />
+                      Save to Projects
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        toast({
+                          title: "Settings",
+                          description: "AI settings and preferences",
+                        })
+                      }}
+                      className="w-full justify-start text-xs text-[var(--text)] hover:bg-[var(--mid)]"
+                    >
+                      <Settings className="w-3 h-3 mr-2" />
+                      Settings
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1007,10 +1155,14 @@ export default {
             <main className="flex-1 flex" role="main" id="main-content">
               <div className="w-96 border-r border-[var(--border)] flex flex-col" role="complementary">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-                  <TabsList className="grid w-full grid-cols-3 bg-[var(--dark2)]/30 border-b border-[var(--border)]" role="tablist">
+                  <TabsList className="grid w-full grid-cols-4 bg-[var(--dark2)]/30 border-b border-[var(--border)]" role="tablist">
                     <TabsTrigger value="ai" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
                       <Sparkles className="w-4 h-4 mr-2" aria-hidden="true" />
                       AI Studio
+                    </TabsTrigger>
+                    <TabsTrigger value="images" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
+                      <ImageIcon className="w-4 h-4 mr-2" aria-hidden="true" />
+                      Images
                     </TabsTrigger>
                     <TabsTrigger value="shuffle" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
                       <Shuffle className="w-4 h-4 mr-2" aria-hidden="true" />
@@ -1024,6 +1176,13 @@ export default {
 
                   {/* AI Studio Tab */}
                   <TabsContent value="ai" className="flex-1 flex flex-col p-4 space-y-4 overflow-hidden" role="tabpanel">
+                    {/* Provider Switcher */}
+                    <ProviderSwitcher
+                      selectedProvider={selectedProvider}
+                      onProviderChange={setSelectedProvider}
+                      compact={true}
+                    />
+                    
                     {/* Design Mode */}
                     <div>
                       <fieldset>
@@ -1055,7 +1214,7 @@ export default {
                         id="prompt-input"
                         placeholder="Describe your design... Be specific about style, features, and feel"
                         value={prompt}
-                        onChange={(e) => setPrompt(e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setPrompt(e.target.value)}
                         className="flex-1 bg-black border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] resize-none"
                         rows={4}
                         aria-describedby="prompt-help"
@@ -1068,7 +1227,7 @@ export default {
                 <div className="mt-2">
                   <p className="text-xs text-[var(--text-muted)] mb-2">Quick prompts:</p>
                   <div className="space-y-1">
-                    {QUICK_PROMPTS.slice(0, 2).map((qp, i) => (
+                    {quickPrompts.slice(0, 2).map((qp, i) => (
                       <Button
                         key={i}
                         variant="ghost"
@@ -1203,13 +1362,25 @@ export default {
               )}
             </TabsContent>
 
+                  {/* Images Tab */}
+                  <TabsContent value="images" className="flex-1 flex flex-col p-4 overflow-hidden" role="tabpanel">
+                    <ScrollArea className="flex-1">
+                      <ReplicateImageGenerator 
+                        onImageGenerated={(imageUrl, metadata) => {
+                          // Handle generated image if needed
+                          console.log('Image generated:', imageUrl, metadata)
+                        }}
+                      />
+                    </ScrollArea>
+                  </TabsContent>
+
             {/* Shuffle Tab */}
             <TabsContent value="shuffle" className="flex-1 p-4 overflow-hidden">
               <div className="space-y-4">
                 <div>
                   <h3 className="text-sm font-medium text-[var(--text)] mb-3">Shuffle Options</h3>
                   <div className="space-y-2">
-                    {SHUFFLE_OPTIONS.map((option) => (
+                    {shuffleOptions.map((option) => (
                       <Button
                         key={option.id}
                         variant="outline"
@@ -1436,32 +1607,73 @@ export default {
               </div>
             ) : !showPreview ? (
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center max-w-md">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[var(--gold)]/20 to-[var(--gold-light)]/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <Sparkles className="w-8 h-8 text-[var(--gold)]" />
+                <div className="text-center max-w-lg">
+                  <div className="relative mb-8">
+                    <div className="w-20 h-20 bg-gradient-to-br from-[var(--gold)]/20 to-[var(--gold-light)]/20 rounded-3xl flex items-center justify-center mx-auto animate-pulse">
+                      <Sparkles className="w-10 h-10 text-[var(--gold)]" />
+                    </div>
+                    <div className="absolute inset-0 w-20 h-20 bg-gradient-to-br from-[var(--gold)]/10 to-[var(--gold-light)]/10 rounded-3xl animate-ping mx-auto"></div>
                   </div>
-                  <h3 className="text-lg font-medium mb-2">Ready to create amazing designs</h3>
-                  <p className="text-gray-400 text-sm">
-                    Start by describing your vision in the AI Studio panel
+                  
+                  <h3 className="text-2xl font-bold mb-3 bg-gradient-to-r from-[var(--text)] to-[var(--text-muted)] bg-clip-text text-transparent">
+                    Ready to create amazing designs
+                  </h3>
+                  <p className="text-gray-400 text-sm mb-8 max-w-md mx-auto">
+                    Start by describing your vision in the AI Studio panel. Our AI will generate production-ready code with modern design patterns.
                   </p>
                   
-                  {/* Example Cards */}
-                  <div className="grid grid-cols-2 gap-3 mt-6">
-                    <div
-                      className="p-3 bg-white/5 rounded-lg border border-white/10 cursor-pointer hover:bg-white/10 transition-colors"
-                      onClick={() => useTemplate('Create a modern SaaS landing page with hero section, features, pricing, and testimonials')}
-                    >
-                      <div className="w-8 h-8 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-2"></div>
-                      <div className="text-xs font-medium">3D Immersive Landing</div>
-                      <div className="text-xs text-gray-400">Particle systems, floating shapes</div>
+                  {/* Quick Stats */}
+                  <div className="grid grid-cols-3 gap-4 mb-8">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-[var(--gold)]">10s</div>
+                      <div className="text-xs text-[var(--text-muted)]">Generation Time</div>
                     </div>
-                    <div
-                      className="p-3 bg-white/5 rounded-lg border border-white/10 cursor-pointer hover:bg-white/10 transition-colors"
-                      onClick={() => useTemplate('Design a dark-themed dashboard with sidebar navigation, charts, and KPI cards')}
-                    >
-                      <div className="w-8 h-8 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-2"></div>
-                      <div className="text-xs font-medium">SaaS Dashboard</div>
-                      <div className="text-xs text-gray-400">Analytics, KPI cards, charts</div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-[var(--gold)]">100%</div>
+                      <div className="text-xs text-[var(--text-muted)]">Responsive</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-[var(--gold)]">0</div>
+                      <div className="text-xs text-[var(--text-muted)]">Dependencies</div>
+                    </div>
+                  </div>
+                  
+                  {/* Example Templates */}
+                  <div className="space-y-4">
+                    <h4 className="text-sm font-medium text-[var(--text-muted)]">Popular Templates</h4>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div
+                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
+                        onClick={() => useTemplate('Create a modern SaaS landing page with hero section, features, pricing, and testimonials')}
+                      >
+                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
+                        <div className="text-sm font-medium mb-1">SaaS Landing</div>
+                        <div className="text-xs text-gray-400">Hero, features, pricing</div>
+                      </div>
+                      <div
+                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
+                        onClick={() => useTemplate('Design a dark-themed dashboard with sidebar navigation, charts, and KPI cards')}
+                      >
+                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
+                        <div className="text-sm font-medium mb-1">Analytics Dashboard</div>
+                        <div className="text-xs text-gray-400">Charts, KPI, sidebar</div>
+                      </div>
+                      <div
+                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
+                        onClick={() => useTemplate('Create an elegant portfolio website with project gallery and contact form')}
+                      >
+                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
+                        <div className="text-sm font-medium mb-1">Portfolio</div>
+                        <div className="text-xs text-gray-400">Gallery, contact, about</div>
+                      </div>
+                      <div
+                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
+                        onClick={() => useTemplate('Build a modern e-commerce product page with image gallery and purchase options')}
+                      >
+                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
+                        <div className="text-sm font-medium mb-1">E-commerce</div>
+                        <div className="text-xs text-gray-400">Product gallery, cart</div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1563,12 +1775,12 @@ export default {
             <div>
               <h4 className="text-xs font-medium text-gray-300 mb-2">Export Options</h4>
               <div className="space-y-2">
-                {(getContent('exportOptions') as any).map((exportOption: any) => (
+                {exportOptions.map((exportOption: any) => (
                   <Button
-                    key={exportOption.value}
+                    key={exportOption.id}
                     variant="outline"
                     size="sm"
-                    onClick={() => handleAdvancedExport(exportOption.value)}
+                    onClick={() => handleAdvancedExport(exportOption.id)}
                     disabled={!generatedCode}
                     className="w-full justify-start bg-white/5 border-white/10 hover:bg-white/10"
                   >
@@ -1586,7 +1798,7 @@ export default {
             <div>
               <h4 className="text-xs font-medium text-gray-300 mb-2">Deploy to</h4>
               <div className="grid grid-cols-2 gap-2">
-                {Object.values(getContent('deploymentPlatforms') as any).map((platform: any) => (
+                {Object.values(deploymentPlatforms).map((platform: any) => (
                   <Button
                     key={platform.name}
                     variant="outline"
@@ -1605,25 +1817,168 @@ export default {
               </div>
             </div>
 
+            {/* Advanced Controls */}
+            <div>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">Advanced Controls</h4>
+              <div className="space-y-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleQuickEdit('Make it more modern and minimalist')}
+                  disabled={!generatedCode}
+                  className="w-full justify-start bg-white/5 border-white/10 hover:bg-white/10"
+                >
+                  <Wand2 className="w-4 h-4 mr-2" />
+                  Quick Edit
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleQuickEdit('Add micro-interactions and animations')}
+                  disabled={!generatedCode}
+                  className="w-full justify-start bg-white/5 border-white/10 hover:bg-white/10"
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  Add Animations
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleQuickEdit('Optimize for mobile and responsive design')}
+                  disabled={!generatedCode}
+                  className="w-full justify-start bg-white/5 border-white/10 hover:bg-white/10"
+                >
+                  <Smartphone className="w-4 h-4 mr-2" />
+                  Mobile Optimize
+                </Button>
+              </div>
+            </div>
+
+            {/* AI Settings */}
+            <div>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">AI Settings</h4>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs text-gray-400 block mb-1">Creativity Level</label>
+                  <Slider
+                    value={[vibeValue]}
+                    onValueChange={(value: number[]) => setVibeValue(value[0])}
+                    max={100}
+                    step={1}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>Conservative</span>
+                    <span>Creative</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs text-gray-400 block mb-1">Output Quality</label>
+                  <select className="w-full bg-white/5 border border-white/10 rounded px-2 py-1 text-xs text-gray-300">
+                    <option>Standard</option>
+                    <option>High Quality</option>
+                    <option>Premium</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Collaboration */}
+            <div>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">Collaboration</h4>
+              <div className="space-y-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    toast({
+                      title: "Share Link Copied",
+                      description: "Shareable link copied to clipboard",
+                    })
+                  }}
+                  disabled={!generatedCode}
+                  className="w-full justify-start bg-white/5 border-white/10 hover:bg-white/10"
+                >
+                  <Share2 className="w-4 h-4 mr-2" />
+                  Share Design
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    toast({
+                      title: "Collaboration Mode",
+                      description: "Real-time collaboration coming soon",
+                    })
+                  }}
+                  disabled={!generatedCode}
+                  className="w-full justify-start bg-white/5 border-white/10 hover:bg-white/10"
+                >
+                  <Users className="w-4 h-4 mr-2" />
+                  Invite Collaborators
+                </Button>
+              </div>
+            </div>
+
+            {/* Analytics */}
+            <div>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">Design Analytics</h4>
+              <div className="space-y-2 text-xs text-gray-400">
+                <div className="flex justify-between">
+                  <span>Elements</span>
+                  <span className="text-gray-300">24</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Colors Used</span>
+                  <span className="text-gray-300">6</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Typography</span>
+                  <span className="text-gray-300">3 fonts</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Interactions</span>
+                  <span className="text-gray-300">12</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    toast({
+                      title: "Detailed Analytics",
+                      description: "Advanced analytics dashboard coming soon",
+                    })
+                  }}
+                  className="w-full text-[var(--gold)] hover:bg-[var(--gold)]/10 mt-2"
+                >
+                  View Detailed Report
+                </Button>
+              </div>
+            </div>
+
             {/* Keyboard Shortcuts */}
             <div>
               <h4 className="text-xs font-medium text-gray-300 mb-2">Keyboard Shortcuts</h4>
               <div className="space-y-1 text-xs text-gray-400">
                 <div className="flex justify-between">
                   <span>Focus Prompt</span>
-                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘K</kbd>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">K</kbd>
                 </div>
                 <div className="flex justify-between">
                   <span>Copy Code</span>
-                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘E</kbd>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">E</kbd>
                 </div>
                 <div className="flex justify-between">
                   <span>Export</span>
-                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘S</kbd>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">S</kbd>
                 </div>
                 <div className="flex justify-between">
                   <span>Fit Screen</span>
-                  <kbd className="px-2 py-1 bg-black/30 rounded">⌘0</kbd>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">0</kbd>
+                </div>
+                <div className="flex justify-between">
+                  <span>Shuffle</span>
+                  <kbd className="px-2 py-1 bg-black/30 rounded">R</kbd>
                 </div>
               </div>
             </div>

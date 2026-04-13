@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@/utils/supabase/server'
+// Using custom JWT authentication
+// Supabase server import removed - using database directly
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 
+import { createClient } from '@supabase/supabase-js'
 import { serializeUserApiKey } from '@/lib/api-key-vault'
 
 export const dynamic = 'force-dynamic'
@@ -16,15 +17,17 @@ const updateUserApiKeySchema = z.object({
   { message: 'At least one field must be provided' }
 )
 
-async function getAuthorizedUserKey(clerkUserId: string, id: string) {
+async function getAuthorizedUserKey(userId: string, id: string) {
   // Initialize Supabase client
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  )
 
   const { data: user } = await supabase
     .from('users')
     .select('id')
-    .eq('clerk_id', clerkUserId)
+    .eq('uuid', userId)
     .single()
 
   if (!user) {
@@ -48,7 +51,8 @@ export async function GET(
   const { id } = await params
 
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+  const userId = _request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -80,7 +84,8 @@ export async function PATCH(
   const { id } = await params
 
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -97,8 +102,10 @@ export async function PATCH(
     }
 
     // Initialize Supabase client
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
 
     const updateData: any = {
       updated_at: new Date().toISOString()
@@ -145,7 +152,8 @@ export async function DELETE(
   const { id } = await params
 
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+  const userId = _request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -161,8 +169,10 @@ export async function DELETE(
     }
 
     // Initialize Supabase client
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
 
     await supabase
       .from('user_api_keys')

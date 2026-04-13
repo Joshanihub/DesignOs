@@ -1,5 +1,4 @@
-import { createClient } from '@/utils/supabase/server';
-import { cookies } from 'next/headers';
+import { createClient } from '@supabase/supabase-js';
 import { validateInput, schemas } from './security';
 import { DatabaseError, ValidationError } from './errors';
 
@@ -7,21 +6,23 @@ import { DatabaseError, ValidationError } from './errors';
 export class SecureDatabase {
   // Initialize Supabase client
   private static async getClient() {
-    const cookieStore = await cookies();
-    return createClient(cookieStore);
+    return createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
   }
 
   // Secure user lookup with validation
-  static async findUser(clerkId: string) {
+  static async findUser(uuid: string) {
     try {
-      validateInput(schemas.userId, clerkId);
+      validateInput(schemas.user_id, uuid);
       
       const supabase = await this.getClient();
       const { data } = await supabase
         .from('users')
         .select(`
           id,
-          clerk_id,
+          uuid,
           email,
           name,
           avatar,
@@ -31,7 +32,7 @@ export class SecureDatabase {
           created_at,
           updated_at
         `)
-        .eq('clerk_id', clerkId)
+        .eq('uuid', uuid)
         .single();
       
       return data;
@@ -49,7 +50,7 @@ export class SecureDatabase {
     tags?: string[];
   }) {
     try {
-      validateInput(schemas.userId, userId);
+      validateInput(schemas.user_id, userId);
       
       const supabase = await this.getClient();
       
@@ -90,7 +91,7 @@ export class SecureDatabase {
       }
       
       if (data.html !== undefined) {
-        validateInput(schemas.htmlContent, data.html);
+        validateInput(schemas.htmlcontent, data.html);
         updateData.html_content = data.html.substring(0, 1000000);
       }
 
@@ -128,8 +129,8 @@ export class SecureDatabase {
         colorTheme: tree.colorTheme,
         industry: tree.industry,
         tags: tree.tags || [],
-        createdAt: design.created_at,
-        updatedAt: design.updated_at,
+        createdat: design.created_at,
+        updatedat: design.updated_at,
       };
     } catch (error) {
       if (error instanceof ValidationError) {
@@ -153,12 +154,12 @@ export class SecureDatabase {
     tags?: string[];
   }) {
     try {
-      validateInput(schemas.userId, userId);
+      validateInput(schemas.user_id, userId);
       validateInput(schemas.projectName, data.name);
       if (data.description) {
         validateInput(schemas.projectDescription, data.description);
       }
-      validateInput(schemas.htmlContent, data.html);
+      validateInput(schemas.htmlcontent, data.html);
 
       const supabase = await this.getClient();
       
@@ -222,8 +223,8 @@ export class SecureDatabase {
         colorTheme: tree.colorTheme,
         industry: tree.industry,
         tags: tree.tags || [],
-        createdAt: design.created_at,
-        updatedAt: design.updated_at,
+        createdat: design.created_at,
+        updatedat: design.updated_at,
       };
     } catch (error) {
       console.error('Secure design save failed:', error);
@@ -240,7 +241,7 @@ export class SecureDatabase {
     order?: string;
   }) {
     try {
-      validateInput(schemas.userId, userId);
+      validateInput(schemas.user_id, userId);
       
       const { 
         search = '', 
@@ -289,8 +290,8 @@ export class SecureDatabase {
           colorTheme: tree.colorTheme,
           industry: tree.industry,
           tags: tree.tags || [],
-          createdAt: design.created_at,
-          updatedAt: design.updated_at,
+          createdat: design.created_at,
+          updatedat: design.updated_at,
         };
       });
     } catch (error) {
@@ -301,7 +302,7 @@ export class SecureDatabase {
 
   static async deleteDesign(designId: string, userId: string) {
     try {
-      validateInput(schemas.userId, userId);
+      validateInput(schemas.user_id, userId);
       
       const supabase = await this.getClient();
       

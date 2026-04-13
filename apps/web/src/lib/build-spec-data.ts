@@ -263,7 +263,7 @@ export const getBuildCheckpoints = (): BuildCheckpoint[] => [
     estimatedDays: 7,
     dependencies: [],
     deliverables: [
-      'Authentication system with Clerk',
+      'Authentication system',
       'Database schema with Prisma',
       'Rate limiting with Upstash',
       'Monitoring with Sentry',
@@ -361,7 +361,7 @@ export const getBuildFlow = (): BuildFlow[] => [
   {
     id: 'user-authentication',
     step: 'User signs in, triggers sync/webhooks, and enters guided onboarding.',
-    description: 'Authentication flow with Clerk integration and user onboarding',
+    description: 'Authentication flow and user onboarding',
     status: 'implemented',
     components: ['SignIn', 'SignUp', 'OnboardingFlow'],
     apis: ['/api/auth/callback', '/api/user/profile'],
@@ -494,7 +494,7 @@ Core stack:
 - Three.js for 3D features
 - Anthropic Claude AI integration with streaming
 - Prisma + PostgreSQL + RLS
-- Clerk authentication
+- Authentication system
 - Stripe billing integration
 - Upstash Redis for rate limiting
 - Sentry for error tracking

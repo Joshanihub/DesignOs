@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { rateLimit, getClientIp, validateInput } from '@/lib/security'
@@ -70,8 +70,18 @@ If the image contains text content, recreate it with similar typography and mess
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await currentUser()
-    
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -115,10 +125,10 @@ export async function POST(request: NextRequest) {
     const validatedAccessibility = validateInput(z.enum(['basic', 'aa', 'aaa']), accessibilityLevel)
 
     // Ensure user exists in database
-    const dbUser = await ensureUserInDatabase(user.id)
+    const dbUser = await ensureUserInDatabase(user.id, user.email)
     
     // Check user's AI generation limits
-    if (dbUser.aiGenerationsUsed >= dbUser.aiGenerationsLimit) {
+    if (dbUser.aigenerationsused >= dbUser.aigenerationslimit) {
       return NextResponse.json({ error: 'AI generation limit exceeded' }, { status: 429 })
     }
 
@@ -141,7 +151,7 @@ export async function POST(request: NextRequest) {
     // Create AI generation record
     const generation = await db.aIGeneration.create({
       data: {
-        userId: dbUser.id,
+        user_id: dbUser.id,
         prompt: `Vision analysis: ${validatedPrompt}`,
         enrichedPrompt: `Vision analysis: ${validatedPrompt}`,
         model: 'claude-3-sonnet-20240229',
@@ -155,7 +165,7 @@ export async function POST(request: NextRequest) {
     await db.user.update({
       where: { id: dbUser.id },
       data: {
-        aiGenerationsUsed: dbUser.aiGenerationsUsed + 1,
+        aigenerationsused: dbUser.aigenerationsused + 1,
       },
     })
 
@@ -165,7 +175,7 @@ export async function POST(request: NextRequest) {
       // Create vision analysis request
       const visionRequest = {
         id: generation.id,
-        userId: user.id,
+        user_id: user.id,
         provider: 'anthropic' as const,
         model: 'claude-3-sonnet-20240229',
         messages: [

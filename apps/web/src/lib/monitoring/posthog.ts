@@ -38,9 +38,9 @@ export const analytics = {
   },
 
   // Track user identification
-  identify: (userId: string, properties?: Record<string, any>) => {
+  identify: (user_id: string, properties?: Record<string, any>) => {
     if (posthog) {
-      posthog.identify(userId, {
+      posthog.identify(user_id, {
         timestamp: new Date().toISOString(),
         ...properties,
       });

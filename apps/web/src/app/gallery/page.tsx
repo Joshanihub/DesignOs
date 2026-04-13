@@ -38,7 +38,7 @@ const galleryItems = [
     views: 1250,
     featured: true,
     trending: true,
-    createdAt: '2024-01-15'
+    createdat: '2024-01-15'
   },
   {
     id: 'creative-portfolio',
@@ -52,7 +52,7 @@ const galleryItems = [
     views: 987,
     featured: true,
     trending: false,
-    createdAt: '2024-01-12'
+    createdat: '2024-01-12'
   },
   {
     id: 'ecommerce-fashion',
@@ -66,7 +66,7 @@ const galleryItems = [
     views: 756,
     featured: false,
     trending: true,
-    createdAt: '2024-01-10'
+    createdat: '2024-01-10'
   },
   {
     id: 'dashboard-analytics',
@@ -80,7 +80,7 @@ const galleryItems = [
     views: 1102,
     featured: true,
     trending: true,
-    createdAt: '2024-01-08'
+    createdat: '2024-01-08'
   },
   {
     id: 'mobile-app-ui',
@@ -94,7 +94,7 @@ const galleryItems = [
     views: 623,
     featured: false,
     trending: false,
-    createdAt: '2024-01-05'
+    createdat: '2024-01-05'
   },
   {
     id: 'blog-magazine',
@@ -108,7 +108,7 @@ const galleryItems = [
     views: 512,
     featured: false,
     trending: false,
-    createdAt: '2024-01-03'
+    createdat: '2024-01-03'
   },
   {
     id: 'restaurant-website',
@@ -122,7 +122,7 @@ const galleryItems = [
     views: 689,
     featured: false,
     trending: true,
-    createdAt: '2024-01-01'
+    createdat: '2024-01-01'
   },
   {
     id: 'fitness-app',
@@ -136,7 +136,7 @@ const galleryItems = [
     views: 891,
     featured: true,
     trending: false,
-    createdAt: '2023-12-28'
+    createdat: '2023-12-28'
   }
 ]
 
@@ -168,7 +168,7 @@ export default function GalleryPage() {
       case 'Most Viewed':
         return b.views - a.views
       case 'Recent':
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        return new Date(b.createdat).getTime() - new Date(a.createdat).getTime()
       default:
         return 0
     }
@@ -475,7 +475,7 @@ export default function GalleryPage() {
                           </div>
                           <div className="flex items-center space-x-1">
                             <Clock className="w-4 h-4" />
-                            <span>{item.createdAt}</span>
+                            <span>{item.createdat}</span>
                           </div>
                         </div>
                       </div>

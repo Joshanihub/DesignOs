@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -48,7 +49,7 @@ interface AdminStats {
 }
 
 export default function AdminDashboard() {
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)

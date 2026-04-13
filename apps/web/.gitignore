@@ -1,5 +1,6 @@
 
-# clerk configuration (can include secrets)
-/.clerk/
 .vercel
 .env*.local
+
+*storybook.log
+storybook-static

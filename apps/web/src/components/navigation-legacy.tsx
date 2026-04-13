@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Button } from '@/components/ui/button'
 import { UserProfileDropdown } from '@/components/user-profile-dropdown'
 import { useFlowManager } from '@/lib/flow-system'
@@ -10,7 +11,7 @@ import { Plus, Sparkles } from 'lucide-react'
 
 export function Navigation() {
   const pathname = usePathname()
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const { hasCompletedOnboarding, navigateToDesignFlow, isOnboardingLoading } = useFlowManager()
 
   const getButtonText = () => {
@@ -141,10 +142,10 @@ export function Navigation() {
             ) : (
               <div className="flex items-center space-x-2">
                 <div className="w-8 h-8 bg-[var(--mid)] rounded-full flex items-center justify-center">
-                  {user?.firstName?.charAt(0) || user?.primaryEmailAddress?.emailAddress?.charAt(0) || 'U'}
+                  {user?.name?.charAt(0) || user?.email?.charAt(0) || 'U'}
                 </div>
                 <span className="text-sm font-medium text-[var(--text-muted)]">
-                  {user?.firstName || user?.primaryEmailAddress?.emailAddress?.split('@')[0]}
+                  {user?.name || user?.email?.split('@')[0]}
                 </span>
               </div>
             )}

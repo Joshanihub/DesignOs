@@ -237,9 +237,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Update preview iframe
     const iframeDoc = previewRef.current.contentDocument || previewRef.current.contentWindow?.document
     if (iframeDoc) {
-      const htmlContent = tabs.find(tab => tab.id === 'html')?.content || ''
-      const cssContent = tabs.find(tab => tab.id === 'css')?.content || ''
-      const jsContent = tabs.find(tab => tab.id === 'javascript')?.content || ''
+      const htmlcontent= tabs.find(tab => tab.id === 'html')?.content || ''
+      const csscontent= tabs.find(tab => tab.id === 'css')?.content || ''
+      const jscontent= tabs.find(tab => tab.id === 'javascript')?.content || ''
       
       iframeDoc.open()
       iframeDoc.write(`
@@ -264,12 +264,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 border: 1px solid #ddd;
                 overflow: hidden;
               }
-              ${cssContent}
+              ${csscontent}
             </style>
           </head>
           <body>
-            ${htmlContent}
-            <script>${jsContent}</script>
+            ${htmlcontent}
+            <script>${jscontent}</script>
           </body>
         </html>
       `)

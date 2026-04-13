@@ -77,10 +77,10 @@ async function optimizeDatabase() {
          u.email,
          COUNT(p.id) as total_projects,
          COUNT(CASE WHEN p.isPublic = true THEN 1 END) as public_projects,
-         COUNT(CASE WHEN p.createdAt > NOW() - INTERVAL '30 days' THEN 1 END) as recent_projects,
-         MAX(p.createdAt) as last_project_created
+         COUNT(CASE WHEN p.createdat > NOW() - INTERVAL '30 days' THEN 1 END) as recent_projects,
+         MAX(p.createdat) as last_project_created
        FROM users u
-       LEFT JOIN projects p ON u.id = p.userId
+       LEFT JOIN projects p ON u.id = p.user_id
        GROUP BY u.id, u.email;`,
        
       `CREATE MATERIALIZED VIEW IF NOT EXISTS ai_generation_metrics AS
@@ -103,12 +103,12 @@ async function optimizeDatabase() {
          p.description,
          COUNT(c.id) as comment_count,
          COUNT(DISTINCT pv.user_id) as view_count,
-         p.createdAt
+         p.createdat
        FROM projects p
        LEFT JOIN comments c ON p.id = c.projectId
        LEFT JOIN project_views pv ON p.id = pv.project_id
-       WHERE p.isPublic = true AND p.createdAt >= NOW() - INTERVAL '7 days'
-       GROUP BY p.id, p.title, p.description, p.createdAt
+       WHERE p.isPublic = true AND p.createdat >= NOW() - INTERVAL '7 days'
+       GROUP BY p.id, p.title, p.description, p.createdat
        ORDER BY comment_count DESC, view_count DESC
        LIMIT 50;`
     ];
@@ -252,12 +252,12 @@ async function cleanupOldData() {
     where: {
       OR: [
         {
-          createdAt: {
+          createdat: {
             lt: archiveDate
           }
         },
         {
-          createdAt: {
+          createdat: {
             lt: freeUserArchiveDate
           },
           user: {

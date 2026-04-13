@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import { z } from 'zod'
 import { rateLimit, getClientIp, validateInput } from '@/lib/security'
 import { RateLimitError, ValidationError } from '@/lib/errors'
@@ -16,16 +16,26 @@ const designSchema = z.object({
   colorTheme: z.string().max(30).optional(),
   industry: z.string().max(30).optional(),
   tags: z.array(z.string()).max(5).optional(),
-  userId: z.string().optional(),
-  createdAt: z.string().optional(),
-  updatedAt: z.string().optional(),
+  user_id: z.string().optional(),
+  createdat: z.string().optional(),
+  updatedat: z.string().optional(),
 })
 
 // GET /api/designs - Load user's designs
 export async function GET(request: NextRequest) {
   try {
-    const user = await currentUser()
-    
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -92,8 +102,18 @@ export async function GET(request: NextRequest) {
 // POST /api/designs - Save a new design
 export async function POST(request: NextRequest) {
   try {
-    const user = await currentUser()
-    
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -110,9 +130,9 @@ export async function POST(request: NextRequest) {
     // Save design to database
     const design = await SecureDatabase.saveDesign(user.id, {
       ...validatedData,
-      userId: user.id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      user_id: user.id,
+      createdat: new Date().toISOString(),
+      updatedat: new Date().toISOString(),
     } as any)
 
     return NextResponse.json(design, { status: 201 })

@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 // Memory Types
 export interface UserMemory {
-  userId: string;
+  user_id: string;
   preferences: UserPreferences;
   history: UserHistory;
   context: Record<string, any>;
@@ -131,14 +131,14 @@ export class AgentMemoryManager {
   /**
    * Get user memory
    */
-  getMemory(userId: string): UserMemory | null {
+  getMemory(user_id: string): UserMemory | null {
     return this.memories.get(userId) || null;
   }
 
   /**
    * Create or update user memory
    */
-  async updateMemory(userId: string, updates: Partial<UserMemory>): Promise<UserMemory> {
+  async updateMemory(user_id: string, updates: Partial<UserMemory>): Promise<UserMemory> {
     const existingMemory = this.getMemory(userId);
     
     const memory: UserMemory = existingMemory ? {
@@ -190,7 +190,7 @@ export class AgentMemoryManager {
    * Add request to history
    */
   async addRequest(
-    userId: string,
+    user_id: string,
     request: string,
     sessionId: string,
     executionTime: number,
@@ -224,7 +224,7 @@ export class AgentMemoryManager {
    * Add user feedback
    */
   async addFeedback(
-    userId: string,
+    user_id: string,
     requestId: string,
     rating: number,
     comments: string,
@@ -258,7 +258,7 @@ export class AgentMemoryManager {
    * Add correction entry
    */
   async addCorrection(
-    userId: string,
+    user_id: string,
     requestId: string,
     issue: string,
     solution: string,
@@ -290,7 +290,7 @@ export class AgentMemoryManager {
    * Update skill usage statistics
    */
   async updateSkillUsage(
-    userId: string,
+    user_id: string,
     skillName: string,
     success: boolean,
     executionTime: number,
@@ -345,7 +345,7 @@ export class AgentMemoryManager {
    * Add learned pattern
    */
   async addLearnedPattern(
-    userId: string,
+    user_id: string,
     patternType: LearnedPattern['pattern_type'],
     pattern: string,
     confidence: number,
@@ -383,7 +383,7 @@ export class AgentMemoryManager {
   /**
    * Get user preferences with intelligent defaults
    */
-  getPreferences(userId: string): UserPreferences {
+  getPreferences(user_id: string): UserPreferences {
     const memory = this.getMemory(userId);
     return memory?.preferences || this.getDefaultPreferences();
   }
@@ -391,7 +391,7 @@ export class AgentMemoryManager {
   /**
    * Get context-aware suggestions
    */
-  getContextualSuggestions(userId: string, currentContext: Record<string, any>): string[] {
+  getContextualSuggestions(user_id: string, currentContext: Record<string, any>): string[] {
     const memory = this.getMemory(userId);
     if (!memory) return [];
 
@@ -424,7 +424,7 @@ export class AgentMemoryManager {
   /**
    * Get skill recommendations based on context
    */
-  getSkillRecommendations(userId: string, context: Record<string, any>): string[] {
+  getSkillRecommendations(user_id: string, context: Record<string, any>): string[] {
     const memory = this.getMemory(userId);
     if (!memory) return [];
 
@@ -481,7 +481,7 @@ export class AgentMemoryManager {
     const pattern = `Avoid: ${correction.issue}. Use: ${correction.solution}`;
     
     await this.addLearnedPattern(
-      memory.userId,
+      memory.user_id,
       'avoidance',
       pattern,
       0.8,
@@ -547,7 +547,7 @@ export class AgentMemoryManager {
       if (stored) {
         const memoriesArray = JSON.parse(stored);
         memoriesArray.forEach((memoryData: any) => {
-          this.memories.set(memoryData.userId, {
+          this.memories.set(memoryData.user_id, {
             ...memoryData,
             last_updated: new Date(memoryData.last_updated)
           });
@@ -578,7 +578,7 @@ export class AgentMemoryManager {
   /**
    * Get memory statistics
    */
-  getMemoryStats(userId: string): any {
+  getMemoryStats(user_id: string): any {
     const memory = this.getMemory(userId);
     if (!memory) return null;
 

@@ -1,11 +1,12 @@
-import bcrypt from 'bcryptjs'
-import jwt, { SignOptions, Algorithm } from 'jsonwebtoken'
-import crypto from 'crypto'
+import * as bcrypt from 'bcryptjs'
+import * as jwt from 'jsonwebtoken'
+import { SignOptions, Algorithm } from 'jsonwebtoken'
+import * as crypto from 'crypto'
 import { NextRequest } from 'next/server'
 
 // JWT Configuration
 const JWT_CONFIG = {
-  accessTokenExpiry: '15m' as const,
+  accessTokenExpiry: '1h' as const, // Extended from 15m to 1h for better UX
   refreshTokenExpiry: '7d' as const,
   algorithm: 'HS256' as Algorithm, // Use RS256 in production with private/public keys
   issuer: 'designos.com',
@@ -25,7 +26,7 @@ export const verifyPassword = async (password: string, hash: string): Promise<bo
 // JWT token generation
 export const generateAccessToken = (userId: string, email: string): string => {
   const payload = {
-    userId,
+    user_id: userId, // Changed from userId to user_id to match middleware
     email,
     type: 'access',
     iat: Math.floor(Date.now() / 1000)
@@ -43,7 +44,7 @@ export const generateAccessToken = (userId: string, email: string): string => {
 
 export const generateRefreshToken = (userId: string): string => {
   const payload = {
-    userId,
+    user_id: userId, // Changed from userId to user_id to match middleware
     type: 'refresh',
     iat: Math.floor(Date.now() / 1000)
   }
@@ -198,6 +199,19 @@ export const hashToken = (token: string): string => {
   return crypto.createHash('sha256').update(token).digest('hex')
 }
 
+// Password reset utilities
+export const generatePasswordResetToken = (): string => {
+  return crypto.randomBytes(32).toString('hex')
+}
+
+export const generatePasswordResetExpires = (): Date => {
+  return new Date(Date.now() + 60 * 60 * 1000) // 1 hour from now
+}
+
+export const isValidPasswordResetToken = (token: string, expires: Date): boolean => {
+  return Boolean(token && expires > new Date())
+}
+
 // Cookie configuration
 export const COOKIE_CONFIG = {
   accessToken: {
@@ -206,7 +220,7 @@ export const COOKIE_CONFIG = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax' as const,
-      maxAge: 15 * 60, // 15 minutes
+      maxAge: 60 * 60, // 1 hour
       path: '/'
     }
   },

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
 import { z } from 'zod'
-import { createClient } from '@/utils/supabase/server'
+import { validateAccessToken } from '@/lib/auth/auth-utils'
+import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 
 type RateLimitResult = {
@@ -13,7 +13,7 @@ type RateLimitResult = {
 
 const rateLimitWindows = {
   api: { limit: 100, windowMs: 60_000 },
-  aiGeneration: { limit: 10, windowMs: 60_000 },
+  aiGeneration: { limit: 1000, windowMs: 60_000 }, // Increased from 10 to 1000 per minute
   auth: { limit: 5, windowMs: 60_000 },
   export: { limit: 20, windowMs: 60_000 },
 } as const
@@ -118,25 +118,33 @@ export async function withAuth(
   try {
     // Authentication check
     let user = null
-    let userId = null
+    let userId= null
 
     if (requireAuth) {
-      const { userId: clerkUserId } = await auth()
-      if (!clerkUserId) {
+      // Get token from Authorization header or cookie
+      const authHeader = req.headers.get('authorization')
+      const token = authHeader?.replace('Bearer ', '') || 
+                    req.cookies.get('auth-token')?.value
+
+      if (!token) {
         return createErrorResponse(ErrorCodes.UNAUTHORIZED, 'Authentication required', 401, { requestId })
       }
+
+      // Validate token
+      const decoded = validateAccessToken(token)
+      userId= decoded.userId
       
-      userId = clerkUserId
-      
-      // Initialize Supabase client
-      const cookieStore = await cookies()
-      const supabase = createClient(cookieStore)
+      // Create Supabase client
+      const supabase = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!
+      )
       
       // Get user from database
       const { data: userData } = await supabase
         .from('users')
         .select('*')
-        .eq('clerk_id', userId)
+        .eq('uuid', userId)
         .single()
       
       user = userData
@@ -147,8 +155,7 @@ export async function withAuth(
 
       // Admin check
       if (adminOnly) {
-        const sessionClaims = await auth().then(session => session.sessionClaims)
-        const userRole = sessionClaims?.role as string
+        const userRole = user.public_metadata?.role as string
         if (!userRole || !['admin', 'owner'].includes(userRole.toLowerCase())) {
           return createErrorResponse(ErrorCodes.FORBIDDEN, 'Admin access required', 403, { requestId })
         }

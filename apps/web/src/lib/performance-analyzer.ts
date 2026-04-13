@@ -90,7 +90,7 @@ export interface TestInfo {
   device: 'mobile' | 'desktop' | 'tablet'
   connection: 'slow-3g' | '3g' | '4g' | 'wifi'
   location: string
-  userAgent: string
+  user_agent: string
   testDuration: number
   analyzerVersion: string
 }
@@ -130,7 +130,7 @@ export class PerformanceAnalyzer {
         device: options?.device || 'desktop',
         connection: options?.connection || 'wifi',
         location: 'Unknown',
-        userAgent: navigator.userAgent,
+        user_agent: navigator.userAgent,
         testDuration: Date.now() - startTime,
         analyzerVersion: this.version
       }

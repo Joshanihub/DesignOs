@@ -21,9 +21,9 @@ export interface ShuffleVersion {
 }
 
 export interface DesignSnapshot {
-  htmlContent: string
+  htmlcontent: string
   cssStyles: Record<string, any>
-  componentTree: ComponentNode[]
+  componenttree: ComponentNode[]
   globalStyles: GlobalStyles
   animations: AnimationData[]
 }
@@ -113,9 +113,9 @@ export class ShuffleEngine {
   // Create snapshot of current design state
   createSnapshot(design: any): DesignSnapshot {
     return {
-      htmlContent: design.htmlContent || '',
+      htmlcontent: design.htmlcontent || '',
       cssStyles: design.cssStyles || {},
-      componentTree: design.componentTree || [],
+      componenttree: design.componenttree || [],
       globalStyles: design.globalStyles || this.getDefaultGlobalStyles(),
       animations: design.animations || []
     }
@@ -131,8 +131,8 @@ export class ShuffleEngine {
     newSnapshot.globalStyles.colors = { ...newPalette }
     
     // Update component colors
-    newSnapshot.componentTree = this.updateComponentColors(
-      newSnapshot.componentTree,
+    newSnapshot.componenttree = this.updateComponentColors(
+      newSnapshot.componenttree,
       newPalette,
       snapshot.globalStyles.colors
     )
@@ -146,8 +146,8 @@ export class ShuffleEngine {
     const layouts = this.getLayoutPatterns()
     const newLayout = layouts[Math.floor(Math.random() * layouts.length)]
     
-    newSnapshot.componentTree = this.applyLayoutPattern(
-      newSnapshot.componentTree,
+    newSnapshot.componenttree = this.applyLayoutPattern(
+      newSnapshot.componenttree,
       newLayout
     )
     
@@ -161,8 +161,8 @@ export class ShuffleEngine {
     const newTypography = typographySystems[Math.floor(Math.random() * typographySystems.length)]
     
     newSnapshot.globalStyles.typography = { ...newTypography }
-    newSnapshot.componentTree = this.updateComponentTypography(
-      newSnapshot.componentTree,
+    newSnapshot.componenttree = this.updateComponentTypography(
+      newSnapshot.componenttree,
       newTypography
     )
     
@@ -176,7 +176,7 @@ export class ShuffleEngine {
     const newAnimations = animationLibraries[Math.floor(Math.random() * animationLibraries.length)]
     
     newSnapshot.animations = this.generateAnimations(
-      newSnapshot.componentTree,
+      newSnapshot.componenttree,
       newAnimations
     )
     
@@ -581,8 +581,8 @@ export class ShuffleEngine {
     
     // Compare component trees
     changes += this.compareComponentTrees(
-      oldSnapshot.componentTree,
-      newSnapshot.componentTree
+      oldSnapshot.componenttree,
+      newSnapshot.componenttree
     )
     
     // Compare global styles
@@ -644,7 +644,7 @@ export class ShuffleEngine {
       })
     }
     
-    compareComponents(oldSnapshot.componentTree, newSnapshot.componentTree)
+    compareComponents(oldSnapshot.componenttree, newSnapshot.componenttree)
     
     return affected
   }

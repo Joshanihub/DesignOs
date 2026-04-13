@@ -168,12 +168,12 @@ export class CacheService {
   }
 
   // User preferences cache
-  static async setUserPreferences(userId: string, preferences: any): Promise<boolean> {
-    return this.set(`user_prefs:${userId}`, preferences, { ttl: 86400 });
+  static async setUserPreferences(user_id: string, preferences: any): Promise<boolean> {
+    return this.set(`user_prefs:${user_id}`, preferences, { ttl: 86400 });
   }
 
-  static async getUserPreferences(userId: string): Promise<any | null> {
-    return this.get(`user_prefs:${userId}`);
+  static async getUserPreferences(user_id: string): Promise<any | null> {
+    return this.get(`user_prefs:${user_id}`);
   }
 
   // Analytics events buffer

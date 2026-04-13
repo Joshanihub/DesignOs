@@ -62,16 +62,16 @@ export async function POST(req: NextRequest) {
 
     // Create user
     const user = await db?.user.create({
-      data: {
-        email: validatedData.email.toLowerCase(),
-        name: validatedData.name,
-        passwordHash,
-        authProvider: 'local',
-        emailVerified: false, // Will require email verification
-        plan: 'FREE',
-        aiGenerationsUsed: 0,
-        aiGenerationsLimit: 10
-      },
+        data: {
+          email: validatedData.email.toLowerCase(),
+          name: validatedData.name,
+          passwordHash,
+          authProvider: 'local',
+          emailVerified: false, // Will require email verification
+          plan: 'FREE',
+          aiGenerationsUsed: 0,
+          aiGenerationsLimit: 10
+        },
       select: {
         uuid: true,
         email: true,
@@ -145,4 +145,3 @@ export async function POST(req: NextRequest) {
     )
   }
 }
-

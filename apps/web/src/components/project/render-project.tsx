@@ -49,7 +49,7 @@ export function RenderProject({ project }: RenderProjectProps) {
       {createStyleElement()}
       <div
         dangerouslySetInnerHTML={{
-          __html: project.htmlContent,
+          __html: project.htmlcontent,
         }}
       />
       {createScriptElement()}

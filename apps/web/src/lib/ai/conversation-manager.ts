@@ -21,7 +21,7 @@ export interface ConversationMessage {
 export interface ConversationSession {
   id: string
   projectId?: string
-  userId: string
+  user_id: string
   messages: ConversationMessage[]
   contextCompression?: string
   summaryPoints: string[]
@@ -66,14 +66,14 @@ Keep the summary concise but comprehensive, focusing on information that would b
    * Create a new conversation session
    */
   async createSession(
-    userId: string,
+    user_id: string,
     projectId?: string,
     initialMessage?: ConversationMessage
   ): Promise<ConversationSession> {
     const session: ConversationSession = {
       id: `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       projectId,
-      userId,
+      user_id: user_id,
       messages: initialMessage ? [initialMessage] : [],
       summaryPoints: [],
       startedAt: new Date(),

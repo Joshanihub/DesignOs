@@ -54,8 +54,8 @@ export interface AnimationTimeline {
   duration: number
   tracks: AnimationTrack[]
   settings: TimelineSettings
-  createdAt: number
-  updatedAt: number
+  createdat: number
+  updatedat: number
 }
 
 export interface TimelineSettings {
@@ -144,8 +144,8 @@ export class AnimationTimelineEngine {
         currentTime: 0,
         isPlaying: false
       },
-      createdAt: Date.now(),
-      updatedAt: Date.now()
+      createdat: Date.now(),
+      updatedat: Date.now()
     }
 
     this.currentTimeline = timeline

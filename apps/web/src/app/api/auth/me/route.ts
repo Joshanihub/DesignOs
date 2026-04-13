@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAccessToken } from '@/lib/auth/auth-utils'
-import { db } from '@designos/db'
+import { createAdminClient } from '@/utils/supabase/server'
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,79 +19,108 @@ export async function GET(req: NextRequest) {
     // Validate token
     const decoded = validateAccessToken(token)
 
-    // Get user from database
-    const user = await db?.user.findUnique({
-      where: { uuid: decoded.userId },
-      select: {
-        uuid: true,
-        email: true,
-        name: true,
-        avatar: true,
-        plan: true,
-        emailVerified: true,
-        authProvider: true,
-        createdAt: true,
-        lastLoginAt: true,
-        aiGenerationsUsed: true,
-        aiGenerationsLimit: true,
-        socialAccounts: {
-          select: {
-            provider: true,
-            providerUserId: true,
-            createdAt: true
-          }
-        }
-      }
-    })
+    // Initialize Supabase admin client for consistent access
+    const supabase = createAdminClient()
 
-    if (!user) {
+    // Get user from Supabase
+    const { data: user, error: userError } = await supabase
+      .from('users')
+      .select(`
+        id,
+        uuid,
+        email,
+        name,
+        avatar,
+        plan,
+        emailverified,
+        authprovider,
+        hascompletedonboarding,
+        aigenerationsused,
+        aigenerationslimit,
+        createdat,
+        updatedat,
+        lastloginat
+      `)
+      .eq('uuid', decoded.user_id)
+      .single()
+
+    if (userError || !user) {
+      console.error('Database error fetching user:', userError)
+      
+      // If user not found in database, create minimal user profile
+      if (userError?.code === 'PGRST116') {
+        const { data: newUser, error: createError } = await supabase
+          .from('users')
+          .insert({
+            uuid: decoded.user_id,
+            email: decoded.email || '',
+            name: decoded.name || 'User',
+            authprovider: 'local',
+            plan: 'FREE',
+            emailverified: true,
+            hascompletedonboarding: false  // Only for new users, not a fallback
+          })
+          .select()
+          .single()
+        
+        if (createError) {
+          console.error('Failed to create user profile:', createError)
+          return NextResponse.json(
+            { error: 'Failed to create user profile' },
+            { status: 500 }
+          )
+        }
+
+        return NextResponse.json({
+          user: {
+            id: newUser.id,
+            uuid: newUser.uuid,
+            email: newUser.email,
+            name: newUser.name,
+            avatar: newUser.avatar,
+            plan: newUser.plan,
+            emailVerified: newUser.emailverified,
+            authProvider: newUser.authprovider,
+            createdAt: newUser.createdat,
+            lastLoginAt: newUser.lastloginat,
+            aiGenerationsUsed: newUser.aigenerationsused,
+            aiGenerationsLimit: newUser.aigenerationslimit,
+            hasCompletedOnboarding: newUser.hascompletedonboarding
+          },
+          message: 'User profile created successfully'
+        })
+      }
+      
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
       )
     }
 
-    // Get active sessions count
-    const activeSessions = await db?.userSession.count({
-      where: {
-        userId: user.uuid,
-        expiresAt: {
-          gt: new Date()
-        }
-      }
-    })
-
+    // Return user data with real database values (no hardcoded fallbacks)
     return NextResponse.json({
       user: {
-        id: user.uuid,
+        id: user.id,
+        uuid: user.uuid,
         email: user.email,
         name: user.name,
         avatar: user.avatar,
         plan: user.plan,
-        emailVerified: user.emailVerified,
-        authProvider: user.authProvider,
-        createdAt: user.createdAt,
-        lastLoginAt: user.lastLoginAt,
-        aiGenerationsUsed: user.aiGenerationsUsed,
-        aiGenerationsLimit: user.aiGenerationsLimit,
-        socialAccounts: user.socialAccounts,
-        activeSessions: activeSessions || 0
+        emailVerified: user.emailverified,
+        authProvider: user.authprovider,
+        createdAt: user.createdat,
+        lastLoginAt: user.lastloginat,
+        aiGenerationsUsed: user.aigenerationsused,
+        aiGenerationsLimit: user.aigenerationslimit,
+        hasCompletedOnboarding: user.hascompletedonboarding
       }
     })
 
   } catch (error) {
-    console.error('Get current user error:', error)
-
-    if (error instanceof Error && error.message === 'Invalid access token') {
-      return NextResponse.json(
-        { error: 'Invalid authentication token' },
-        { status: 401 }
-      )
-    }
-
+    console.error('Authentication error:', error)
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: error instanceof Error ? error.message : 'Invalid authentication token' },
+      { status: 401 }
     )
   }
 }

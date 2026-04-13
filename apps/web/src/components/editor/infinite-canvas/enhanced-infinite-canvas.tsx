@@ -22,8 +22,8 @@ interface CanvasElement {
   parentId?: string
   tags?: string[]
   notes?: string
-  createdAt: number
-  updatedAt: number
+  createdat: number
+  updatedat: number
 }
 
 interface ViewportState {
@@ -110,8 +110,8 @@ export default forwardRef(function EnhancedInfiniteCanvas(_props: any, ref: Reac
       visible: true,
       rotation: 0,
       opacity: 1,
-      createdAt: Date.now(),
-      updatedAt: Date.now()
+      createdat: Date.now(),
+      updatedat: Date.now()
     }
     
     setElements(prev => {
@@ -194,7 +194,7 @@ export default forwardRef(function EnhancedInfiniteCanvas(_props: any, ref: Reac
           ...el, 
           x: el.x + snappedDeltaX, 
           y: el.y + snappedDeltaY,
-          updatedAt: Date.now()
+          updatedat: Date.now()
         }
       }
       return el
@@ -271,8 +271,8 @@ export default forwardRef(function EnhancedInfiniteCanvas(_props: any, ref: Reac
                 id: `element-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                 x: element.x + 20,
                 y: element.y + 20,
-                createdAt: Date.now(),
-                updatedAt: Date.now()
+                createdat: Date.now(),
+                updatedat: Date.now()
               }
             }).filter(Boolean) as CanvasElement[]
             

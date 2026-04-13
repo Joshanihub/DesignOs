@@ -3,6 +3,7 @@
 import React, { useState, useCallback } from 'react'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { useSafeFetch } from '@/hooks/use-safe-fetch'
+import { handleCancellationError, getUserErrorMessage } from '@/lib/error-utils'
 
 export interface Project {
   id: string
@@ -11,7 +12,7 @@ export interface Project {
   thumbnail?: string
   framework: string
   lastModified: string
-  createdAt: string
+  createdat: string
   isStarred: boolean
   isArchived: boolean
   folder?: string
@@ -34,7 +35,7 @@ export interface Folder {
   color: string
   parentId?: string
   sortOrder: number
-  createdAt: string
+  createdat: string
   _count?: {
     projects: number
     children: number
@@ -97,12 +98,25 @@ export function useProjectManagement(): UseProjectManagementReturn {
         timeout: 10000
       })
       
+      // Handle null response (cancelled request)
+      if (!data) {
+        console.log('Projects request cancelled')
+        return
+      }
+      
       setProjects(data.projects || [])
       announce(`Loaded ${data.projects?.length || 0} projects`)
     } catch (err) {
+      // Check if request was cancelled - don't treat as error
+      if (err instanceof Error && err.message.includes('cancelled')) {
+        console.log('Project loading cancelled due to navigation')
+        return
+      }
+      
       console.error('Failed to load projects:', err)
-      setError('Failed to load projects')
-      announce('Failed to load projects')
+      const errorMessage = getUserErrorMessage(err, 'load projects')
+      setError(errorMessage)
+      announce(errorMessage)
     } finally {
       setLoading(false)
     }
@@ -116,8 +130,20 @@ export function useProjectManagement(): UseProjectManagementReturn {
         timeout: 5000
       })
       
+      // Handle null response (cancelled request)
+      if (!data) {
+        console.log('Folders request cancelled')
+        return
+      }
+      
       setFolders(data.folders || [])
     } catch (err) {
+      // Check if request was cancelled - don't treat as error
+      if (err instanceof Error && err.message.includes('cancelled')) {
+        console.log('Folder loading cancelled due to navigation')
+        return
+      }
+      
       console.error('Failed to load folders:', err)
       // Don't set error for folders as it's not critical
     }
@@ -143,8 +169,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce(`Project "${project.name}" created successfully`)
       return project
     } catch (err) {
+      handleCancellationError(err, 'Project creation')
+      
       console.error('Failed to create project:', err)
-      announce('Failed to create project')
+      const errorMessage = getUserErrorMessage(err, 'create project')
+      announce(errorMessage)
       return null
     }
   }, [safeFetch, announce])
@@ -165,8 +194,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce(`Project "${project.name}" updated successfully`)
       return project
     } catch (err) {
+      handleCancellationError(err, 'Project update')
+      
       console.error('Failed to update project:', err)
-      announce('Failed to update project')
+      const errorMessage = getUserErrorMessage(err, 'update project')
+      announce(errorMessage)
       return null
     }
   }, [safeFetch, announce])
@@ -187,8 +219,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce(`Project "${project?.name}" deleted successfully`)
       return true
     } catch (err) {
+      handleCancellationError(err, 'Project deletion')
+      
       console.error('Failed to delete project:', err)
-      announce('Failed to delete project')
+      const errorMessage = getUserErrorMessage(err, 'delete project')
+      announce(errorMessage)
       return false
     }
   }, [safeFetch, projects, announce])
@@ -218,8 +253,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce(`Project "${project.name}" duplicated successfully`)
       return project
     } catch (err) {
+      handleCancellationError(err, 'Project duplication')
+      
       console.error('Failed to duplicate project:', err)
-      announce('Failed to duplicate project')
+      const errorMessage = getUserErrorMessage(err, 'duplicate project')
+      announce(errorMessage)
       return null
     }
   }, [safeFetch, projects, announce])
@@ -282,8 +320,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce(`Folder "${folder.name}" created successfully`)
       return folder
     } catch (err) {
+      handleCancellationError(err, 'Folder creation')
+      
       console.error('Failed to create folder:', err)
-      announce('Failed to create folder')
+      const errorMessage = getUserErrorMessage(err, 'create folder')
+      announce(errorMessage)
       return null
     }
   }, [safeFetch, announce])
@@ -304,8 +345,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce(`Folder "${folder.name}" updated successfully`)
       return folder
     } catch (err) {
+      handleCancellationError(err, 'Folder update')
+      
       console.error('Failed to update folder:', err)
-      announce('Failed to update folder')
+      const errorMessage = getUserErrorMessage(err, 'update folder')
+      announce(errorMessage)
       return null
     }
   }, [safeFetch, announce])
@@ -326,8 +370,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce(`Folder "${folder?.name}" deleted successfully`)
       return true
     } catch (err) {
+      handleCancellationError(err, 'Folder deletion')
+      
       console.error('Failed to delete folder:', err)
-      announce('Failed to delete folder')
+      const errorMessage = getUserErrorMessage(err, 'delete folder')
+      announce(errorMessage)
       return false
     }
   }, [safeFetch, folders, announce])
@@ -359,8 +406,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce('Projects reordered successfully')
       return true
     } catch (err) {
+      handleCancellationError(err, 'Project reordering')
+      
       console.error('Failed to reorder projects:', err)
-      announce('Failed to reorder projects')
+      const errorMessage = getUserErrorMessage(err, 'reorder projects')
+      announce(errorMessage)
       return false
     }
   }, [safeFetch, announce])
@@ -392,8 +442,11 @@ export function useProjectManagement(): UseProjectManagementReturn {
       announce('Folders reordered successfully')
       return true
     } catch (err) {
+      handleCancellationError(err, 'Folder reordering')
+      
       console.error('Failed to reorder folders:', err)
-      announce('Failed to reorder folders')
+      const errorMessage = getUserErrorMessage(err, 'reorder folders')
+      announce(errorMessage)
       return false
     }
   }, [safeFetch, announce])

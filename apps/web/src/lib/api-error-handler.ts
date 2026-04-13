@@ -77,7 +77,7 @@ export function withApiHandler(
         requestId,
         method: req.method,
         url: req.url,
-        userAgent: req.headers.get('user-agent'),
+        user_agent: req.headers.get('user-agent'),
         ip: getClientIp(req)
       })
 

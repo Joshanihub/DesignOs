@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import { z } from 'zod'
 
 import { getClientIp, rateLimit, validateApiKey } from '@/lib/security'
@@ -15,7 +15,8 @@ const testKeySchema = z.object({
 // POST /api/ai/test-key - Test API key validity
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }

@@ -24,8 +24,6 @@ function generateDeploymentChecklist() {
   console.log('□ Team training completed');
   
   console.log('\n🔧 CONFIGURATION VALIDATION:');
-  console.log('□ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY set');
-  console.log('□ CLERK_SECRET_KEY configured');
   console.log('□ DATABASE_URL properly formatted');
   console.log('□ ANTHROPIC_API_KEY valid and tested');
   console.log('□ STRIPE keys configured');

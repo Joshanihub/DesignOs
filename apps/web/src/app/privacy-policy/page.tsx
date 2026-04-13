@@ -170,7 +170,7 @@ export default function PrivacyPolicy() {
                   We share information with third-party service providers who assist in operating our Service:
                 </p>
                 <ul className="list-disc list-inside text-text-muted mb-4 space-y-2">
-                  <li>Authentication providers (Clerk)</li>
+                  <li>Authentication providers</li>
                   <li>Payment processors (Stripe)</li>
                   <li>AI service providers (Anthropic)</li>
                   <li>Cloud hosting providers (Vercel, AWS)</li>

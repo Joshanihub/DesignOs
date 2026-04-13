@@ -11,34 +11,35 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    // Generate OAuth state and PKCE
+    // Generate secure state and PKCE
     const state = generateOAuthState()
     const { codeVerifier, codeChallenge } = generatePKCE()
+    
+    // Combine state with provider info
+    const fullState = `${state}|google|${codeVerifier}`
 
-    // Store state and code verifier in session/cookies temporarily
-    // In production, you'd store these in Redis or your database
-    const response = NextResponse.redirect(
-      generateAuthUrl('google', state + (codeChallenge ? `|${codeChallenge}` : ''))
-    )
+    console.log('=== OAuth Initiation Debug ===')
+    console.log('Generated state:', state)
+    console.log('Generated code verifier:', codeVerifier)
+    console.log('Generated code challenge:', codeChallenge)
+    console.log('Combined full state:', fullState)
 
-    // Store state and code verifier in secure HTTP-only cookies
-    response.cookies.set('oauth_state', state, {
+    // Generate authorization URL with PKCE
+    const authUrl = generateAuthUrl('google', state, codeChallenge)
+    console.log('Generated auth URL:', authUrl)
+
+    // Create response and set cookies
+    const response = NextResponse.json({ url: authUrl })
+    
+    // Store state and code verifier in cookies
+    response.cookies.set('oauth_state', fullState, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 10 * 60, // 10 minutes
-      path: '/'
+      maxAge: 600 // 10 minutes
     })
 
-    if (codeVerifier) {
-      response.cookies.set('oauth_code_verifier', codeVerifier, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 10 * 60, // 10 minutes
-        path: '/'
-      })
-    }
+    console.log('Set oauth_state cookie:', fullState)
 
     return response
 

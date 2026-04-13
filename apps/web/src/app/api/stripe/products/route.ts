@@ -6,7 +6,11 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   try {
     if (!process.env.STRIPE_SECRET_KEY) {
-      return NextResponse.json({ products: [] })
+      console.warn('STRIPE_SECRET_KEY not configured, returning empty products list')
+      return NextResponse.json({ 
+        products: [],
+        error: 'Stripe not configured'
+      })
     }
 
     const products = await stripe.products.list({

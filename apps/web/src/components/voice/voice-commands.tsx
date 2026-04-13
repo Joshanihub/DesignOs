@@ -236,13 +236,13 @@ export default function VoiceCommands() {
   }, [voiceCommands, announce])
   
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-designos-background">
       <SkipLink />
       <Navigation />
       <div className="max-w-4xl mx-auto px-6 py-8">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-6">
+        <div className="bg-designos-card rounded-lg shadow-lg border border-designos-border p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+            <h2 className="text-lg font-semibold text-designos-text">
               Voice Commands
             </h2>
             
@@ -254,8 +254,8 @@ export default function VoiceCommands() {
                   onClick={toggleListening}
                   className={`px-4 py-2 rounded-md font-medium transition-colors ${
                     isListening 
-                      ? 'bg-red-500 hover:bg-red-600 text-white' 
-                      : 'bg-gold hover:bg-gold/90 text-white'
+                      ? 'bg-designos-error hover:bg-designos-error-dark text-white' 
+                      : 'bg-designos-primary hover:bg-designos-primary-dark text-white'
                   }`}
                   aria-label={isListening ? 'Stop voice commands' : 'Start voice commands'}
                 >
@@ -287,18 +287,18 @@ export default function VoiceCommands() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md"
+                className="mb-4 p-3 bg-designos-background-alt border border-designos-border rounded-md"
               >
-                <p className="text-sm text-blue-800 dark:text-blue-200">{feedback}</p>
+                <p className="text-sm text-designos-text-alt">{feedback}</p>
               </motion.div>
             )}
           </AnimatePresence>
           
           {/* Last Command */}
           {lastCommand && (
-            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                Last command: <span className="font-medium text-gray-800 dark:text-gray-200">{lastCommand}</span>
+            <div className="mb-4 p-3 bg-designos-card-alt border border-designos-border rounded-md">
+              <p className="text-sm text-designos-text-alt">
+                Last command: <span className="font-medium text-designos-text">{lastCommand}</span>
               </p>
             </div>
           )}

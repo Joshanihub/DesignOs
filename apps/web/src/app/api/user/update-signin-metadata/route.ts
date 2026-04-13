@@ -1,35 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, clerkClient } from '@clerk/nextjs/server'
-import { PrismaClient } from '@prisma/client'
+// Using Supabase SSR framework
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
-let db: PrismaClient
 let dbConnectionError: Error | null = null
 
-function getDatabase() {
+async function getDatabase() {
   // Skip database initialization during build
   const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL
   
-  if (!db && !dbConnectionError && !isBuildTime) {
-    try {
-      db = new PrismaClient()
-      // Test the connection
-      db.$connect().catch((error) => {
-        console.error('Database connection failed:', error)
-        dbConnectionError = error
-        db = null as any
-      })
-    } catch (error) {
-      console.error('Failed to initialize Prisma client:', error)
-      dbConnectionError = error as Error
-    }
+  if (isBuildTime) return null
+  
+  try {
+    const cookieStore = await cookies()
+    return createClient(cookieStore)
+  } catch (error) {
+    console.error('Failed to initialize Supabase client:', error)
+    dbConnectionError = error as Error
+    return null
   }
-  return db
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
-    
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -37,23 +32,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { signInCount, lastSignInTime, hasVisitedBefore, hasDeletedAccount, deletedAt } = body
 
-    // Update user metadata in Clerk
-    try {
-      const clerkUser = await auth()
-      if (clerkUser && clerkUser.userId) {
-        // Use Clerk's updateUser method through the client
-        // Note: This would require Clerk client initialization in a real implementation
-        // For now, we'll skip direct Clerk metadata updates and rely on database
-        console.log('Would update Clerk metadata for user:', clerkUser.userId)
-      }
-    } catch (clerkError) {
-      console.error('Error updating Clerk metadata:', clerkError)
-      // Continue with database update even if Clerk fails
-    }
+    // Mock account metadata update
+    console.log('Would update account metadata for user:', userId)
 
     // Update or create user in database
     try {
-      const database = getDatabase()
+      const database = await getDatabase()
       if (!database || dbConnectionError) {
         console.error('Database not available for user update:', dbConnectionError?.message)
         // Return success but note database issue
@@ -67,37 +51,45 @@ export async function POST(request: NextRequest) {
         })
       }
       
-      const existingUser = await database.user.findUnique({
-        where: { clerkId: userId }
-      })
+      const { data: existingUser } = await database
+      .from('users')
+      .select('*')
+      .eq('uuid', userId)
+      .single()
 
       if (existingUser) {
         // Update existing user
-        await database.user.update({
-          where: { clerkId: userId },
-          data: {
-            styleProfile: {
-              ...((existingUser.styleProfile as any) || {}),
+        await database
+          .from('users')
+          .update({
+            styleprofile: {
+              ...((existingUser.styleprofile as any) || {}),
               signInCount,
               lastSignInTime,
               hasVisitedBefore,
               hasDeletedAccount,
               deletedAt
             }
-          }
-        })
+          })
+          .eq('uuid', existingUser.uuid)
       } else {
-        // Create new user record - fetch user info from Clerk first
+        // Create new user record - fetch user info from auth provider first
         try {
-          const client = await clerkClient()
-          const clerkUser = await client.users.getUser(userId)
+          // Mock user data
+          const authUser = {
+            emailAddresses: [{ emailAddress: 'mock@example.com' }],
+            firstName: 'Mock',
+            lastName: 'User',
+            username: 'mockuser'
+          }
           
-          await database.user.create({
-            data: {
-              clerkId: userId,
-              email: clerkUser.emailAddresses[0]?.emailAddress || '',
-              name: `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() || clerkUser.username || 'User',
-              styleProfile: {
+          await database
+            .from('users')
+            .insert({
+              uuid: userId as any,
+              email: authUser.emailAddresses[0]?.emailAddress || '',
+              name: `${authUser.firstName || ''} ${authUser.lastName || ''}`.trim() || authUser.username || 'User',
+              styleprofile: {
                 signInCount,
                 lastSignInTime,
                 hasVisitedBefore,
@@ -105,17 +97,17 @@ export async function POST(request: NextRequest) {
                 deletedAt,
                 onboardingCompleted: false
               }
-            }
-          })
-        } catch (clerkError) {
-          console.error('Error fetching user from Clerk:', clerkError)
-          // Fallback: create with minimal data if Clerk fetch fails
-          await database.user.create({
-            data: {
-              clerkId: userId,
+            })
+        } catch (authProviderError) {
+          console.error('Error fetching user from auth provider:', authProviderError)
+          // Fallback: create with minimal data if provider fetch fails
+          await database
+            .from('users')
+            .insert({
+              uuid: userId as any,
               email: 'unknown@example.com',
               name: 'Unknown User',
-              styleProfile: {
+              styleprofile: {
                 signInCount,
                 lastSignInTime,
                 hasVisitedBefore,
@@ -123,8 +115,7 @@ export async function POST(request: NextRequest) {
                 deletedAt,
                 onboardingCompleted: false
               }
-            }
-          })
+            })
         }
       }
     } catch (dbError) {

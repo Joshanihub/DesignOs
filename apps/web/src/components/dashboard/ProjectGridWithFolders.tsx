@@ -79,7 +79,7 @@ export function ProjectGridWithFolders({
       case 'name':
         return a.name.localeCompare(b.name)
       case 'createdAt':
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        return new Date(b.createdat).getTime() - new Date(a.createdat).getTime()
       case 'lastModified':
       default:
         return new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime()

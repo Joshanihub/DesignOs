@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auth Debug</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a1a; color: #fff; }
+        .log { margin: 10px 0; padding: 10px; background: #2a2a2a; border-radius: 4px; }
+        .error { background: #8a2a2a; }
+        .success { background: #2a8a2a; }
+        button { padding: 10px 20px; margin: 10px; background: #f39c12; color: #000; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>DesignOS Authentication Debug</h1>
+    <button onclick="testAuth()">Test Authentication</button>
+    <button onclick="testDashboard()">Test Dashboard Access</button>
+    <button onclick="clearLogs()">Clear Logs</button>
+    <div id="logs"></div>
+
+    <script>
+        function log(message, type = 'log') {
+            const logs = document.getElementById('logs');
+            const div = document.createElement('div');
+            div.className = `log ${type}`;
+            div.textContent = new Date().toISOString() + ' - ' + message;
+            logs.appendChild(div);
+            console.log(message);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+        }
+
+        async function testAuth() {
+            log('=== Testing /api/auth/me ===');
+            
+            try {
+                log('Current cookies: ' + document.cookie);
+                
+                const response = await fetch('/api/auth/me', {
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                log('Response status: ' + response.status);
+                log('Response headers: ' + JSON.stringify(Object.fromEntries(response.headers.entries())));
+                
+                const data = await response.json();
+                log('Response data: ' + JSON.stringify(data, null, 2));
+                
+                if (response.ok && data.user) {
+                    log('User authenticated: ' + data.user.email, 'success');
+                    log('Onboarding complete: ' + data.user.hasCompletedOnboarding, 'success');
+                } else {
+                    log('Authentication failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+                
+            } catch (error) {
+                log('Error: ' + error.message, 'error');
+            }
+        }
+
+        async function testDashboard() {
+            log('=== Testing Dashboard Access ===');
+            
+            try {
+                const response = await fetch('/dashboard');
+                log('Dashboard status: ' + response.status);
+                
+                const text = await response.text();
+                
+                if (text.includes('Checking authentication...')) {
+                    log('Dashboard is in loading state', 'error');
+                } else if (text.includes('Authentication Debug Info')) {
+                    log('Dashboard shows debug info', 'error');
+                } else if (text.includes('Basic Dashboard')) {
+                    log('Dashboard loaded successfully', 'success');
+                } else {
+                    log('Dashboard shows unexpected content', 'error');
+                    log('Content preview: ' + text.substring(0, 200) + '...');
+                }
+                
+            } catch (error) {
+                log('Error accessing dashboard: ' + error.message, 'error');
+            }
+        }
+
+        // Auto-test on load
+        window.onload = function() {
+            log('Page loaded, starting auto-test...');
+            setTimeout(testAuth, 1000);
+            setTimeout(testDashboard, 2000);
+        };
+    </script>
+</body>
+</html>

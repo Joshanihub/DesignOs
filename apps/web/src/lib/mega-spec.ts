@@ -85,7 +85,7 @@ Core stack:
 - Fabric.js / canvas workspace
 - Anthropic-led generation with streaming
 - Prisma + Supabase/Postgres + RLS
-- Clerk auth
+- Authentication
 - Stripe billing
 - Upstash rate limiting
 

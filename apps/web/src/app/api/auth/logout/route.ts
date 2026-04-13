@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@designos/db'
-import { validateAccessToken, hashToken } from '@/lib/auth/auth-utils'
+import { validateAccessToken } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
 
 export async function POST(req: NextRequest) {
@@ -10,19 +9,12 @@ export async function POST(req: NextRequest) {
 
     if (token) {
       try {
-        // Validate token and get user ID
-        const decoded = validateAccessToken(token)
-        
-        // Remove session from database
-        await db?.userSession.deleteMany({
-          where: {
-            userId: decoded.userId,
-            tokenHash: hashToken(token)
-          }
-        })
+        // Validate token (this will throw if invalid)
+        validateAccessToken(token)
+        // Token is valid, we don't need to do anything else since JWTs are stateless
       } catch (error) {
         // Token is invalid, but we still want to clear cookies
-        console.log('Invalid token during logout:', error)
+        // No need to log, just clear cookies
       }
     }
 
@@ -37,8 +29,6 @@ export async function POST(req: NextRequest) {
     return response
 
   } catch (error) {
-    console.error('Logout error:', error)
-
     // Still clear cookies even if there's an error
     const response = NextResponse.json({
       message: 'Logout successful'

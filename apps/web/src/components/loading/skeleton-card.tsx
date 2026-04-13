@@ -2,19 +2,21 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export function SkeletonCard() {
   return (
-    <div className="rounded-lg border border-gold/20 bg-slate-900/50 p-6 space-y-4">
+    <div className="rounded-lg border border-designos-border bg-designos-card p-6 space-y-4">
       <div className="space-y-2">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-3 w-1/2" />
+        <Skeleton className="h-4 w-3/4 bg-designos-shimmer" />
+        <Skeleton className="h-3 w-1/2 bg-designos-shimmer" />
       </div>
       <div className="space-y-2">
-        <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-3 w-5/6" />
-        <Skeleton className="h-3 w-4/6" />
+        <Skeleton className="h-4 w-full bg-designos-shimmer" />
+      </div>
+      <div className="space-y-2">
+        <Skeleton className="h-3 w-5/6 bg-designos-shimmer" />
+        <Skeleton className="h-3 w-1/2 bg-designos-shimmer" />
       </div>
       <div className="flex items-center justify-between pt-2">
-        <Skeleton className="h-8 w-20" />
-        <Skeleton className="h-8 w-16" />
+        <Skeleton className="h-8 w-20 bg-designos-shimmer" />
+        <Skeleton className="h-8 w-16 bg-designos-shimmer" />
       </div>
     </div>
   )

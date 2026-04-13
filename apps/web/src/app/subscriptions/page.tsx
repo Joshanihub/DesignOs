@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { useRouter } from 'next/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
@@ -160,7 +161,7 @@ const faqs = [
 export default function SubscriptionsPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly')
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const router = useRouter()
   const { announce } = useScreenReader()
 
@@ -189,7 +190,7 @@ export default function SubscriptionsPage() {
     return <Icon className="w-8 h-8" />
   }
 
-  const currentPlan = user?.publicMetadata?.plan || 'free'
+  const currentPlan = user?.plan || 'free'
 
   return (
     <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">

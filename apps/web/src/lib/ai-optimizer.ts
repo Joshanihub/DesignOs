@@ -266,64 +266,62 @@ export class AIOptimizer {
     model: string, 
     onToken: (token: string) => void
   ): Promise<void> {
-    // Simulate network latency and token generation
-    const tokens = this.generateMockTokens(prompt)
-    
-    for (const token of tokens) {
-      onToken(token)
-      // Simulate token delay based on target latency
-      await new Promise(resolve => setTimeout(resolve, 50))
+    // Use real AI API for token generation
+    try {
+      const response = await fetch('/api/ai/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          prompt,
+          model,
+          stream: true
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to generate AI response')
+      }
+
+      const reader = response.body?.getReader()
+      if (!reader) {
+        throw new Error('No response body')
+      }
+
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || ''
+
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const data = line.slice(6)
+            if (data === '[DONE]') continue
+            
+            try {
+              const parsed = JSON.parse(data)
+              if (parsed.choices?.[0]?.delta?.content) {
+                onToken(parsed.choices[0].delta.content)
+              }
+            } catch (e) {
+              // Ignore parsing errors
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error in AI generation:', error)
+      throw error
     }
   }
 
-  // Generate mock tokens for simulation
-  private generateMockTokens(prompt: string): string[] {
-    // Simple mock token generation
-    const words = prompt.split(' ')
-    const mockContent = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Generated Design</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
-        .container { max-width: 1200px; margin: 0 auto; }
-        .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 60px 20px; text-align: center; color: white; }
-        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 40px 0; }
-        .feature { padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <header class="hero">
-            <h1>Amazing Product</h1>
-            <p>Transform your ideas into reality</p>
-            <button>Get Started</button>
-        </header>
-        <main>
-            <section class="features">
-                <div class="feature">
-                    <h3>Feature 1</h3>
-                    <p>Description of amazing feature</p>
-                </div>
-                <div class="feature">
-                    <h3>Feature 2</h3>
-                    <p>Description of another great feature</p>
-                </div>
-                <div class="feature">
-                    <h3>Feature 3</h3>
-                    <p>Description of third feature</p>
-                </div>
-            </section>
-        </main>
-    </div>
-</body>
-</html>`
-
-    return mockContent.split(' ')
-  }
 
   // Cache management
   private getCachedResponse(request: AIGenerationRequest): AIGenerationResponse | null {

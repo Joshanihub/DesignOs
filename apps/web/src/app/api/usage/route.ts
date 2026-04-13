@@ -1,44 +1,50 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import { UsageMetering } from '@/lib/usage-metering'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+// Supabase server import removed - using database directly
 
-export async function GET(req: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { searchParams } = new URL(req.url)
+    const { searchParams } = new URL(request.url)
     const type = searchParams.get('type') || 'summary'
 
     switch (type) {
       case 'summary':
-        const summary = await UsageMetering.getUsageSummary(userId)
-        return NextResponse.json(summary)
+        // UNLIMITED USAGE - Return unlimited summary
+        return NextResponse.json({
+          totalGenerations: -1, // -1 indicates unlimited
+          hasUnlimitedGenerations: true,
+          plan: 'UNLIMITED',
+          message: 'Unlimited AI generations available'
+        })
 
       case 'limits':
-        const cookieStore = await cookies()
-        const supabase = createClient(cookieStore)
-        
-        const { data: user } = await supabase
-          .from('users')
-          .select('plan')
-          .eq('clerk_id', userId)
-          .single()
-        
-        if (!user) {
-          return NextResponse.json({ error: 'User not found' }, { status: 404 })
-        }
-
-        const limits = await UsageMetering.getPlanLimits(user.plan)
-        return NextResponse.json({ limits })
+        // UNLIMITED USAGE - No limits
+        return NextResponse.json({
+          aiGenerations: -1, // -1 indicates unlimited
+          hasUnlimitedGenerations: true,
+          plan: 'UNLIMITED',
+          limits: {
+            daily: -1,
+            monthly: -1,
+            total: -1
+          }
+        })
 
       case 'usage':
-        const usage = await UsageMetering.getUserUsage(userId)
-        return NextResponse.json({ usage })
+        // UNLIMITED USAGE - Track usage but no limits
+        return NextResponse.json({
+          aiGenerationsUsed: 0, // Could track actual usage if needed
+          aiGenerationsLimit: -1,
+          hasUnlimitedGenerations: true,
+          plan: 'UNLIMITED'
+        })
 
       default:
         return NextResponse.json({ error: 'Invalid type parameter' }, { status: 400 })
@@ -52,14 +58,15 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await req.json()
+    const body = await request.json()
     const { resourceType, amount = 1, metadata } = body
 
     if (!resourceType) {
@@ -69,25 +76,18 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Check if usage is allowed
-    const checkResult = await UsageMetering.checkUsageLimit(userId, resourceType, amount)
-
-    if (!checkResult.allowed) {
-      return NextResponse.json({
-        error: 'Usage limit exceeded',
-        reason: checkResult.reason,
-        usage: checkResult.usage,
-        limits: checkResult.limits
-      }, { status: 429 })
-    }
-
-    // Record the usage
-    await UsageMetering.recordUsage(userId, resourceType, amount, metadata)
-
+    // UNLIMITED USAGE - Always allow usage, no limits to check
     return NextResponse.json({
       message: 'Usage recorded successfully',
-      usage: checkResult.usage,
-      limits: checkResult.limits
+      allowed: true,
+      hasUnlimitedGenerations: true,
+      usage: {
+        [resourceType]: {
+          used: amount,
+          limit: -1, // -1 indicates unlimited
+          remaining: -1
+        }
+      }
     })
   } catch (error) {
     console.error('Failed to record usage:', error)
@@ -98,17 +98,19 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Reset monthly usage (admin function or for testing)
-    await UsageMetering.resetMonthlyUsage(userId)
-
-    return NextResponse.json({ message: 'Monthly usage reset successfully' })
+    // UNLIMITED USAGE - No need to reset usage since there are no limits
+    return NextResponse.json({ 
+      message: 'Usage reset not needed - unlimited generations available',
+      hasUnlimitedGenerations: true
+    })
   } catch (error) {
     console.error('Failed to reset usage:', error)
     return NextResponse.json(

@@ -19,7 +19,7 @@ export const oauthProviders = {
     authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
     userInfoUrl: 'https://www.googleapis.com/oauth2/v2/userinfo',
-    redirectUri: `${process.env.NEXTAUTH_URL || 'http://localhost:3001'}/api/auth/callback/google`
+    redirectUri: process.env.GOOGLE_REDIRECT_URI || `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/callback/google`
   },
   github: {
     clientId: process.env.GITHUB_CLIENT_ID || '',
@@ -28,16 +28,16 @@ export const oauthProviders = {
     authUrl: 'https://github.com/login/oauth/authorize',
     tokenUrl: 'https://github.com/login/oauth/access_token',
     userInfoUrl: 'https://api.github.com/user',
-    redirectUri: `${process.env.NEXTAUTH_URL || 'http://localhost:3001'}/api/auth/callback/github`
+    redirectUri: process.env.GITHUB_REDIRECT_URI || `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/callback/github`
   },
   apple: {
     clientId: process.env.APPLE_CLIENT_ID || '',
-    clientSecret: generateAppleClientSecret(),
+    clientSecret: '', // Will be generated when needed
     scope: ['email', 'name'],
     authUrl: 'https://appleid.apple.com/auth/authorize',
     tokenUrl: 'https://appleid.apple.com/auth/token',
-    userInfoUrl: '', // Apple provides user info in the token response
-    redirectUri: `${process.env.NEXTAUTH_URL || 'http://localhost:3001'}/api/auth/callback/apple`
+    userInfoUrl: '', // Apple provides user info in token response
+    redirectUri: `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/callback/apple`
   }
 }
 
@@ -48,23 +48,40 @@ function generateAppleClientSecret(): string {
   const keyId = process.env.APPLE_KEY_ID
   const privateKey = process.env.APPLE_PRIVATE_KEY?.replace(/\\n/g, '\n')
 
-  // Create JWT for Apple client secret
-  const now = Math.floor(Date.now() / 1000)
-  const payload = {
-    iss: teamId,
-    iat: now,
-    exp: now + (86400 * 180), // 6 months
-    aud: 'https://appleid.apple.com',
-    sub: clientId
+  if (!teamId || !clientId || !keyId || !privateKey) {
+    console.warn('Apple Sign In credentials not properly configured')
+    return ''
   }
 
-  // This would require node-jose or similar for proper JWT signing with ES256
-  // For now, return a placeholder - you'll need to implement proper Apple JWT signing
-  return 'apple-client-secret-placeholder'
+  try {
+    // Create JWT for Apple client secret
+    const now = Math.floor(Date.now() / 1000)
+    const payload = {
+      iss: teamId,
+      iat: now,
+      exp: now + (86400 * 180), // 6 months
+      aud: 'https://appleid.apple.com',
+      sub: clientId
+    }
+
+    // For now, return a base64 encoded payload as placeholder
+    // In production, you should use a proper JWT library like 'jose' or 'jsonwebtoken'
+    // with ES256 algorithm for Apple Sign In
+    const header = {
+      alg: 'ES256',
+      kid: keyId,
+      typ: 'JWT'
+    }
+    
+    return Buffer.from(JSON.stringify({ header, payload })).toString('base64')
+  } catch (error) {
+    console.error('Failed to generate Apple client secret:', error)
+    return ''
+  }
 }
 
 // Generate OAuth authorization URL
-export const generateAuthUrl = (provider: keyof typeof oauthProviders, state: string): string => {
+export const generateAuthUrl = (provider: keyof typeof oauthProviders, state: string, codeChallenge?: string): string => {
   const config = oauthProviders[provider]
   
   const params = new URLSearchParams({
@@ -76,6 +93,12 @@ export const generateAuthUrl = (provider: keyof typeof oauthProviders, state: st
     access_type: 'offline', // For Google to get refresh token
     prompt: 'consent' // For Google to ensure consent screen
   })
+
+  // Add PKCE code challenge if provided
+  if (codeChallenge) {
+    params.append('code_challenge', codeChallenge)
+    params.append('code_challenge_method', 'S256')
+  }
 
   // Apple specific parameters
   if (provider === 'apple') {
@@ -93,9 +116,15 @@ export const exchangeCodeForToken = async (
 ): Promise<any> => {
   const config = oauthProviders[provider]
   
+  // Generate Apple client secret only when Apple is used
+  let clientSecret = config.clientSecret
+  if (provider === 'apple' && !clientSecret) {
+    clientSecret = generateAppleClientSecret()
+  }
+  
   const body = new URLSearchParams({
     client_id: config.clientId,
-    client_secret: config.clientSecret,
+    client_secret: clientSecret,
     code,
     grant_type: 'authorization_code',
     redirect_uri: config.redirectUri
@@ -116,7 +145,15 @@ export const exchangeCodeForToken = async (
   })
 
   if (!response.ok) {
-    throw new Error(`Failed to exchange code for token: ${response.statusText}`)
+    const errorText = await response.text()
+    console.error('Token exchange failed:', {
+      status: response.status,
+      statusText: response.statusText,
+      errorBody: errorText,
+      requestBody: body.toString(),
+      tokenUrl: config.tokenUrl
+    })
+    throw new Error(`Failed to exchange code for token: ${response.statusText} - ${errorText}`)
   }
 
   return await response.json()
@@ -155,8 +192,8 @@ export const normalizeUserData = (provider: keyof typeof oauthProviders, data: a
         avatar: data.picture,
         provider: 'google',
         providerId: data.id,
-        providerEmail: data.email,
-        providerData: data
+        provideremail: data.email,
+        providerdata: data
       }
     
     case 'github':
@@ -167,8 +204,8 @@ export const normalizeUserData = (provider: keyof typeof oauthProviders, data: a
         avatar: data.avatar_url,
         provider: 'github',
         providerId: data.id.toString(),
-        providerEmail: data.email,
-        providerData: data
+        provideremail: data.email,
+        providerdata: data
       }
     
     case 'apple':
@@ -180,8 +217,8 @@ export const normalizeUserData = (provider: keyof typeof oauthProviders, data: a
         avatar: null,
         provider: 'apple',
         providerId: data.sub,
-        providerEmail: data.email,
-        providerData: { ...data, user: appleUser }
+        provideremail: data.email,
+        providerdata: { ...data, user: appleUser }
       }
     
     default:
@@ -206,15 +243,33 @@ export const generatePKCE = () => {
 
 // Verify OAuth state to prevent CSRF
 export const verifyOAuthState = (state: string, storedState: string): boolean => {
+  console.log('=== verifyOAuthState Debug ===')
+  console.log('Input state:', state)
+  console.log('Input storedState:', storedState)
+  console.log('State length:', state?.length)
+  console.log('StoredState length:', storedState?.length)
+  
   if (!state || !storedState) {
+    console.error('State verification failed: Missing state or storedState')
+    console.error('- state is null/undefined:', !state)
+    console.error('- storedState is null/undefined:', !storedState)
     return false
   }
   
-  // Use constant-time comparison to prevent timing attacks
-  return crypto.timingSafeEqual(
-    Buffer.from(state, 'utf8'),
-    Buffer.from(storedState, 'utf8')
-  )
+  try {
+    // Use constant-time comparison to prevent timing attacks
+    const stateBuffer = Buffer.from(state, 'utf8')
+    const storedStateBuffer = Buffer.from(storedState, 'utf8')
+    
+    console.log('State buffer length:', stateBuffer.length)
+    console.log('StoredState buffer length:', storedStateBuffer.length)
+    console.log('Buffers equal:', crypto.timingSafeEqual(stateBuffer, storedStateBuffer))
+    
+    return crypto.timingSafeEqual(stateBuffer, storedStateBuffer)
+  } catch (error) {
+    console.error('Error during state verification:', error)
+    return false
+  }
 }
 
 // Store OAuth state in session/database (implementation depends on your session management)
@@ -240,9 +295,9 @@ export const validateOAuthConfig = (provider: keyof typeof oauthProviders): bool
     return false
   }
 
-  // Apple has different requirements
+  // Apple is disabled for now
   if (provider === 'apple') {
-    return !!(process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY)
+    return false // Disabled until properly configured
   }
 
   return !!config.clientSecret

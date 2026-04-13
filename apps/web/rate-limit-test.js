@@ -120,7 +120,7 @@ async function testAbusePatterns() {
       body: {
         name: '<script>alert("xss")</script>',
         description: '"><img src=x onerror=alert(1)>',
-        htmlContent: '<script>document.location="evil.com"</script>'
+        htmlcontent: '<script>document.location="evil.com"</script>'
       },
       expectedStatus: 401, // Will fail auth first, but should sanitize if auth passed
       description: 'Should sanitize/reject malicious content'

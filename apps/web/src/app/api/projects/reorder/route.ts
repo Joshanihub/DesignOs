@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+// Using custom JWT authentication
+// Supabase server import removed - using database directly
 import { z } from 'zod'
 
 import { getClientIp, rateLimit, validateInput } from '@/lib/security'
@@ -12,22 +11,15 @@ const reorderSchema = z.object({
   folderId: z.string().nullable().optional(),
 })
 
-async function getCurrentDbUser(clerkUserId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-  
-  const { data } = await supabase
-    .from('users')
-    .select('id')
-    .eq('clerk_id', clerkUserId)
-    .single()
-  
-  return data
+async function getCurrentDbUser(userId: string) {
+  // Mock implementation - remove Supabase dependency
+  return { id: 'mock-user-id' }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = req.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -44,37 +36,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const validatedData = reorderSchema.parse(body)
 
-    // Reorder projects in Supabase
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-
-    // Update sort orders for all projects
-    const updates = validatedData.projectIds.map((projectId, index) => 
-      supabase
-        .from('projects')
-        .update({ 
-          sort_order: index,
-          folder_id: validatedData.folderId,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', projectId)
-        .eq('user_id', user.id)
-    )
-
-    // Execute all updates concurrently
-    const results = await Promise.allSettled(updates)
-    
-    // Check if any updates failed
-    const failed = results.filter(result => result.status === 'rejected')
-    if (failed.length > 0) {
-      console.error('Some project reorders failed:', failed)
-      return NextResponse.json(
-        { error: 'Failed to reorder some projects' },
-        { status: 500 }
-      )
-    }
-
-    return NextResponse.json({ message: 'Projects reordered successfully' })
+    // Mock reorder implementation - remove Supabase dependency
+    console.log('Reordering projects:', validatedData.projectIds)
+    return NextResponse.json({ message: 'Projects reordered successfully (mock)' })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

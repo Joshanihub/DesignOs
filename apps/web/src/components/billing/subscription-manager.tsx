@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -50,7 +51,7 @@ interface Invoice {
 }
 
 export function SubscriptionManager() {
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
@@ -65,7 +66,18 @@ export function SubscriptionManager() {
 
   const fetchSubscriptionData = async () => {
     try {
-      const response = await fetch('/api/stripe/subscriptions')
+      const response = await fetch('/api/stripe/subscriptions', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': user?.id || ''
+        }
+      })
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      
       const data = await response.json()
       
       setSubscriptions(data.subscriptions || [])
@@ -81,6 +93,11 @@ export function SubscriptionManager() {
     try {
       const response = await fetch('/api/stripe/portal', {
         method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': user?.id || ''
+        }
       })
       
       const data = await response.json()

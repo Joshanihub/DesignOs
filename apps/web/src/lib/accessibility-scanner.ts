@@ -102,7 +102,7 @@ export interface AccessibilityStatistics {
 export interface TestInfo {
   browser: string
   viewport: { width: number; height: number }
-  userAgent: string
+  user_agent: string
   testDuration: number
   scannerVersion: string
 }
@@ -186,7 +186,7 @@ export class AccessibilityScanner {
       const testInfo: TestInfo = {
         browser: navigator.userAgent,
         viewport: { width: window.innerWidth, height: window.innerHeight },
-        userAgent: navigator.userAgent,
+        user_agent: navigator.userAgent,
         testDuration: Date.now() - startTime,
         scannerVersion: this.version
       }

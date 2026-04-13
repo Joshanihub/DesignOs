@@ -95,7 +95,7 @@ nav {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 50;
+  z-index: 100;
   padding: 24px 80px;
   display: flex;
   align-items: center;
@@ -189,6 +189,44 @@ nav.scrolled {
   display: flex;
   align-items: center;
   gap: 16px;
+  position: relative;
+  z-index: 101;
+}
+
+/* Ensure dropdowns and overlays appear above navigation and backdrop-blur elements */
+.dropdown,
+[data-dropdown],
+[role="menu"],
+[role="listbox"] {
+  z-index: 9999 !important;
+}
+
+/* Specific fix for user profile dropdown to break out of stacking contexts */
+.user-profile-dropdown,
+.user-profile-dropdown > div {
+  isolation: isolate;
+  position: relative;
+  z-index: 9999 !important;
+}
+
+/* Ensure any fixed or absolute elements in content don't overlap navigation */
+main > *:not(nav) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Scroll-based navigation styles */
+.navigation.scrolled {
+  transform: translateY(-100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.navigation:not(.scrolled) {
+  transform: translateY(0);
+  opacity: 1;
+  visibility: visible;
 }
 
 /* ── CINEMATIC HERO ── */

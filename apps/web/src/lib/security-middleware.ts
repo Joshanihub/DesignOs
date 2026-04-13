@@ -127,10 +127,10 @@ export function validateIP(req: NextRequest, options: {
 
 // User agent validation
 export function validateUserAgent(req: NextRequest, blockedPatterns: string[] = []) {
-  const userAgent = req.headers.get('user-agent') || '';
+  const user_agent= req.headers.get('user-agent') || '';
   
   return !blockedPatterns.some(pattern => 
-    userAgent.toLowerCase().includes(pattern.toLowerCase())
+    user_agent.toLowerCase().includes(pattern.toLowerCase())
   );
 }
 
@@ -139,7 +139,7 @@ export function logSecurityEvent(req: NextRequest, event: string, details?: any)
   const logData = {
     timestamp: new Date().toISOString(),
     ip: getClientIp(req),
-    userAgent: req.headers.get('user-agent'),
+    user_agent: req.headers.get('user-agent'),
     method: req.method,
     url: req.url,
     event,

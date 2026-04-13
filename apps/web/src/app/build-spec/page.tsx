@@ -44,7 +44,7 @@ import {
   type BuildMetric
 } from '@/lib/build-spec-data'
 import { useScreenReader, useReducedMotion, useFocusManagement } from '@/hooks/use-accessibility'
-import { Navigation } from '@/components/navigation'
+import { BuildSpecNavigation } from '@/components/navigation/BuildSpecNavigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import {
   SkeletonBuildSpecOverview,
@@ -189,9 +189,9 @@ export default function BuildSpecPage() {
   // Show loading skeleton
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(201,169,110,0.18),transparent_28%),linear-gradient(180deg,#050402_0%,#0b0907_100%)] text-[var(--text)]">
+      <main className="pt-24 min-h-screen bg-[radial-gradient(circle_at_top,rgba(201,169,110,0.18),transparent_28%),linear-gradient(180deg,#050402_0%,#0b0907_100%)] text-[var(--text)]">
         <SkipLink />
-        <Navigation />
+        <BuildSpecNavigation />
         <div className="mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
           <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-10">
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--gold)]/25 bg-[var(--gold)]/10 px-4 py-2 text-xs uppercase tracking-[0.3em] text-[var(--gold)]">
@@ -225,9 +225,9 @@ export default function BuildSpecPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(201,169,110,0.18),transparent_28%),linear-gradient(180deg,#050402_0%,#0b0907_100%)] text-[var(--text)]">
+    <main className="pt-24 min-h-screen bg-[radial-gradient(circle_at_top,rgba(201,169,110,0.18),transparent_28%),linear-gradient(180deg,#050402_0%,#0b0907_100%)] text-[var(--text)]">
       <SkipLink />
-      <Navigation />
+      <BuildSpecNavigation />
       <div className="mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
         <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-10">
           <header className="space-y-6">
@@ -261,8 +261,29 @@ export default function BuildSpecPage() {
             </div>
           </header>
 
-          {/* Navigation Tabs */}
-          <nav className="flex flex-wrap gap-2 border-t border-white/5 pt-6" role="tablist" aria-label="Build specification sections">
+          
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/ai-generator"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--gold)] px-5 py-3 text-sm font-semibold text-[var(--dark)] transition hover:bg-[var(--gold-light)]"
+            >
+              <Zap className="h-4 w-4" />
+              Open AI Studio
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-white transition hover:bg-white/10"
+            >
+              <Layers className="h-4 w-4" />
+              Open Dashboard
+            </Link>
+          </div>
+        </div>
+
+        {/* Navigation Tabs - Fixed position away from navbar */}
+        <div className="mt-8 mb-8">
+          <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="Build specification sections">
             {[
               { id: 'overview', label: 'Overview', icon: BarChart3 },
               { id: 'features', label: 'Features', icon: Zap },
@@ -291,7 +312,7 @@ export default function BuildSpecPage() {
                 )}
               </button>
             ))}
-          </nav>
+          </div>
 
           {/* Filters */}
           {activeTab !== 'overview' && (
@@ -354,28 +375,11 @@ export default function BuildSpecPage() {
               )}
             </div>
           )}
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/ai-generator"
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--gold)] px-5 py-3 text-sm font-semibold text-[var(--dark)] transition hover:bg-[var(--gold-light)]"
-            >
-              <Zap className="h-4 w-4" />
-              Open AI Studio
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-white transition hover:bg-white/10"
-            >
-              <Layers className="h-4 w-4" />
-              Open Dashboard
-            </Link>
-          </div>
         </div>
 
         {/* Tab Content */}
         <div id="main-content" tabIndex={-1}>
+
           {activeTab === 'overview' && (
             <div id="overview-panel" role="tabpanel" aria-labelledby="overview-tab" className="space-y-10">
               {/* Metrics Dashboard */}
@@ -731,6 +735,7 @@ export default function BuildSpecPage() {
         </section>
         </div>
 
+        
         {/* Quick Actions */}
         <div className="mt-10 flex flex-wrap gap-3 border-t border-white/10 pt-8">
           <Link

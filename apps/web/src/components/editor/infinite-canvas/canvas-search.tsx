@@ -19,8 +19,8 @@ interface CanvasElement {
   content?: React.ReactNode
   tags?: string[]
   notes?: string
-  createdAt: number
-  updatedAt: number
+  createdat: number
+  updatedat: number
 }
 
 interface SearchFilter {

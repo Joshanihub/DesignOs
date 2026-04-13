@@ -208,7 +208,7 @@ export class Logger {
       {
         method: req.method,
         url: req.url,
-        userAgent: req.headers.get('user-agent'),
+        user_agent: req.headers.get('user-agent'),
         ip: req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip'),
       }
     )
@@ -279,7 +279,7 @@ export function enhanceLogContext(req: NextRequest, additionalContext?: Record<s
   return {
     method: req.method,
     url: req.url,
-    userAgent: req.headers.get('user-agent'),
+    user_agent: req.headers.get('user-agent'),
     ip: req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip'),
     referer: req.headers.get('referer'),
     ...additionalContext,

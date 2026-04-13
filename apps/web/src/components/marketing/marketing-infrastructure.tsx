@@ -57,8 +57,8 @@ interface MarketingCampaign {
     geoTargeting: boolean
     timeTargeting: boolean
   }
-  createdAt: Date
-  updatedAt: Date
+  createdat: Date
+  updatedat: Date
 }
 
 interface AnalyticsData {
@@ -255,8 +255,8 @@ export default function MarketingInfrastructure({
         geoTargeting: true,
         timeTargeting: true
       },
-      createdAt: new Date('2024-03-15'),
-      updatedAt: new Date('2024-04-01')
+      createdat: new Date('2024-03-15'),
+      updatedat: new Date('2024-04-01')
     },
     {
       id: 'campaign-2',
@@ -289,8 +289,8 @@ export default function MarketingInfrastructure({
         geoTargeting: false,
         timeTargeting: true
       },
-      createdAt: new Date('2024-05-15'),
-      updatedAt: new Date('2024-05-15')
+      createdat: new Date('2024-05-15'),
+      updatedat: new Date('2024-05-15')
     }
   ])
 

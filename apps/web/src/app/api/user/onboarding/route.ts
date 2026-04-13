@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
 import { z } from 'zod'
 import { rateLimit, getClientIp, validateInput } from '@/lib/security'
 import { ValidationError } from '@/lib/errors'
-import { supabaseAdmin, getUserByClerkId, getSupabaseAdmin } from '@/lib/supabase-client'
+import { validateAccessToken } from '@/lib/auth/auth-utils'
+import { createAdminClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 const onboardingSchema = z.object({
   firstName: z.string().min(1).max(50),
@@ -15,14 +16,21 @@ const onboardingSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await auth()
-    if (!userId) {
+    // Get token from Authorization header or cookie
+    const authHeader = req.headers.get('authorization')
+    const token = authHeader?.replace('Bearer ', '') || 
+                  req.cookies.get('auth-token')?.value
+
+    if (!token) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Validate token
+    const decoded = validateAccessToken(token)
+
     // Rate limiting
     const clientIp = getClientIp(req)
-    await rateLimit(`onboarding:${userId}:${clientIp}`, 'AUTH')
+    await rateLimit(`onboarding:${decoded.userId}:${clientIp}`, 'AUTH')
 
     const body = await req.json()
     
@@ -32,34 +40,17 @@ export async function POST(req: NextRequest) {
     const validatedData = validateInput(onboardingSchema, body)
     console.log('Validated data:', validatedData)
 
-    // Get user from Supabase
-    const user = await getUserByClerkId(userId)
-
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    }
+    // Create Supabase admin client for consistent access
+    const supabase = createAdminClient()
 
     // Update user with onboarding data
-    const client = await getSupabaseAdmin()
-    
-    if (!client) {
-      return NextResponse.json({ error: 'Database not available' }, { status: 500 })
-    }
-    
-    const { data: updatedUser, error } = await client
-      .from('profiles')
+    const { data: updatedUser, error } = await supabase
+      .from('users')
       .update({
         name: `${validatedData.firstName} ${validatedData.lastName}`,
-        style_profile: {
-          company: validatedData.company,
-          role: validatedData.role,
-          experience: validatedData.experience,
-          onboardingCompleted: true,
-          onboardingCompletedAt: new Date().toISOString(),
-        },
-        onboarding_completed: true,
+        hascompletedonboarding: true
       })
-      .match({ clerk_id: userId })
+      .eq('uuid', decoded.userId)
       .select()
       .single()
 
@@ -69,22 +60,6 @@ export async function POST(req: NextRequest) {
         { error: 'Failed to update user profile' },
         { status: 500 }
       )
-    }
-
-    // Update Clerk metadata to reflect onboarding completion
-    try {
-      const { clerkClient } = await import('@clerk/nextjs/server')
-      const client = await clerkClient()
-      await client.users.updateUser(userId, {
-        publicMetadata: {
-          onboardingCompleted: true,
-          onboardingCompletedAt: new Date().toISOString(),
-        }
-      })
-      console.log('Clerk metadata updated successfully')
-    } catch (clerkError) {
-      console.error('Error updating Clerk metadata:', clerkError)
-      // Continue even if Clerk update fails
     }
 
     return NextResponse.json({

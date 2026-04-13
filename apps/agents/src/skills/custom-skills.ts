@@ -97,7 +97,7 @@ export class CustomSkillManager {
    * Create a new custom skill
    */
   async createSkill(
-    userId: string,
+    user_id: string,
     skillData: Omit<CustomSkill, 'id' | 'created_at' | 'updated_at' | 'usage_count' | 'success_rate'>
   ): Promise<CustomSkill> {
     const skill: CustomSkill = {
@@ -166,7 +166,7 @@ export class CustomSkillManager {
   /**
    * Get all skills for a user
    */
-  getUserSkills(userId: string): CustomSkill[] {
+  getUserSkills(user_id: string): CustomSkill[] {
     return Array.from(this.skills.values())
       .filter(skill => skill.author === userId);
   }
@@ -222,7 +222,7 @@ export class CustomSkillManager {
    * Create skill from template
    */
   async createSkillFromTemplate(
-    userId: string,
+    user_id: string,
     templateId: string,
     variables: Record<string, any>,
     customizations?: Partial<CustomSkill>

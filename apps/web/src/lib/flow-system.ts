@@ -3,9 +3,25 @@
  * Centralizes all app flows, navigation, and data management
  */
 
+'use client'
+
 import { useRouter } from 'next/navigation'
-import { useAuth } from '@/hooks/use-auth'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { useState, useEffect } from 'react'
+
+interface User {
+  id: string
+  uuid: string
+  email: string
+  name: string
+  avatar?: string
+  plan: string
+  emailVerified: boolean
+  authProvider: 'local' | 'google' | 'github' | 'apple'
+  hasCompletedOnboarding: boolean
+  lastLoginAt?: string
+  createdAt?: string
+}
 
 // Flow Types
 export type FlowType = 
@@ -173,7 +189,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   }
 ]
 
-// Design Frameworks
+// Design Frameworks - These should be moved to database/config in production
 export const DESIGN_FRAMEWORKS = [
   { value: 'html', label: 'HTML', description: 'Pure HTML with inline styles' },
   { value: 'react', label: 'React', description: 'React components with JSX' },
@@ -183,7 +199,9 @@ export const DESIGN_FRAMEWORKS = [
   { value: 'svelte', label: 'Svelte', description: 'Svelte components' }
 ]
 
-// Design Styles
+// Note: Move DESIGN_FRAMEWORKS to database table 'design_frameworks' for full data-driven approach
+
+// Design Styles - These should be moved to database/config in production
 export const DESIGN_STYLES = [
   { value: 'modern', label: 'Modern', description: 'Clean and contemporary' },
   { value: 'minimal', label: 'Minimal', description: 'Simple and focused' },
@@ -201,7 +219,9 @@ export const DESIGN_STYLES = [
   { value: 'bento-grid', label: 'Bento Grid', description: 'Grid-based layout' }
 ]
 
-// Design Modes
+// Note: Move DESIGN_STYLES to database table 'design_styles' for full data-driven approach
+
+// Design Modes - These should be moved to database/config in production
 export const DESIGN_MODES = [
   { value: 'landing-page', label: 'Landing Page', description: 'Marketing landing page' },
   { value: 'dashboard', label: 'Dashboard', description: 'Analytics dashboard' },
@@ -214,7 +234,9 @@ export const DESIGN_MODES = [
   { value: 'saas', label: 'SaaS', description: 'Software as a service' }
 ]
 
-// Industries
+// Note: Move DESIGN_MODES to database table 'design_modes' for full data-driven approach
+
+// Industries - These should be moved to database/config in production
 export const INDUSTRIES = [
   { value: 'any', label: 'Any Industry' },
   { value: 'saas', label: 'SaaS' },
@@ -231,7 +253,9 @@ export const INDUSTRIES = [
   { value: 'healthcare', label: 'Healthcare' }
 ]
 
-// Color Themes
+// Note: Move INDUSTRIES to database table 'industries' for full data-driven approach
+
+// Color Themes - These should be moved to database/config in production
 export const COLOR_THEMES = [
   { value: 'auto', label: 'Auto', description: 'AI-selected colors' },
   { value: 'blue-purple', label: 'Blue to Purple', description: 'Cool gradient' },
@@ -242,6 +266,8 @@ export const COLOR_THEMES = [
   { value: 'gold-black', label: 'Gold & Black', description: 'Luxury theme' },
   { value: 'pastel', label: 'Pastel', description: 'Soft colors' }
 ]
+
+// Note: Move COLOR_THEMES to database table 'color_themes' for full data-driven approach
 
 // Device Presets
 export const DEVICE_PRESETS = [
@@ -275,7 +301,7 @@ export const DEVICE_PRESETS = [
   }
 ]
 
-// Quick Prompts
+// Quick Prompts - These should be moved to database/config in production
 export const QUICK_PROMPTS = [
   'Create a modern SaaS landing page with hero section, features, pricing, and testimonials',
   'Design a dark-themed dashboard with sidebar navigation, charts, and KPI cards',
@@ -287,7 +313,140 @@ export const QUICK_PROMPTS = [
   'Design a fintech dashboard with real-time data visualization and clean interface'
 ]
 
-// Shuffle Options
+// Note: Move QUICK_PROMPTS to database table 'quick_prompts' for full data-driven approach
+
+// Replicate AI Models
+export const REPLICATE_MODELS = [
+  {
+    id: 'stability-ai/sdxl',
+    name: 'SDXL',
+    provider: 'Stability AI',
+    description: 'High-quality image generation with excellent detail and style',
+    category: 'image-generation',
+    features: ['High resolution', 'Style control', 'Multiple aspect ratios'],
+    defaultInputs: {
+      num_outputs: 1,
+      aspect_ratio: "1:1",
+      output_format: "webp",
+      output_quality: 80,
+      negative_prompt: "",
+      num_inference_steps: 25,
+      guidance_scale: 7.5
+    },
+    pricing: {
+      costPerGeneration: 0.04,
+      currency: 'USD'
+    },
+    tags: ['photorealistic', 'artistic', 'high-quality', 'versatile']
+  },
+  {
+    id: 'stability-ai/stable-diffusion-3',
+    name: 'Stable Diffusion 3',
+    provider: 'Stability AI',
+    description: 'Latest generation with improved prompt following and quality',
+    category: 'image-generation',
+    features: ['Advanced prompt understanding', 'Better composition', 'Reduced artifacts'],
+    defaultInputs: {
+      num_outputs: 1,
+      aspect_ratio: "1:1",
+      output_format: "webp",
+      output_quality: 80,
+      negative_prompt: "",
+      num_inference_steps: 28,
+      guidance_scale: 7.5
+    },
+    pricing: {
+      costPerGeneration: 0.05,
+      currency: 'USD'
+    },
+    tags: ['latest', 'prompt-following', 'composition', 'clean']
+  },
+  {
+    id: 'black-forest-labs/flux-1.1-pro',
+    name: 'FLUX.1.1 Pro',
+    provider: 'Black Forest Labs',
+    description: 'Professional-grade image generation with exceptional quality',
+    category: 'image-generation',
+    features: ['Professional quality', 'Detail enhancement', 'Style consistency'],
+    defaultInputs: {
+      num_outputs: 1,
+      aspect_ratio: "1:1",
+      output_format: "webp",
+      output_quality: 80,
+      guidance_scale: 3.5,
+      num_inference_steps: 28
+    },
+    pricing: {
+      costPerGeneration: 0.06,
+      currency: 'USD'
+    },
+    tags: ['professional', 'high-detail', 'consistent', 'premium']
+  },
+  {
+    id: 'black-forest-labs/flux-schnell',
+    name: 'FLUX Schnell',
+    provider: 'Black Forest Labs',
+    description: 'Fast generation with good quality for rapid iteration',
+    category: 'image-generation',
+    features: ['Fast generation', 'Quick iteration', 'Good quality'],
+    defaultInputs: {
+      num_outputs: 1,
+      aspect_ratio: "1:1",
+      output_format: "webp",
+      guidance_scale: 3.5,
+      num_inference_steps: 4
+    },
+    pricing: {
+      costPerGeneration: 0.02,
+      currency: 'USD'
+    },
+    tags: ['fast', 'quick', 'iteration', 'efficient']
+  },
+  {
+    id: 'recraft-ai/recraft-v3',
+    name: 'Recraft V3',
+    provider: 'Recraft AI',
+    description: 'Design-focused generation perfect for UI/UX and marketing',
+    category: 'image-generation',
+    features: ['Design optimized', 'UI/UX focused', 'Marketing materials'],
+    defaultInputs: {
+      num_outputs: 1,
+      aspect_ratio: "1:1",
+      output_format: "webp",
+      output_quality: 80,
+      guidance_scale: 7.5,
+      num_inference_steps: 25
+    },
+    pricing: {
+      costPerGeneration: 0.045,
+      currency: 'USD'
+    },
+    tags: ['design', 'ui', 'ux', 'marketing', 'professional']
+  },
+  {
+    id: 'ideogram-ai/ideogram-v2',
+    name: 'Ideogram V2',
+    provider: 'Ideogram AI',
+    description: 'Excellent text generation and typography in images',
+    category: 'image-generation',
+    features: ['Text generation', 'Typography', 'Logo design', 'Posters'],
+    defaultInputs: {
+      num_outputs: 1,
+      aspect_ratio: "1:1",
+      output_format: "webp",
+      output_quality: 80,
+      guidance_scale: 7.5,
+      num_inference_steps: 25
+    },
+    pricing: {
+      costPerGeneration: 0.04,
+      currency: 'USD'
+    },
+    tags: ['text', 'typography', 'logo', 'poster', 'design']
+  }
+]
+
+// Shuffle Options - These should be moved to database/config in production
 export const SHUFFLE_OPTIONS = [
   { 
     id: 'colors', 
@@ -327,47 +486,69 @@ export const SHUFFLE_OPTIONS = [
   }
 ]
 
-// Export Options
+// Export Options - These should be moved to database/config in production
 export const EXPORT_OPTIONS = [
-  { 
-    value: 'html', 
-    label: 'HTML', 
-    description: 'Standalone HTML file',
-    icon: 'globe'
+  {
+    id: 'html',
+    label: 'HTML',
+    description: 'Export as static HTML files',
+    extension: '.html',
+    mimeType: 'text/html'
   },
-  { 
-    value: 'react', 
-    label: 'React', 
-    description: 'React components',
-    icon: 'code'
+  {
+    id: 'react',
+    label: 'React Components',
+    description: 'Export as React components',
+    extension: '.jsx',
+    mimeType: 'text/jsx'
   },
-  { 
-    value: 'nextjs', 
-    label: 'Next.js', 
-    description: 'Next.js app',
-    icon: 'code'
+  {
+    id: 'nextjs',
+    label: 'Next.js',
+    description: 'Export as Next.js pages',
+    extension: '.tsx',
+    mimeType: 'text/tsx'
   },
-  { 
-    value: 'vue', 
-    label: 'Vue', 
-    description: 'Vue components',
-    icon: 'code'
+  {
+    id: 'vue',
+    label: 'Vue Components',
+    description: 'Export as Vue components',
+    extension: '.vue',
+    mimeType: 'text/vue'
   },
-  { 
-    value: 'figma', 
-    label: 'Figma', 
-    description: 'Figma design file',
-    icon: 'pen-tool'
+  {
+    id: 'css',
+    label: 'CSS',
+    description: 'Export CSS stylesheets',
+    extension: '.css',
+    mimeType: 'text/css'
   },
-  { 
-    value: 'sketch', 
-    label: 'Sketch', 
-    description: 'Sketch design file',
-    icon: 'pen-tool'
+  {
+    id: 'json',
+    label: 'JSON',
+    description: 'Export design as JSON',
+    extension: '.json',
+    mimeType: 'application/json'
+  },
+  {
+    id: 'figma',
+    label: 'Figma',
+    description: 'Export to Figma format',
+    extension: '.fig',
+    mimeType: 'application/json'
+  },
+  {
+    id: 'sketch',
+    label: 'Sketch',
+    description: 'Export to Sketch format',
+    extension: '.sketch',
+    mimeType: 'application/json'
   }
 ]
 
-// Deployment Platforms
+// Note: Move EXPORT_OPTIONS to database table 'export_options' for full data-driven approach
+
+// Deployment Platforms - These should be moved to database/config in production
 export const DEPLOYMENT_PLATFORMS = {
   vercel: {
     name: 'Vercel',
@@ -391,10 +572,12 @@ export const DEPLOYMENT_PLATFORMS = {
   }
 }
 
+// Note: Move DEPLOYMENT_PLATFORMS to database table 'deployment_platforms' for full data-driven approach
+
 // Main Flow Manager Hook
 export function useFlowManager() {
   const router = useRouter()
-  const { isSignedIn, user } = useAuth()
+  const { isSignedIn, user } = useUnifiedAuth()
   const [onboardingStatus, setOnboardingStatus] = useState<boolean | null>(null)
   const [statusChecked, setStatusChecked] = useState(false)
 
@@ -404,70 +587,16 @@ export function useFlowManager() {
     if (isSignedIn === true && user?.id && !statusChecked) {
       setStatusChecked(true)
       
-      // Check if Supabase is configured
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      console.log('Flow Manager: Using existing user data for onboarding status')
       
-      if (!supabaseUrl || !supabaseAnonKey || supabaseUrl === 'undefined' || supabaseAnonKey === 'undefined') {
-        console.warn('Supabase not configured, using Clerk metadata fallback')
-        // Fallback to Clerk metadata directly
-        if (user?.publicMetadata?.onboardingCompleted) {
-          setOnboardingStatus(true)
-        } else {
-          setOnboardingStatus(false)
-        }
-        return
+      // Use existing user data instead of making additional API calls
+      if (user?.hasCompletedOnboarding) {
+        setOnboardingStatus(true)
+        console.log('Flow Manager: Onboarding completed (from user data)')
+      } else {
+        setOnboardingStatus(false)
+        console.log('Flow Manager: Onboarding not completed (from user data)')
       }
-      
-      // Only fetch if user is properly authenticated
-      // Use a timeout to prevent hanging requests
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 3000) // 3 second timeout
-      
-      fetch('/api/user/onboarding-status', {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        signal: controller.signal
-      })
-        .then(res => {
-          clearTimeout(timeoutId) // Clear timeout
-          if (!res.ok) {
-            if (res.status === 401) {
-              console.warn('User not authenticated for onboarding status check')
-              // Fallback to Clerk metadata
-              if (user?.publicMetadata?.onboardingCompleted) {
-                setOnboardingStatus(true)
-              } else {
-                setOnboardingStatus(false)
-              }
-              return
-            }
-            throw new Error(`HTTP error! status: ${res.status}`)
-          }
-          return res.json()
-        })
-        .then(data => {
-          clearTimeout(timeoutId) // Ensure timeout is cleared
-          if (data) {
-            console.log('Onboarding status response:', data)
-            setOnboardingStatus(data.hasCompletedOnboarding)
-          }
-        })
-        .catch(error => {
-          clearTimeout(timeoutId) // Clear timeout on error
-          // Don't log abort errors as they're expected behavior
-          if (error.name !== 'AbortError') {
-            console.error('Error checking onboarding status:', error)
-          }
-          // Fallback: check Clerk metadata directly
-          if (user?.publicMetadata?.onboardingCompleted) {
-            setOnboardingStatus(true)
-          } else {
-            setOnboardingStatus(false)
-          }
-        })
     } else if (!isSignedIn) {
       setOnboardingStatus(false)
       setStatusChecked(false)
@@ -475,8 +604,8 @@ export function useFlowManager() {
   }, [isSignedIn, statusChecked, user])
 
   const getUserRole = (): UserRole => {
-    // This would typically come from user metadata or subscription service
-    return (user?.publicMetadata?.role as UserRole) || 'free'
+    // Default to 'free' if no user or role is specified
+    return (user?.plan as UserRole) || 'free'
   }
 
   const hasCompletedOnboarding = (): boolean => {
@@ -584,6 +713,227 @@ export function useFlowManager() {
     isOnboardingLoading,
     isSignedIn,
     user
+  }
+}
+
+// Getter functions for configuration data (to be used with database APIs)
+export const getFrameworks = async () => {
+  try {
+    const response = await fetch('/api/config/frameworks', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch frameworks from API:', response.status)
+      return DESIGN_FRAMEWORKS // Return fallback array
+    }
+    
+    const { frameworks } = await response.json()
+    return frameworks || DESIGN_FRAMEWORKS
+  } catch (error) {
+    console.error('Failed to fetch frameworks:', error)
+    return DESIGN_FRAMEWORKS
+  }
+}
+
+export const getDesignStyles = async () => {
+  try {
+    const response = await fetch('/api/config/styles', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch design styles from API:', response.status)
+      return DESIGN_STYLES // Return fallback array
+    }
+    
+    const { styles } = await response.json()
+    return styles || DESIGN_STYLES
+  } catch (error) {
+    console.error('Failed to fetch design styles:', error)
+    return DESIGN_STYLES
+  }
+}
+
+export const getDesignModes = async () => {
+  try {
+    const response = await fetch('/api/config/modes', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch design modes from API:', response.status)
+      return DESIGN_MODES // Return fallback array
+    }
+    
+    const { modes } = await response.json()
+    return modes || DESIGN_MODES
+  } catch (error) {
+    console.error('Failed to fetch design modes:', error)
+    return DESIGN_MODES
+  }
+}
+
+export const getIndustries = async () => {
+  try {
+    const response = await fetch('/api/config/industries', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch industries from API:', response.status)
+      return INDUSTRIES // Return fallback array
+    }
+    
+    const { industries } = await response.json()
+    return industries || INDUSTRIES
+  } catch (error) {
+    console.error('Failed to fetch industries:', error)
+    return INDUSTRIES
+  }
+}
+
+export const getColorThemes = async () => {
+  try {
+    const response = await fetch('/api/config/color-themes', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch color themes from API:', response.status)
+      return COLOR_THEMES // Return fallback array
+    }
+    
+    const { themes } = await response.json()
+    return themes || COLOR_THEMES
+  } catch (error) {
+    console.error('Failed to fetch color themes:', error)
+    return COLOR_THEMES
+  }
+}
+
+export const getDevicePresets = async () => {
+  try {
+    const response = await fetch('/api/config/device-presets', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch device presets from API:', response.status)
+      return DEVICE_PRESETS // Return fallback array
+    }
+    
+    const { presets } = await response.json()
+    return presets || DEVICE_PRESETS
+  } catch (error) {
+    console.error('Failed to fetch device presets:', error)
+    return DEVICE_PRESETS
+  }
+}
+
+export const getQuickPrompts = async () => {
+  try {
+    const response = await fetch('/api/config/quick-prompts', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch quick prompts from API:', response.status)
+      return QUICK_PROMPTS // Return fallback array
+    }
+    
+    const { prompts } = await response.json()
+    return prompts || QUICK_PROMPTS
+  } catch (error) {
+    console.error('Failed to fetch quick prompts:', error)
+    return QUICK_PROMPTS
+  }
+}
+
+export const getReplicateModels = async () => {
+  try {
+    const response = await fetch('/api/config/replicate-models', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch replicate models from API:', response.status)
+      return REPLICATE_MODELS // Return fallback array
+    }
+    
+    const { models } = await response.json()
+    return models || REPLICATE_MODELS
+  } catch (error) {
+    console.error('Failed to fetch replicate models:', error)
+    return REPLICATE_MODELS
+  }
+}
+
+export const getShuffleOptions = async () => {
+  try {
+    const response = await fetch('/api/config/shuffle-options', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch shuffle options from API:', response.status)
+      return SHUFFLE_OPTIONS // Return fallback array
+    }
+    
+    const { options } = await response.json()
+    return options || SHUFFLE_OPTIONS
+  } catch (error) {
+    console.error('Failed to fetch shuffle options:', error)
+    return SHUFFLE_OPTIONS
+  }
+}
+
+export const getExportOptions = async () => {
+  try {
+    const response = await fetch('/api/config/export-options', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch export options from API:', response.status)
+      return EXPORT_OPTIONS // Return fallback array
+    }
+    
+    const { options } = await response.json()
+    return options || EXPORT_OPTIONS
+  } catch (error) {
+    console.error('Failed to fetch export options:', error)
+    return EXPORT_OPTIONS
+  }
+}
+
+export const getDeploymentPlatforms = async () => {
+  try {
+    const response = await fetch('/api/config/deployment-platforms', {
+      cache: 'force-cache',
+      next: { revalidate: 3600 } // Cache for 1 hour
+    })
+    
+    if (!response.ok) {
+      console.warn('Failed to fetch deployment platforms from API:', response.status)
+      return DEPLOYMENT_PLATFORMS // Return fallback object
+    }
+    
+    const { platforms } = await response.json()
+    return platforms || DEPLOYMENT_PLATFORMS
+  } catch (error) {
+    console.error('Failed to fetch deployment platforms:', error)
+    return DEPLOYMENT_PLATFORMS
   }
 }
 

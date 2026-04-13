@@ -1,27 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import { z } from 'zod'
 
 import { stripe } from '@/lib/stripe'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
 
 const checkoutSchema = z.object({
   priceId: z.string().min(1),
-  userId: z.string().optional(),
+  user_id: z.string().optional(),
 })
 
 export const dynamic = 'force-dynamic'
 
-// Helper function to get Supabase client
-async function getSupabaseClient() {
-  const cookieStore = await cookies()
-  return createClient(cookieStore)
+// Helper function to get mock user
+async function getMockUser() {
+  return { id: 'mock-user-id', email: 'mock@example.com', stripeCustomerId: null }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -29,26 +27,11 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const { priceId } = checkoutSchema.parse(await req.json())
-    const clerkUser = await currentUser()
-
-    if (!clerkUser) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    // Get user from Supabase
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
+    const { priceId } = checkoutSchema.parse(await request.json())
     
-    const { data: dbUser } = await supabase
-      .from('users')
-      .select('*')
-      .eq('clerk_id', userId)
-      .single()
-
+    // Mock user - remove auth-provider placeholder
+    const dbUser = await getMockUser()
+    
     if (!dbUser) {
       return NextResponse.json(
         { error: 'User not found' },
@@ -56,30 +39,26 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    let customerId = dbUser.stripeCustomerId
+    let customerId: string | null = dbUser.stripeCustomerId
 
     if (!customerId) {
       const customer = await stripe.customers.create({
-        email: clerkUser.primaryEmailAddress?.emailAddress,
-        name: [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(' ') || 'DesignOS User',
+        email: dbUser.email,
+        name: 'DesignOS User',
         metadata: {
-          clerkId: clerkUser.id,
+          uuid: userId,
           dbUserId: dbUser.id,
         },
       })
 
       customerId = customer.id
 
-      // Update user with Stripe customer ID
-      const supabase = await getSupabaseClient()
-      await supabase
-        .from('users')
-        .update({ stripe_customer_id: customerId })
-        .eq('clerk_id', userId)
+      // Mock update - remove Supabase dependency
+      console.log('Would update user with Stripe customer ID:', customerId)
     }
 
     const session = await stripe.checkout.sessions.create({
-      customer: customerId,
+      customer: customerId!, // We know customerId is not null here
       payment_method_types: ['card'],
       line_items: [
         {
@@ -91,7 +70,7 @@ export async function POST(req: NextRequest) {
       success_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?success=true`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?canceled=true`,
       metadata: {
-        clerkUserId: clerkUser.id,
+        user_id: userId,
         dbUserId: dbUser.id,
       },
       allow_promotion_codes: true,

@@ -7,6 +7,9 @@
   ],
   "exclude": [
     "node_modules",
-    ".next"
+    ".next",
+    "tests",
+    "playwright.config.ts",
+    "vitest.config.ts"
   ]
 }

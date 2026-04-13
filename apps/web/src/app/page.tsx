@@ -6,12 +6,10 @@ import { useRouter } from 'next/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader, useReducedMotion, useFocusManagement } from '@/hooks/use-accessibility'
 import { useDebounce, useThrottle, usePerformanceMonitor } from '@/hooks/use-performance'
-import { useAuth } from '@/hooks/use-auth'
-// import { ProfileCompletionBanner } from '@/components/profile-completion-banner' // REMOVED - conflicting component
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Sparkles } from 'lucide-react'
 import { useFlowManager } from '@/lib/flow-system'
 import type { ProjectData } from '@/lib/flow-system'
-// import { useUserFlowManager } from '@/hooks/use-user-flow' // REMOVED - conflicting authentication
 import { clearHardcodedRedirects } from '@/lib/redirect-utils'
 import { 
   getFeaturedProjects, 
@@ -21,15 +19,13 @@ import {
   getCompanyData 
 } from '@/lib/dynamic-data'
 
-
-
-
-
 export default function HomePage() {
-  const { isSignedIn, user, isLoading: authLoading } = useAuth()
+  const { isSignedIn, user, isLoading: authLoading } = useUnifiedAuth()
   const router = useRouter()
   const { navigateToFlow, navigateToDesignFlow, hasCompletedOnboarding, isOnboardingLoading } = useFlowManager()
-  // Removed conflicting user flow manager
+  
+  // State management with hydration prevention
+  const [mounted, setMounted] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
   const [eyeContactTriggered, setEyeContactTriggered] = useState(false)
   const [selectedProject, setSelectedProject] = useState<string | null>(null)
@@ -37,24 +33,33 @@ export default function HomePage() {
   const [isSubscribing, setIsSubscribing] = useState(false)
   const [subscribeStatus, setSubscribeStatus] = useState<'idle' | 'success' | 'error'>('idle')
   
+  // Data state with proper initialization
+  const [featuredProjects, setFeaturedProjects] = useState<Partial<ProjectData>[]>([])
+  const [galleryItems, setGalleryItems] = useState<any[]>([])
+  const [designTools, setDesignTools] = useState<any[]>([])
+  const [features, setFeatures] = useState<any[]>([])
+  const [companyData, setCompanyData] = useState<any>({})
+  const [dataLoading, setDataLoading] = useState(false)
+  
   // Accessibility hooks
   const { announce, announcement } = useScreenReader()
   const prefersReducedMotion = useReducedMotion()
   const { containerRef: navRef } = useFocusManagement(false)
   
-  // Get dynamic data
-  const [featuredProjects, setFeaturedProjects] = useState<Partial<ProjectData>[]>([])
-  const [galleryItems, setGalleryItems] = useState<any[]>([])
-  const [dataLoading, setDataLoading] = useState(true)
-  const designTools = getDesignTools()
-  const features = getFeatures()
-  const companyData = getCompanyData()
-  
   // Performance monitoring
   const performanceMonitor = usePerformanceMonitor('HomePage Data Load')
   
-  // Load data from database and clear any hardcoded redirects
+  // Set mounted state to prevent hydration mismatches
   useEffect(() => {
+    setMounted(true)
+    setIsLoaded(true)
+    announce('DesignOS homepage loaded')
+  }, [])
+
+  // Load data only after component is mounted
+  useEffect(() => {
+    if (!mounted) return
+    
     const loadData = async () => {
       performanceMonitor.start()
       
@@ -63,16 +68,25 @@ export default function HomePage() {
       
       try {
         setDataLoading(true)
-        const [projects, gallery] = await Promise.all([
+        const [projects, gallery, tools, featureData, company] = await Promise.all([
           getFeaturedProjects(),
-          getGalleryItems()
+          getGalleryItems(),
+          getDesignTools(),
+          getFeatures(),
+          getCompanyData()
         ])
         setFeaturedProjects(projects)
         setGalleryItems(gallery)
+        setDesignTools(tools)
+        setFeatures(featureData)
+        setCompanyData(company)
       } catch (error) {
         console.error('Failed to load data:', error)
         setFeaturedProjects([])
         setGalleryItems([])
+        setDesignTools([])
+        setFeatures([])
+        setCompanyData({})
       } finally {
         setDataLoading(false)
         performanceMonitor.end()
@@ -80,7 +94,7 @@ export default function HomePage() {
     }
     
     loadData()
-  }, [])
+  }, [mounted])
 
   // Memoize expensive calculations
   const memoizedDesignTools = useMemo(() => designTools, [])
@@ -100,7 +114,7 @@ export default function HomePage() {
         announce(`Expanded ${project.name} details`)
       }
     }
-  }, [selectedProject, featuredProjects, announce])
+  }, [selectedProject, featuredProjects])
   
   const filmFrameRef = useRef<HTMLDivElement>(null)
   const heroOverlayRef = useRef<HTMLDivElement>(null)
@@ -400,6 +414,17 @@ export default function HomePage() {
     return "/ai-generator"
   }
 
+  // Don't render until mounted to prevent hydration mismatch
+  if (!mounted) {
+    return (
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <div className="flex items-center justify-center h-screen">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--gold)]"></div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="homepage">
       {/* Skip Navigation Link for keyboard users */}
@@ -635,7 +660,21 @@ export default function HomePage() {
         </div>
 
         <div className="features-grid">
-          {features.map((feature, i) => (
+          {dataLoading ? (
+            // Loading skeleton for features
+            Array.from({ length: 6 }).map((_, i) => (
+              <div key={`skeleton-feature-${i}`} className={`feature-card skeleton reveal reveal-delay-${i}`}>
+                <div className="feature-icon-wrapper">
+                  <div className="feature-icon skeleton-shimmer"></div>
+                </div>
+                <div className="feature-content">
+                  <div className="feature-title skeleton-shimmer"></div>
+                  <div className="feature-description skeleton-shimmer"></div>
+                  <div className="feature-list skeleton-shimmer"></div>
+                </div>
+              </div>
+            ))
+          ) : features.map((feature, i) => (
             <div 
               key={feature.id} 
               className={`feature-card reveal reveal-delay-${i} ${feature.highlight ? 'highlight' : ''} interactive`}
@@ -652,7 +691,7 @@ export default function HomePage() {
                 <p className="feature-description">{feature.description}</p>
                 
                 <div className="feature-list">
-                  {feature.features.map((item, idx) => (
+                  {feature.features.map((item: string, idx: number) => (
                     <div key={idx} className="feature-item">
                       <div className="feature-bullet" />
                       <span className="feature-text">{item}</span>
@@ -712,7 +751,7 @@ export default function HomePage() {
                 <p className="tool-description">{tool.description}</p>
                 
                 <div className="tool-features">
-                  {tool.features.map((feature, idx) => (
+                  {tool.features.map((feature: string, idx: number) => (
                     <div key={idx} className="feature-item">
                       <div className="feature-dot" />
                       <span className="feature-text">{feature}</span>

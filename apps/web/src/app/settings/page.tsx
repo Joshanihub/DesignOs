@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from 'react'
-import { useUser, SignOutButton } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { Switch } from '@/components/ui/switch'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { 
   User, 
   Bell, 
@@ -21,56 +21,94 @@ import {
   Trash2,
   Save,
   LogOut,
-  Key
+  Key,
+  Check
 } from 'lucide-react'
 import APIKeyManager from '@/components/settings/api-key-manager'
 
 export default function SettingsPage() {
-  const { user, isSignedIn } = useUser()
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  
+  // Use unified auth system - no hardcoded fallbacks
+  const { user, isSignedIn, isLoading, needsOnboarding } = useUnifiedAuth()
+  
   const [formData, setFormData] = useState({
-    firstName: user?.firstName || '',
-    lastName: user?.lastName || '',
-    emailNotifications: (user?.publicMetadata?.emailNotifications as boolean) ?? true,
-    projectUpdates: (user?.publicMetadata?.projectUpdates as boolean) ?? true,
-    marketingEmails: (user?.publicMetadata?.marketingEmails as boolean) ?? false,
-    darkMode: (user?.publicMetadata?.darkMode as boolean) ?? false,
-    compactMode: (user?.publicMetadata?.compactMode as boolean) ?? false
+    name: user?.name || '',
+    emailNotifications: user?.publicMetadata?.emailNotifications ?? true,
+    projectUpdates: user?.publicMetadata?.projectUpdates ?? true,
+    marketingEmails: user?.publicMetadata?.marketingEmails ?? false,
+    darkMode: user?.publicMetadata?.darkMode ?? false,
+    compactMode: user?.publicMetadata?.compactMode ?? false
   })
 
+  // Update form data when user data changes - use real database values
   useEffect(() => {
-    if (isSignedIn === false) {
-      router.replace('/sign-in')
+    if (user) {
+      setFormData({
+        name: user.name || '',
+        emailNotifications: user.publicMetadata?.emailNotifications ?? true,
+        projectUpdates: user.publicMetadata?.projectUpdates ?? true,
+        marketingEmails: user.publicMetadata?.marketingEmails ?? false,
+        darkMode: user.publicMetadata?.darkMode ?? false,
+        compactMode: user.publicMetadata?.compactMode ?? false
+      })
     }
-  }, [isSignedIn, router])
-
-  useEffect(() => {
-    setFormData({
-      firstName: user?.firstName || '',
-      lastName: user?.lastName || '',
-      emailNotifications: (user?.publicMetadata?.emailNotifications as boolean) ?? true,
-      projectUpdates: (user?.publicMetadata?.projectUpdates as boolean) ?? true,
-      marketingEmails: (user?.publicMetadata?.marketingEmails as boolean) ?? false,
-      darkMode: (user?.publicMetadata?.darkMode as boolean) ?? false,
-      compactMode: (user?.publicMetadata?.compactMode as boolean) ?? false
-    })
   }, [user])
 
-  if (isSignedIn === false) {
-    return null
+  // Check authentication and loading state - use unified auth
+  if (isLoading) {
+    return (
+      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <SkipLink />
+        <div className="flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+            <p>Loading authentication...</p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
+  if (!isSignedIn) {
+    return (
+      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <SkipLink />
+        <div className="flex items-center justify-center">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
+            <p className="mb-4">Please sign in to access settings.</p>
+            <button 
+              onClick={() => router.push('/sign-in')}
+              className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+            >
+              Go to Sign-in
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const handleSaveProfile = async () => {
     setLoading(true)
     try {
-      // Update user profile via Clerk API
-      await user?.update({
-        firstName: formData.firstName,
-        lastName: formData.lastName
+      // Update user profile via API
+      const response = await fetch('/api/auth/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: formData.name,
+        }),
       })
+
+      if (!response.ok) {
+        throw new Error('Failed to update profile')
+      }
       
       toast({
         title: "Profile Updated",
@@ -90,8 +128,15 @@ export default function SettingsPage() {
   const handleDeleteAccount = async () => {
     if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
       try {
-        // Delete user account via Clerk API
-        await user?.delete()
+        // Delete user account via API
+        const response = await fetch('/api/auth/account', {
+          method: 'DELETE',
+        })
+
+        if (!response.ok) {
+          throw new Error('Failed to delete account')
+        }
+
         router.push('/')
       } catch {
         toast({
@@ -104,7 +149,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
       <SettingsNavigation />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -126,34 +171,22 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="firstName">First Name</Label>
-                  <Input 
-                    id="firstName"
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({...formData, firstName: e.target.value})}
-                    placeholder="Enter your first name"
-                    className="bg-[var(--dark2)] border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:border-[var(--gold)] focus:ring-[var(--gold)]"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="lastName">Last Name</Label>
-                  <Input 
-                    id="lastName"
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({...formData, lastName: e.target.value})}
-                    placeholder="Enter your last name"
-                    className="bg-[var(--dark2)] border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:border-[var(--gold)] focus:ring-[var(--gold)]"
-                  />
-                </div>
+              <div>
+                <Label htmlFor="name">Full Name</Label>
+                <Input 
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  placeholder="Enter your full name"
+                  className="bg-[var(--dark2)] border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:border-[var(--gold)] focus:ring-[var(--gold)]"
+                />
               </div>
               <div>
                 <Label htmlFor="email">Email</Label>
                 <Input 
                   id="email"
                   type="email"
-                  defaultValue={user?.primaryEmailAddress?.emailAddress || ''}
+                  defaultValue={user?.email || ''}
                   disabled
                   className="bg-[var(--dark2)]/50 border-[var(--border)] text-[var(--text-muted)] cursor-not-allowed"
                 />
@@ -295,32 +328,41 @@ export default function SettingsPage() {
                 AI Usage & Billing
               </CardTitle>
               <CardDescription>
-                Manage your AI generation credits and subscription
+                Unlimited AI generations with your own API keys
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
-                  <div className="text-2xl font-bold text-[var(--gold)]">
-                    {Math.max(0, (user?.publicMetadata?.aiGenerationsLimit as number || 10) - (user?.publicMetadata?.aiGenerationsUsed as number || 0))}
+                  <div className="text-3xl font-bold text-green-500">
+                    â
                   </div>
-                  <div className="text-sm text-[var(--text-muted)]">Generations Left</div>
+                  <div className="text-sm text-[var(--text-muted)]">Unlimited Generations</div>
                 </div>
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
-                  <div className="text-2xl font-bold text-blue-400">
-                    {user?.publicMetadata?.plan as string || 'Free'}
+                  <div className="text-2xl font-bold text-[var(--gold)]">
+                    UNLIMITED
                   </div>
                   <div className="text-sm text-[var(--text-muted)]">Current Plan</div>
                 </div>
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
-                  <div className="text-2xl font-bold text-green-400">
-                    {(() => {
-                      const now = new Date();
-                      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-                      return daysInMonth - now.getDate() + 1;
-                    })()}
+                  <div className="text-2xl font-bold text-blue-400">
+                    â
                   </div>
-                  <div className="text-sm text-[var(--text-muted)]">Days Until Reset</div>
+                  <div className="text-sm text-[var(--text-muted)]">No Limits</div>
+                </div>
+              </div>
+              <div className="p-4 bg-green-500/10 rounded-lg border border-green-500/30">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                    <Check className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-[var(--text)]">Unlimited AI Generation Enabled</h4>
+                    <p className="text-sm text-[var(--text-muted)]">
+                      Generate as many designs as you want with no usage restrictions. Add your own API keys for better performance and reliability.
+                    </p>
+                  </div>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -328,8 +370,9 @@ export default function SettingsPage() {
                   <Download className="w-4 h-4 mr-2" />
                   Usage History
                 </Button>
-                <Button className="flex-1 bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0" onClick={() => router.push('/billing')}>
-                  Upgrade Plan
+                <Button className="flex-1 bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0" onClick={() => router.push('/settings')}>
+                  <Key className="w-4 h-4 mr-2" />
+                  Manage API Keys
                 </Button>
               </div>
             </CardContent>
@@ -354,12 +397,10 @@ export default function SettingsPage() {
                     Sign out of your account and return to homepage
                   </p>
                 </div>
-                <SignOutButton>
-                  <Button variant="outline" size="sm" className="border-red-800/50 text-red-400 hover:bg-red-900/50">
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Sign Out
-                  </Button>
-                </SignOutButton>
+                <Button variant="outline" size="sm" onClick={() => window.location.href = '/api/auth/logout'}>
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
               </div>
               <div className="flex items-center justify-between p-4 bg-red-900/30 rounded-lg">
                 <div>

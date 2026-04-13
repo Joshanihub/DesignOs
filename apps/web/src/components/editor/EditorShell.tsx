@@ -2,7 +2,8 @@
 
 import React, { useState, useRef, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { useUser } from "@clerk/nextjs"
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Button } from "@/components/ui/button"
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
@@ -51,7 +52,7 @@ interface EditorShellProps {
 export function EditorShell({ children, projectData, onSave, onExport }: EditorShellProps) {
   const params = useParams()
   const router = useRouter()
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const { announce } = useScreenReader()
   
   // Add cancellation hooks
@@ -502,7 +503,7 @@ export function EditorShell({ children, projectData, onSave, onExport }: EditorS
               {/* User Menu */}
               <div className="flex items-center gap-2">
                 <div className="text-xs text-[var(--text-muted)]">
-                  {user?.firstName || user?.emailAddresses?.[0]?.emailAddress || 'User'}
+                  {user?.name || user?.email || 'User'}
                 </div>
                 <Button
                   variant="ghost"

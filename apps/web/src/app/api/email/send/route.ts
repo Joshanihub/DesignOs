@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import { EmailService } from '@/lib/email'
 import { z } from 'zod'
 
@@ -29,7 +29,8 @@ const TemplateEmailSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+  const userId = req.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }

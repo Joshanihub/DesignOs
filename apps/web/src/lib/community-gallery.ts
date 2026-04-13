@@ -575,7 +575,7 @@ export class CommunityGalleryManager {
   }
 
   // Social Features
-  likeDesign(designId: string, userId: string): boolean {
+  likeDesign(designId: string, user_id: string): boolean {
     const design = this.designs.get(designId)
     if (!design) return false
 
@@ -584,7 +584,7 @@ export class CommunityGalleryManager {
     return true
   }
 
-  unlikeDesign(designId: string, userId: string): boolean {
+  unlikeDesign(designId: string, user_id: string): boolean {
     const design = this.designs.get(designId)
     if (!design || design.likes <= 0) return false
 
@@ -742,8 +742,8 @@ export function useCommunityGallery() {
     return galleryRef.current?.getDesign(id)
   }, [])
 
-  const likeDesign = useCallback((designId: string, userId: string) => {
-    const success = galleryRef.current?.likeDesign(designId, userId)
+  const likeDesign = useCallback((designId: string, user_id: string) => {
+    const success = galleryRef.current?.likeDesign(designId, user_id)
     if (success && selectedDesign?.id === designId) {
       setSelectedDesign({ ...selectedDesign, likes: selectedDesign.likes + 1 })
     }

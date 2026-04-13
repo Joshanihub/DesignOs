@@ -30,8 +30,8 @@ export interface AIProvider {
   config: ProviderConfig;
   healthStatus: ProviderHealthStatus;
   lastHealthCheck?: Date;
-  createdAt: Date;
-  updatedAt: Date;
+  createdat: Date;
+  updatedat: Date;
 }
 
 export type ProviderType = 'anthropic' | 'openai' | 'google' | 'cohere' | 'mistral' | 'custom';
@@ -82,8 +82,8 @@ export interface AIProviderKey {
   tier: KeyTier;
   limits?: ProviderLimits;
   metadata?: Record<string, any>;
-  createdAt: Date;
-  updatedAt: Date;
+  createdat: Date;
+  updatedat: Date;
 }
 
 export type KeyTier = 'primary' | 'secondary' | 'fallback';
@@ -97,7 +97,7 @@ export interface ProviderLimits {
 
 export interface UserAPIKey {
   id: string;
-  userId: string;
+  user_id: string;
   providerId: string;
   providerType: ProviderType;
   name: string;
@@ -106,8 +106,8 @@ export interface UserAPIKey {
   isActive: boolean;
   permissions?: KeyPermissions;
   metadata?: Record<string, any>;
-  createdAt: Date;
-  updatedAt: Date;
+  createdat: Date;
+  updatedat: Date;
   lastUsedAt?: Date;
 }
 
@@ -202,7 +202,7 @@ export interface RequestLog {
   errorType?: string;
   errorMessage?: string;
   metadata?: Record<string, any>;
-  createdAt: Date;
+  createdat: Date;
 }
 
 export interface UsageMetrics {
@@ -235,7 +235,7 @@ export interface AuditEvent {
   details: Record<string, any>;
   ipAddress?: string;
   userAgent?: string;
-  createdAt: Date;
+  createdat: Date;
 }
 
 export type AuditAction = 

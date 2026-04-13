@@ -111,8 +111,9 @@ export function useSafeFetch(componentId: string) {
       return await response.json()
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        console.log(`🚫 Request ${requestId} was cancelled`)
-        throw new Error('Request was cancelled due to navigation or timeout')
+        console.log(`Request ${requestId} was cancelled`)
+        // Don't throw error for cancelled requests - just log and return null
+        return null
       }
       throw error
     }

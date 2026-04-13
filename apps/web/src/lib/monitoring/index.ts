@@ -3,9 +3,9 @@ import { captureError, captureMessage, setUser as setSentryUser, clearUser as cl
 import { analytics } from './posthog';
 
 // Helper functions for user identification and reset
-const identifyUser = (userId: string, properties?: Record<string, any>) => {
+const identifyUser = (user_id: string, properties?: Record<string, any>) => {
   if (typeof window !== 'undefined' && analytics) {
-    (analytics as any).identify(userId, properties);
+    (analytics as any).identify(user_id, properties);
   }
 };
 

@@ -22,7 +22,7 @@ export class SessionManager {
     const sessionData = {
       userId,
       deviceInfo,
-      createdAt: Date.now(),
+      createdat: Date.now(),
       lastAccess: Date.now(),
     }
     
@@ -148,7 +148,7 @@ export class SSOManager {
     const providerConfig = {
       provider,
       config,
-      createdAt: Date.now(),
+      createdat: Date.now(),
     }
     
     await redis.set(`sso:${provider}`, JSON.stringify(providerConfig))
@@ -233,7 +233,7 @@ export class DeviceTracker {
   // Generate device fingerprint
   private static generateDeviceFingerprint(deviceInfo: any): string {
     const fingerprint = {
-      userAgent: deviceInfo.userAgent,
+      user_agent: deviceInfo.user_agent,
       browser: deviceInfo.browser,
       os: deviceInfo.os,
       screen: deviceInfo.screen,
@@ -342,7 +342,7 @@ export class APIKeyManager {
       name,
       permissions,
       hashedKey,
-      createdAt: Date.now(),
+      createdat: Date.now(),
       lastUsed: null,
       usageCount: 0,
     }
@@ -402,7 +402,7 @@ export class APIKeyManager {
             keyId: keyKey.replace(this.KEY_PREFIX, ''),
             name: apiKey.name,
             permissions: apiKey.permissions,
-            createdAt: apiKey.createdAt,
+            createdat: apiKey.createdat,
             lastUsed: apiKey.lastUsed,
             usageCount: apiKey.usageCount,
           })

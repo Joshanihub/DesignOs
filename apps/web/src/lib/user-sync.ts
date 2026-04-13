@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
+import { createClient } from '@supabase/supabase-js'
 import { PrismaClient } from '@prisma/client'
 
 // Database connection - skip during build
@@ -14,63 +14,54 @@ export const db = isBuildTime ? null as any : (globalForPrisma.prisma ?? new Pri
 if (process.env.NODE_ENV !== 'production' && !isBuildTime) globalForPrisma.prisma = db
 
 /**
- * Ensures user exists in database and syncs with Clerk data
+ * Ensures user exists in Supabase database
  * Call this at the beginning of any API that requires user data
  */
-export async function ensureUserInDatabase(userId: string) {
+export async function ensureUserInDatabase(user_id: string, email: string, name?: string) {
   try {
-    // Get user from Clerk
-    const { clerkClient } = await import('@clerk/nextjs/server')
-    const client = await clerkClient()
-    const clerkUser = await client.users.getUser(userId)
-
-    if (!clerkUser) {
-      throw new Error('User not found in Clerk')
-    }
+    // Create Supabase client
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
 
     // Check if user exists in our database
-    let dbUser = await db.user.findUnique({
-      where: { clerkId: userId }
-    })
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('uuid', user_id)
+      .single()
 
-    if (!dbUser) {
-      // Create new user in database
-      dbUser = await db.user.create({
-        data: {
-          clerkId: userId,
-          email: clerkUser.emailAddresses[0]?.emailAddress || '',
-          name: `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() || 'User',
-          avatar: clerkUser.imageUrl,
-          plan: 'FREE',
-          aiGenerationsUsed: 0,
-          aiGenerationsLimit: 10,
-        }
-      })
-
-      console.log(`✅ Auto-synced new user: ${dbUser.email}`)
-    } else {
-      // Optionally update user data if it's stale (check last update time)
-      const lastUpdate = dbUser.updatedAt
-      const now = new Date()
-      const hoursSinceUpdate = (now.getTime() - lastUpdate.getTime()) / (1000 * 60 * 60)
-      
-      if (hoursSinceUpdate > 24) { // Update if older than 24 hours
-        dbUser = await db.user.update({
-          where: { clerkId: userId },
-          data: {
-            email: clerkUser.emailAddresses[0]?.emailAddress || dbUser.email,
-            name: `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() || dbUser.name,
-            avatar: clerkUser.imageUrl || dbUser.avatar,
-            updatedAt: new Date(),
-          }
+    if (!existingUser) {
+      // Create new user in database with unlimited access
+      const { data: newUser, error } = await supabase
+        .from('users')
+        .insert({
+          uuid: user_id,
+          email: email,
+          name: name || 'User',
+          plan: 'UNLIMITED',
+          ai_generations_used: 0,
+          ai_generations_limit: -1, // -1 indicates unlimited
+          auth_provider: 'local',
+          email_verified: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         })
-        console.log(`✅ Updated stale user: ${dbUser.email}`)
+        .select()
+        .single()
+
+      if (error) {
+        throw error
       }
+
+      console.log(`Created new user: ${newUser.email}`)
+      return newUser
     }
 
-    return dbUser
+    return existingUser
   } catch (error) {
-    console.error('User sync error:', error)
-    throw new Error('Failed to synchronize user with database')
+    console.error('Error ensuring user in database:', error)
+    throw error
   }
 }

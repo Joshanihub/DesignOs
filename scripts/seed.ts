@@ -105,8 +105,8 @@ class DatabaseSeeder {
         email: 'admin@designos.ai',
         name: 'Admin User',
         plan: 'ENTERPRISE' as Plan,
-        aiGenerationsUsed: 0,
-        aiGenerationsLimit: 1000,
+        aigenerationsused: 0,
+        aigenerationslimit: 1000,
         styleProfile: {
           preferredColors: ['#000000', '#FFD700', '#FFFFFF'],
           typography: 'modern',
@@ -123,8 +123,8 @@ class DatabaseSeeder {
         email: 'pro@designos.ai',
         name: 'Pro User',
         plan: 'PRO' as Plan,
-        aiGenerationsUsed: 15,
-        aiGenerationsLimit: 100,
+        aigenerationsused: 15,
+        aigenerationslimit: 100,
         styleProfile: {
           preferredColors: ['#1a1a1a', '#FFD700', '#f0f0f0'],
           typography: 'elegant',
@@ -136,8 +136,8 @@ class DatabaseSeeder {
         email: 'free@designos.ai',
         name: 'Free User',
         plan: 'FREE' as Plan,
-        aiGenerationsUsed: 5,
-        aiGenerationsLimit: 10
+        aigenerationsused: 5,
+        aigenerationslimit: 10
       }
     ]
 
@@ -189,9 +189,9 @@ class DatabaseSeeder {
         slug: 'landing-page-redesign',
         description: 'Modern landing page with dark theme and gold accents',
         thumbnail: '/assets/projects/landing-thumb.png',
-        htmlContent: this.generateSampleHTML('Landing Page'),
-        cssContent: this.generateSampleCSS(),
-        componentTree: JSON.stringify({
+        htmlcontent: this.generateSampleHTML('Landing Page'),
+        csscontent: this.generateSampleCSS(),
+        componenttree: JSON.stringify({
           type: 'div',
           props: { className: 'landing-page' },
           children: [
@@ -200,7 +200,7 @@ class DatabaseSeeder {
             { type: 'footer', props: { className: 'footer' } }
           ]
         }),
-        designTokens: JSON.stringify({
+        designtokens: JSON.stringify({
           colors: {
             primary: '#FFD700',
             secondary: '#000000',
@@ -218,18 +218,18 @@ class DatabaseSeeder {
           framework: 'HTML'
         }),
         framework: 'HTML' as Framework,
-        isPublished: true,
-        publishedSlug: 'landing-page-redesign',
+        ispublished: true,
+        publishedslug: 'landing-page-redesign',
         publishedAt: new Date(),
-        userId: 'user_1'
+        user_id: 'user_1'
       },
       {
         name: 'Dashboard Interface',
         slug: 'dashboard-interface',
         description: 'Analytics dashboard with real-time data visualization',
         thumbnail: '/assets/projects/dashboard-thumb.png',
-        htmlContent: this.generateSampleHTML('Dashboard'),
-        componentTree: JSON.stringify({
+        htmlcontent: this.generateSampleHTML('Dashboard'),
+        componenttree: JSON.stringify({
           type: 'div',
           props: { className: 'dashboard' },
           children: [
@@ -244,15 +244,15 @@ class DatabaseSeeder {
           framework: 'REACT'
         }),
         framework: 'REACT' as Framework,
-        userId: 'user_2'
+        user_id: 'user_2'
       },
       {
         name: 'Portfolio Website',
         slug: 'portfolio-website',
         description: 'Personal portfolio with project showcase',
-        htmlContent: this.generateSampleHTML('Portfolio'),
-        cssContent: this.generateSampleCSS(),
-        componentTree: JSON.stringify({
+        htmlcontent: this.generateSampleHTML('Portfolio'),
+        csscontent: this.generateSampleCSS(),
+        componenttree: JSON.stringify({
           type: 'div',
           props: { className: 'portfolio' },
           children: [
@@ -260,7 +260,7 @@ class DatabaseSeeder {
             { type: 'section', props: { className: 'projects' } }
           ]
         }),
-        designTokens: JSON.stringify({
+        designtokens: JSON.stringify({
           colors: {
             primary: '#FFD700',
             secondary: '#000000',
@@ -278,7 +278,7 @@ class DatabaseSeeder {
           framework: 'NEXTJS'
         }),
         framework: 'NEXTJS' as Framework,
-        userId: 'user_3'
+        user_id: 'user_3'
       }
     ]
 

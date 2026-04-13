@@ -17,6 +17,8 @@ import { GitHubIntegration } from './tools/github.js';
 import { VercelIntegration } from './tools/vercel.js';
 import { MediaAPI } from './tools/media.js';
 import { FontsAPI } from './tools/fonts.js';
+import { NotionIntegration } from './tools/notion.js';
+import { LinearIntegration } from './tools/linear.js';
 
 dotenv.config();
 
@@ -29,6 +31,8 @@ class DesignOSServer {
   private vercel: VercelIntegration;
   private media: MediaAPI;
   private fonts: FontsAPI;
+  private notion: NotionIntegration;
+  private linear: LinearIntegration;
 
   constructor() {
     this.server = new Server(
@@ -49,6 +53,8 @@ class DesignOSServer {
     this.vercel = new VercelIntegration();
     this.media = new MediaAPI();
     this.fonts = new FontsAPI();
+    this.notion = new NotionIntegration();
+    this.linear = new LinearIntegration();
 
     this.setupToolHandlers();
   }
@@ -1008,6 +1014,146 @@ class DesignOSServer {
               required: ['designId'],
             },
           },
+          {
+            name: 'get_notion_pages',
+            description: 'Get pages from a Notion database',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                databaseId: {
+                  type: 'string',
+                  description: 'Notion database ID',
+                },
+                pageSize: {
+                  type: 'number',
+                  description: 'Number of pages to return',
+                },
+              },
+              required: ['databaseId'],
+            },
+          },
+          {
+            name: 'create_notion_page',
+            description: 'Create a new page in Notion',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                databaseId: {
+                  type: 'string',
+                  description: 'Notion database ID',
+                },
+                properties: {
+                  type: 'object',
+                  description: 'Page properties',
+                },
+                children: {
+                  type: 'array',
+                  description: 'Page content blocks',
+                },
+              },
+              required: ['databaseId', 'properties'],
+            },
+          },
+          {
+            name: 'update_notion_page',
+            description: 'Update an existing Notion page',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                pageId: {
+                  type: 'string',
+                  description: 'Notion page ID',
+                },
+                properties: {
+                  type: 'object',
+                  description: 'Page properties to update',
+                },
+              },
+              required: ['pageId', 'properties'],
+            },
+          },
+          {
+            name: 'get_linear_issues',
+            description: 'Get issues from Linear',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                teamId: {
+                  type: 'string',
+                  description: 'Linear team ID',
+                },
+                first: {
+                  type: 'number',
+                  description: 'Number of issues to return',
+                },
+                filter: {
+                  type: 'object',
+                  description: 'Filter criteria',
+                },
+              },
+              required: ['teamId'],
+            },
+          },
+          {
+            name: 'create_linear_issue',
+            description: 'Create a new issue in Linear',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                teamId: {
+                  type: 'string',
+                  description: 'Linear team ID',
+                },
+                title: {
+                  type: 'string',
+                  description: 'Issue title',
+                },
+                description: {
+                  type: 'string',
+                  description: 'Issue description',
+                },
+                priority: {
+                  type: 'number',
+                  description: 'Issue priority (0-4)',
+                },
+                assigneeId: {
+                  type: 'string',
+                  description: 'Assignee user ID',
+                },
+              },
+              required: ['teamId', 'title'],
+            },
+          },
+          {
+            name: 'update_linear_issue',
+            description: 'Update an existing Linear issue',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                issueId: {
+                  type: 'string',
+                  description: 'Linear issue ID',
+                },
+                title: {
+                  type: 'string',
+                  description: 'Issue title',
+                },
+                description: {
+                  type: 'string',
+                  description: 'Issue description',
+                },
+                stateId: {
+                  type: 'string',
+                  description: 'Issue state ID',
+                },
+                priority: {
+                  type: 'number',
+                  description: 'Issue priority (0-4)',
+                },
+              },
+              required: ['issueId'],
+            },
+          },
         ],
       };
     });
@@ -1084,6 +1230,18 @@ class DesignOSServer {
             return await this.fonts.previewFont(args);
           case 'suggest_font_pairings':
             return await this.fonts.suggestPairings(args);
+          case 'get_notion_pages':
+            return await this.notion.getPages(args as any);
+          case 'create_notion_page':
+            return await this.notion.createPage(args as any);
+          case 'update_notion_page':
+            return await this.notion.updatePage(args as any);
+          case 'get_linear_issues':
+            return await this.linear.getIssues(args as any);
+          case 'create_linear_issue':
+            return await this.linear.createIssue(args as any);
+          case 'update_linear_issue':
+            return await this.linear.updateIssue(args as any);
           default:
             throw new McpError(
               ErrorCode.MethodNotFound,

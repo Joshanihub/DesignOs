@@ -1,0 +1,1356 @@
+openapi: 3.0.3
+info:
+  title: DesignOS API
+  description: |
+    DesignOS is an AI-powered next-generation frontend design platform.
+    
+    ## Overview
+    The DesignOS API provides endpoints for AI-powered design generation, project management, user authentication, and real-time collaboration.
+    
+    ## Authentication
+    All API endpoints (except auth endpoints) require authentication using JWT tokens. Include the token in the Authorization header:
+    ```
+    Authorization: Bearer <your-jwt-token>
+    ```
+    
+    ## Rate Limiting
+    - Free tier: 50 requests per hour
+    - Pro tier: 500 requests per hour
+    - Enterprise: Unlimited requests
+    
+    ## Base URL
+    ```
+    https://api.designos.app/v1
+    ```
+    
+  version: 1.0.0
+  contact:
+    name: DesignOS API Support
+    email: api@designos.app
+    url: https://designos.app/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.designos.app/v1
+    description: Production server
+  - url: https://staging-api.designos.app/v1
+    description: Staging server
+  - url: http://localhost:3000/api
+    description: Development server
+
+tags:
+  - name: Authentication
+    description: User authentication and session management
+  - name: AI Generation
+    description: AI-powered design generation and customization
+  - name: Projects
+    description: Project management and CRUD operations
+  - name: Analytics
+    description: Usage analytics, A/B testing, and conversion tracking
+  - name: Collaboration
+    description: Real-time collaboration features
+  - name: Export
+    description: Design export and deployment options
+
+paths:
+  # Authentication endpoints
+  /auth/signin:
+    post:
+      tags:
+        - Authentication
+      summary: User sign in
+      description: Authenticate user and return JWT token
+      operationId: signIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+            examples:
+              emailPassword:
+                summary: Email and password
+                value:
+                  email: "user@example.com"
+                  password: "securePassword123"
+      responses:
+        '200':
+          description: Successful authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              examples:
+                success:
+                  summary: Successful sign in
+                  value:
+                    success: true
+                    user:
+                      id: "user_123"
+                      email: "user@example.com"
+                      name: "John Doe"
+                      plan: "pro"
+                    token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    expiresAt: "2024-04-13T17:08:45Z"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /auth/signup:
+    post:
+      tags:
+        - Authentication
+      summary: User sign up
+      description: Create new user account
+      operationId: signUp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '201':
+          description: Account created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh JWT token
+      description: Get new JWT token using refresh token
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+                  description: Refresh token
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  expiresAt:
+                    type: string
+                    format: date-time
+
+  # AI Generation endpoints
+  /ai/generate:
+    post:
+      tags:
+        - AI Generation
+      summary: Generate AI design
+      description: Generate design using AI based on prompt and options
+      operationId: generateDesign
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIGenerationRequest'
+            examples:
+              landingPage:
+                summary: Landing page generation
+                value:
+                  prompt: "Modern SaaS landing page with hero section and pricing"
+                  framework: "react"
+                  style: "modern"
+                  mode: "landing-page"
+                  industry: "saas"
+                  colors: ["#FFD700", "#000000", "#1a1a1a"]
+                  fonts: ["Inter", "Space Mono"]
+      responses:
+        '200':
+          description: Design generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIGenerationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /ai/shuffle:
+    post:
+      tags:
+        - AI Generation
+      summary: Shuffle design elements
+      description: Randomly shuffle design elements while maintaining structure
+      operationId: shuffleDesign
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShuffleRequest'
+      responses:
+        '200':
+          description: Design shuffled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShuffleResponse'
+
+  /ai/critique:
+    post:
+      tags:
+        - AI Generation
+      summary: Get AI design critique
+      description: Get AI-powered feedback and suggestions for design improvement
+      operationId: critiqueDesign
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - designCode
+              properties:
+                designCode:
+                  type: string
+                  description: HTML/CSS code of the design
+                focusAreas:
+                  type: array
+                  items:
+                    type: string
+                    enum: [accessibility, performance, ux, visual-design, seo]
+                  description: Specific areas to focus on
+      responses:
+        '200':
+          description: Critique generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CritiqueResponse'
+
+  # Project endpoints
+  /projects:
+    get:
+      tags:
+        - Projects
+      summary: List user projects
+      description: Get all projects for the authenticated user
+      operationId: listProjects
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          description: Number of projects per page
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: search
+          in: query
+          description: Search projects by name
+          schema:
+            type: string
+        - name: framework
+          in: query
+          description: Filter by framework
+          schema:
+            type: string
+            enum: [react, vue, angular, html, nextjs]
+        - name: sort
+          in: query
+          description: Sort order
+          schema:
+            type: string
+            enum: [created_at, updated_at, name]
+            default: updated_at
+      responses:
+        '200':
+          description: Projects retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Projects
+      summary: Create new project
+      description: Create a new design project
+      operationId: createProject
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Project created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /projects/{projectId}:
+    get:
+      tags:
+        - Projects
+      summary: Get project details
+      description: Get detailed information about a specific project
+      operationId: getProject
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Project ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Project retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      tags:
+        - Projects
+      summary: Update project
+      description: Update project details
+      operationId: updateProject
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Project ID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Project updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    delete:
+      tags:
+        - Projects
+      summary: Delete project
+      description: Delete a project and all associated data
+      operationId: deleteProject
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          description: Project ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Project deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Analytics endpoints
+  /analytics/usage:
+    get:
+      tags:
+        - Analytics
+      summary: Get usage analytics
+      description: Get usage statistics and analytics data
+      operationId: getUsageAnalytics
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: startDate
+          in: query
+          description: Start date for analytics period
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          description: End date for analytics period
+          schema:
+            type: string
+            format: date
+        - name: metrics
+          in: query
+          description: Specific metrics to retrieve
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [generations, exports, collaborations, views, conversions]
+      responses:
+        '200':
+          description: Analytics data retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageAnalyticsResponse'
+
+  /analytics/funnel:
+    get:
+      tags:
+        - Analytics
+      summary: Get conversion funnel analysis
+      description: Get detailed conversion funnel analysis
+      operationId: getFunnelAnalysis
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: funnelType
+          in: query
+          description: Type of funnel to analyze
+          schema:
+            type: string
+            enum: [design-generation, project-creation, export-completion]
+            default: design-generation
+        - name: period
+          in: query
+          description: Analysis period
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+            default: 30d
+      responses:
+        '200':
+          description: Funnel analysis retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FunnelAnalysisResponse'
+
+  /analytics/ab-test:
+    get:
+      tags:
+        - Analytics
+      summary: Get A/B test results
+      description: Get results and analytics for A/B tests
+      operationId: getABTestResults
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: testId
+          in: query
+          description: Specific test ID (optional)
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Filter by test status
+          schema:
+            type: string
+            enum: [active, completed, paused]
+      responses:
+        '200':
+          description: A/B test results retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ABTestResultsResponse'
+
+    post:
+      tags:
+        - Analytics
+      summary: Create A/B test
+      description: Create a new A/B test
+      operationId: createABTest
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateABTestRequest'
+      responses:
+        '201':
+          description: A/B test created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ABTestResponse'
+
+  # Export endpoints
+  /export/html:
+    post:
+      tags:
+        - Export
+      summary: Export as HTML
+      description: Export design as static HTML files
+      operationId: exportHTML
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequest'
+      responses:
+        '200':
+          description: Export completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /export/react:
+    post:
+      tags:
+        - Export
+      summary: Export as React component
+      description: Export design as React component
+      operationId: exportReact
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequest'
+      responses:
+        '200':
+          description: Export completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SignInRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address
+        password:
+          type: string
+          minLength: 8
+          description: User password
+        rememberMe:
+          type: boolean
+          default: false
+          description: Remember user session
+
+    SignUpRequest:
+      type: object
+      required:
+        - email
+        - password
+        - name
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address
+        password:
+          type: string
+          minLength: 8
+          description: User password
+        name:
+          type: string
+          description: User full name
+        plan:
+          type: string
+          enum: [free, pro, enterprise]
+          default: free
+          description: Subscription plan
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        user:
+          $ref: '#/components/schemas/User'
+        token:
+          type: string
+          description: JWT access token
+        refreshToken:
+          type: string
+          description: JWT refresh token
+        expiresAt:
+          type: string
+          format: date-time
+          description: Token expiration time
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        plan:
+          type: string
+          enum: [free, pro, enterprise]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AIGenerationRequest:
+      type: object
+      required:
+        - prompt
+        - framework
+      properties:
+        prompt:
+          type: string
+          maxLength: 1000
+          description: Design prompt or description
+        framework:
+          type: string
+          enum: [html, react, vue, angular, nextjs, svelte]
+          description: Target framework
+        style:
+          type: string
+          enum: [modern, minimal, bold, elegant, glassmorphism, dark-luxury, corporate, creative]
+          default: modern
+          description: Design style
+        mode:
+          type: string
+          enum: [landing-page, dashboard, portfolio, mobile-app, blog, ecommerce, saas]
+          default: landing-page
+          description: Design mode/purpose
+        industry:
+          type: string
+          enum: [saas, ecommerce, portfolio, blog, corporate, creative, education, healthcare]
+          description: Industry type
+        colors:
+          type: array
+          items:
+            type: string
+            pattern: '^#[0-9A-Fa-f]{6}$'
+          maxItems: 5
+          description: Color palette (hex codes)
+        fonts:
+          type: array
+          items:
+            type: string
+          maxItems: 3
+          description: Font families
+        customInstructions:
+          type: string
+          maxLength: 500
+          description: Additional custom instructions
+
+    AIGenerationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        design:
+          $ref: '#/components/schemas/Design'
+        metadata:
+          $ref: '#/components/schemas/GenerationMetadata'
+        suggestions:
+          type: array
+          items:
+            type: string
+          description: AI suggestions for improvements
+
+    Design:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        html:
+          type: string
+          description: Generated HTML code
+        css:
+          type: string
+          description: Generated CSS code
+        framework:
+          type: string
+          description: Target framework
+        style:
+          type: string
+          description: Design style
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/Component'
+          description: Design components
+        assets:
+          type: array
+          items:
+            type: string
+          description: Asset URLs
+
+    Component:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [header, hero, features, pricing, footer, button, card, form]
+        html:
+          type: string
+        css:
+          type: string
+        position:
+          type: object
+          properties:
+            x:
+              type: number
+            y:
+              type: number
+
+    GenerationMetadata:
+      type: object
+      properties:
+        generationId:
+          type: string
+          format: uuid
+        model:
+          type: string
+          description: AI model used
+        tokensUsed:
+          type: integer
+          description: Number of tokens used
+        generationTime:
+          type: number
+          description: Generation time in milliseconds
+        quality:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Quality score
+
+    ShuffleRequest:
+      type: object
+      required:
+        - designId
+      properties:
+        designId:
+          type: string
+          format: uuid
+        shuffleType:
+          type: string
+          enum: [layout, colors, typography, full, subtle]
+          default: full
+          description: Type of shuffle to perform
+        preserveStructure:
+          type: boolean
+          default: true
+          description: Preserve overall structure
+
+    ShuffleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        design:
+          $ref: '#/components/schemas/Design'
+        changes:
+          type: array
+          items:
+            type: string
+          description: List of changes made
+
+    CritiqueResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        critique:
+          $ref: '#/components/schemas/DesignCritique'
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImprovementSuggestion'
+
+    DesignCritique:
+      type: object
+      properties:
+        overallScore:
+          type: number
+          minimum: 0
+          maximum: 100
+        accessibility:
+          $ref: '#/components/schemas/CritiqueSection'
+        performance:
+          $ref: '#/components/schemas/CritiqueSection'
+        ux:
+          $ref: '#/components/schemas/CritiqueSection'
+        visualDesign:
+          $ref: '#/components/schemas/CritiqueSection'
+        seo:
+          $ref: '#/components/schemas/CritiqueSection'
+
+    CritiqueSection:
+      type: object
+      properties:
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        issues:
+          type: array
+          items:
+            type: string
+        strengths:
+          type: array
+          items:
+            type: string
+
+    ImprovementSuggestion:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [accessibility, performance, ux, visual-design, seo]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        description:
+          type: string
+        implementation:
+          type: string
+
+    CreateProjectRequest:
+      type: object
+      required:
+        - name
+        - framework
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Project name
+        description:
+          type: string
+          maxLength: 500
+          description: Project description
+        framework:
+          type: string
+          enum: [html, react, vue, angular, nextjs, svelte]
+        style:
+          type: string
+          enum: [modern, minimal, bold, elegant, glassmorphism, dark-luxury]
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 10
+          description: Project tags
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        style:
+          type: string
+          enum: [modern, minimal, bold, elegant, glassmorphism, dark-luxury]
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 10
+        isPublic:
+          type: boolean
+          description: Make project public
+
+    ProjectResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        framework:
+          type: string
+        style:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        design:
+          $ref: '#/components/schemas/Design'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        isPublic:
+          type: boolean
+
+    ProjectsResponse:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectResponse'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        total:
+          type: integer
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalPages:
+          type: integer
+        hasNext:
+          type: boolean
+        hasPrev:
+          type: boolean
+
+    ExportRequest:
+      type: object
+      required:
+        - projectId
+        - format
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        format:
+          type: string
+          enum: [html, react, vue, angular, css, scss]
+        includeAssets:
+          type: boolean
+          default: true
+        minify:
+          type: boolean
+          default: false
+        customOptions:
+          type: object
+          description: Format-specific options
+
+    ExportResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        downloadUrl:
+          type: string
+          format: uri
+          description: Download URL for exported files
+        fileSize:
+          type: integer
+          description: File size in bytes
+        expiresAt:
+          type: string
+          format: date-time
+          description: Download URL expiration time
+
+    UsageAnalyticsResponse:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/AnalyticsPeriod'
+        metrics:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MetricData'
+        trends:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrendData'
+
+    AnalyticsPeriod:
+      type: object
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    MetricData:
+      type: object
+      properties:
+        value:
+          type: number
+        change:
+          type: number
+          description: Percentage change from previous period
+        unit:
+          type: string
+          description: Unit of measurement
+
+    TrendData:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        value:
+          type: number
+
+    FunnelAnalysisResponse:
+      type: object
+      properties:
+        funnelType:
+          type: string
+        period:
+          type: string
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/FunnelStage'
+        conversionRate:
+          type: number
+          description: Overall conversion rate
+        bottlenecks:
+          type: array
+          items:
+            type: string
+          description: Identified bottlenecks
+
+    FunnelStage:
+      type: object
+      properties:
+        name:
+          type: string
+        users:
+          type: integer
+        conversionRate:
+          type: number
+        dropoffRate:
+          type: number
+
+    CreateABTestRequest:
+      type: object
+      required:
+        - name
+        - variants
+      properties:
+        name:
+          type: string
+          description: Test name
+        description:
+          type: string
+          description: Test description
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ABTestVariant'
+          minItems: 2
+          maxItems: 5
+        trafficSplit:
+          type: array
+          items:
+            type: number
+          description: Traffic split percentage for each variant
+        duration:
+          type: integer
+          description: Test duration in days
+        targetMetric:
+          type: string
+          enum: [conversion-rate, click-through-rate, engagement, time-on-page]
+          description: Primary success metric
+
+    ABTestVariant:
+      type: object
+      required:
+        - name
+        - config
+      properties:
+        name:
+          type: string
+          description: Variant name
+        description:
+          type: string
+          description: Variant description
+        config:
+          type: object
+          description: Variant configuration
+
+    ABTestResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+          enum: [draft, active, paused, completed]
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ABTestVariant'
+        createdAt:
+          type: string
+          format: date-time
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+
+    ABTestResultsResponse:
+      type: object
+      properties:
+        tests:
+          type: array
+          items:
+            $ref: '#/components/schemas/ABTestResults'
+        summary:
+          $ref: '#/components/schemas/ABTestSummary'
+
+    ABTestResults:
+      type: object
+      properties:
+        test:
+          $ref: '#/components/schemas/ABTestResponse'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantResults'
+        winner:
+          $ref: '#/components/schemas/ABTestVariant'
+        confidence:
+          type: number
+          description: Statistical confidence level
+
+    VariantResults:
+      type: object
+      properties:
+        variant:
+          $ref: '#/components/schemas/ABTestVariant'
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+        participants:
+          type: integer
+        conversions:
+          type: integer
+
+    ABTestSummary:
+      type: object
+      properties:
+        totalTests:
+          type: integer
+        activeTests:
+          type: integer
+        completedTests:
+          type: integer
+        averageLift:
+          type: number
+          description: Average conversion lift across all tests
+
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Error message
+        details:
+          type: object
+          description: Additional error details
+        timestamp:
+          type: string
+          format: date-time
+          description: Error timestamp
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            validationError:
+              summary: Validation error
+              value:
+                error: "VALIDATION_ERROR"
+                message: "Request validation failed"
+                details:
+                  field: "email"
+                  issue: "Invalid email format"
+                timestamp: "2024-04-12T17:08:45Z"
+
+    Unauthorized:
+      description: Unauthorized access
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            authError:
+              summary: Authentication failed
+              value:
+                error: "UNAUTHORIZED"
+                message: "Invalid or expired token"
+                timestamp: "2024-04-12T17:08:45Z"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              summary: Resource not found
+              value:
+                error: "NOT_FOUND"
+                message: "Project not found"
+                timestamp: "2024-04-12T17:08:45Z"
+
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            rateLimit:
+              summary: Rate limit exceeded
+              value:
+                error: "RATE_LIMIT_EXCEEDED"
+                message: "Too many requests. Please try again later."
+                details:
+                  limit: 50
+                  window: "1 hour"
+                  resetTime: "2024-04-12T18:08:45Z"
+                timestamp: "2024-04-12T17:08:45Z"
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            serverError:
+              summary: Internal server error
+              value:
+                error: "INTERNAL_SERVER_ERROR"
+                message: "An unexpected error occurred"
+                timestamp: "2024-04-12T17:08:45Z"

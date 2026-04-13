@@ -1,13 +1,12 @@
 "use client"
 
 import { useState, useEffect, Suspense } from 'react'
-import { useUser } from '@clerk/nextjs'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { SettingsNavigation } from '@/components/navigation/SettingsNavigation'
+import { BillingNavigation } from '@/components/navigation'
 import { useToast } from '@/components/ui/use-toast'
 import { SubscriptionManager } from '@/components/billing/subscription-manager'
 import { 
@@ -24,81 +23,80 @@ import {
 
 const plans = [
   {
-    id: 'free',
-    name: 'Free',
+    id: 'unlimited',
+    name: 'Unlimited',
     price: 0,
     priceId: null,
     interval: 'month',
-    popular: false,
+    popular: true,
     features: [
-      '10 AI generations per month',
-      'Basic design templates',
-      'Export to HTML/CSS',
+      '∞ Unlimited AI generations',
+      'All design templates',
+      'Export to HTML/CSS/React/Vue',
       'Community support',
-      '1 project',
-      'Basic analytics'
+      'Unlimited projects',
+      'Advanced analytics',
+      'Custom domain publishing',
+      'Component library access',
+      'Multiple AI providers',
+      'API key management'
     ],
     limitations: [
-      'Limited generations per month',
-      'Basic templates only',
-      'No priority support',
-      'No collaboration features',
-      'No custom branding'
+      'Add your own API keys for best performance',
+      'Provider rate limits may apply'
     ]
   },
   {
     id: 'pro',
-    name: 'Pro',
+    name: 'Pro (Coming Soon)',
     price: 29,
     priceId: null, // Will be populated from Stripe
     interval: 'month',
-    popular: true,
-    savings: 'Save 20% with annual billing',
+    popular: false,
+    savings: 'Enhanced features & support',
     features: [
-      '100 AI generations per month',
-      'Premium design templates',
-      'Export to React, Vue, Next.js',
+      '∞ Unlimited AI generations',
+      'Everything in Unlimited',
       'Priority email support',
-      'Unlimited projects',
-      'Advanced analytics',
-      'Custom domain publishing',
-      'Component library access'
+      'Advanced collaboration',
+      'Custom branding',
+      'White-label options',
+      'Dedicated support',
+      'Advanced integrations'
     ],
     limitations: []
   },
   {
     id: 'team',
-    name: 'Team',
+    name: 'Team (Coming Soon)',
     price: 49,
     priceId: null, // Will be populated from Stripe
     interval: 'month',
     popular: false,
-    savings: 'Perfect for small teams',
+    savings: 'Perfect for growing teams',
     features: [
-      '500 AI generations per month',
+      '∞ Unlimited AI generations',
       'Everything in Pro',
-      'Team collaboration',
+      'Team collaboration workspace',
       'Real-time editing',
       'Comments & annotations',
-      '5 team members',
+      'Unlimited team members',
       'Team project sharing',
       'Version control',
-      'White-label options'
+      'Advanced admin controls'
     ],
-    limitations: [
-      'Additional members $10/month'
-    ]
+    limitations: []
   },
   {
     id: 'enterprise',
-    name: 'Enterprise',
+    name: 'Enterprise (Coming Soon)',
     price: 99,
     priceId: null, // Will be populated from Stripe
     interval: 'month',
     popular: false,
     savings: 'Custom solutions for large teams',
     features: [
-      'Unlimited AI generations',
+      '∞ Unlimited AI generations',
       'Everything in Team',
       'Unlimited team members',
       'Advanced security (SSO)',
@@ -114,29 +112,103 @@ const plans = [
 ]
 
 function BillingPageContent() {
-  const { user, isSignedIn } = useUser()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [displayPlans, setDisplayPlans] = useState(plans)
+  
+  // Manual auth state (working approach from dashboard and settings)
+  const [authState, setAuthState] = useState<{
+    isLoading: boolean;
+    isSignedIn: boolean;
+    user: any | null;
+    hasCompletedOnboarding: boolean;
+  }>({
+    isLoading: true,
+    isSignedIn: false,
+    user: null,
+    hasCompletedOnboarding: false
+  })
 
   const success = searchParams.get('success')
   const canceled = searchParams.get('canceled')
 
+  // Manual auth check (working approach from dashboard and settings)
   useEffect(() => {
-    if (isSignedIn === false) {
-      router.replace('/sign-in')
+    // Prevent multiple calls if already loaded
+    if (!authState.isLoading) {
       return
     }
+    
+    const checkAuth = async () => {
+      try {
+        const response = await fetch('/api/auth/me', {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          if (data.user) {
+            setAuthState({
+              isLoading: false,
+              isSignedIn: true,
+              user: data.user,
+              hasCompletedOnboarding: data.user.hasCompletedOnboarding || false
+            })
+          } else {
+            setAuthState({
+              isLoading: false,
+              isSignedIn: false,
+              user: null,
+              hasCompletedOnboarding: false
+            })
+            router.push('/sign-in')
+          }
+        } else {
+          setAuthState({
+            isLoading: false,
+            isSignedIn: false,
+            user: null,
+            hasCompletedOnboarding: false
+          })
+          router.push('/sign-in')
+        }
+      } catch (error) {
+        setAuthState({
+          isLoading: false,
+          isSignedIn: false,
+          user: null,
+          hasCompletedOnboarding: false
+        })
+        router.push('/sign-in')
+      }
+    }
+    
+    checkAuth()
+  }, []) // Empty dependency array - only run once
 
-    if (!isSignedIn) {
+  useEffect(() => {
+    if (authState.isLoading || !authState.isSignedIn) {
       return
     }
 
     // Fetch Stripe products
-    fetch('/api/stripe/products')
-      .then(res => res.json())
+    fetch('/api/stripe/products', {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    })
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`)
+        }
+        return res.json()
+      })
       .then(data => {
         // Update plans with real pricing data
         const updatedPlans = plans.map(plan => {
@@ -178,7 +250,10 @@ function BillingPageContent() {
         })
         setDisplayPlans(updatedPlans)
       })
-      .catch(err => console.error('Failed to fetch products:', err))
+      .catch(error => {
+        console.error('Error fetching Stripe products:', error)
+        // Keep using default plans if Stripe API fails
+      })
 
     // Show notifications based on URL params
     if (success === 'true') {
@@ -193,25 +268,58 @@ function BillingPageContent() {
         variant: "destructive",
       })
     }
-  }, [success, canceled, isSignedIn, router, toast])
+  }, [success, canceled, authState.isSignedIn, router, toast])
 
-  if (!isSignedIn) {
-    return null
+  // Check authentication and loading state
+  if (authState.isLoading) {
+    return (
+      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <SkipLink />
+        <div className="flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+            <p>Loading authentication...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!authState.isSignedIn) {
+    return (
+      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <SkipLink />
+        <div className="flex items-center justify-center">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
+            <p className="mb-4">Please sign in to access billing.</p>
+            <button 
+              onClick={() => router.push('/sign-in')}
+              className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+            >
+              Go to Sign-in
+            </button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   const handleSubscribe = async (priceId: string) => {
-    if (!user) return
+    if (!authState.user) return
 
     setLoading(true)
     try {
       const response = await fetch('/api/stripe/checkout', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          'x-user-id': authState.user.id
         },
         body: JSON.stringify({
           priceId,
-          userId: user.id
+          user_id: authState.user.id
         })
       })
 
@@ -235,12 +343,12 @@ function BillingPageContent() {
     }
   }
 
-  const currentPlan = user?.publicMetadata?.plan || 'free'
+  const currentPlan = authState.user?.publicMetadata?.plan ?? 'free'
 
   return (
-    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
-      <SettingsNavigation />
+      <BillingNavigation />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="text-center mb-12">
@@ -340,7 +448,7 @@ function BillingPageContent() {
                 {plan.limitations && (
                   <div className="space-y-2 pt-4 border-t">
                     {plan.limitations.map((limitation, index) => (
-                      <div className="flex items-center text-sm text-[var(--text-muted)]">
+                      <div key={index} className="flex items-center text-sm text-[var(--text-muted)]">
                         <X className="w-3 h-3 mr-2" />
                         {limitation}
                       </div>
@@ -379,7 +487,7 @@ function BillingPageContent() {
         </div>
 
         {/* Usage Stats */}
-        {user && (
+        {authState.user && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
@@ -391,19 +499,19 @@ function BillingPageContent() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
                   <div className="text-2xl font-bold text-[var(--gold)]">
-                    {user.publicMetadata?.aiGenerationsUsed as number || 0}
+                    {authState.user?.publicMetadata?.aiGenerationsUsed ?? 0}
                   </div>
                   <div className="text-sm text-[var(--text-muted)]">Generations Used</div>
                 </div>
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
                   <div className="text-2xl font-bold text-blue-400">
-                    {user.publicMetadata?.aiGenerationsLimit as number || 10}
+                    {authState.user?.publicMetadata?.aiGenerationsLimit ?? 10}
                   </div>
                   <div className="text-sm text-[var(--text-muted)]">Generations Limit</div>
                 </div>
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
                   <div className="text-2xl font-bold text-green-400">
-                    {Math.max(0, (user.publicMetadata?.aiGenerationsLimit as number || 10) - (user.publicMetadata?.aiGenerationsUsed as number || 0))}
+                    {Math.max(0, (authState.user?.publicMetadata?.aiGenerationsLimit ?? 10) - (authState.user?.publicMetadata?.aiGenerationsUsed ?? 0))}
                   </div>
                   <div className="text-sm text-[var(--text-muted)]">Generations Left</div>
                 </div>

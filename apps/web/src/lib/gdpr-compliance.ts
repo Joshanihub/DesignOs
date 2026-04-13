@@ -8,24 +8,24 @@ type ConsentPayload = {
   cookies: boolean
 }
 
-async function resolveUserId(userIdOrClerkId: string): Promise<string> {
+async function resolveUserId(userIdOrExternalId: string): Promise<string> {
   const user = await db.user.findFirst({
     where: {
-      OR: [{ id: userIdOrClerkId }, { clerkId: userIdOrClerkId }],
+      OR: [{ uuid: userIdOrExternalId }],
     },
-    select: { id: true },
+    select: { uuid: true },
   })
 
   if (!user) {
     throw new Error('User not found')
   }
 
-  return user.id
+  return user.uuid
 }
 
 export class GDPRCompliance {
-  static async hasConsent(userIdOrClerkId: string): Promise<boolean> {
-    const userId = await resolveUserId(userIdOrClerkId)
+  static async hasConsent(userIdOrExternalId: string): Promise<boolean> {
+    const userId = await resolveUserId(userIdOrExternalId)
     const consent = await db.userConsent.findUnique({
       where: { userId },
       select: { consented: true },
@@ -35,11 +35,11 @@ export class GDPRCompliance {
   }
 
   static async recordConsent(
-    userIdOrClerkId: string,
+    userIdOrExternalId: string,
     consentData: ConsentPayload,
     request: NextRequest
   ): Promise<void> {
-    const userId = await resolveUserId(userIdOrClerkId)
+    const userId = await resolveUserId(userIdOrExternalId)
 
     await db.userConsent.upsert({
       where: { userId },
@@ -62,8 +62,8 @@ export class GDPRCompliance {
     })
   }
 
-  static async withdrawConsent(userIdOrClerkId: string): Promise<void> {
-    const userId = await resolveUserId(userIdOrClerkId)
+  static async withdrawConsent(userIdOrExternalId: string): Promise<void> {
+    const userId = await resolveUserId(userIdOrExternalId)
 
     await db.userConsent.updateMany({
       where: { userId },
@@ -74,15 +74,14 @@ export class GDPRCompliance {
     })
   }
 
-  static async exportUserData(userIdOrClerkId: string) {
-    const userId = await resolveUserId(userIdOrClerkId)
+  static async exportUserData(userIdOrExternalId: string) {
+    const userId = await resolveUserId(userIdOrExternalId)
 
     const [user, projects, comments, aiGenerations, auditLogs, dataRequests, consent] = await Promise.all([
       db.user.findUnique({
-        where: { id: userId },
+        where: { uuid: userId },
         select: {
-          id: true,
-          clerkId: true,
+          uuid: true,
           email: true,
           name: true,
           avatar: true,
@@ -173,8 +172,8 @@ export class GDPRCompliance {
     }
   }
 
-  static async deleteUserData(userIdOrClerkId: string): Promise<void> {
-    const userId = await resolveUserId(userIdOrClerkId)
+  static async deleteUserData(userIdOrExternalId: string): Promise<void> {
+    const userId = await resolveUserId(userIdOrExternalId)
 
     await db.$transaction(async (tx: any) => {
       await tx.comment.deleteMany({ where: { authorId: userId } })
@@ -183,7 +182,7 @@ export class GDPRCompliance {
       await tx.auditLog.deleteMany({ where: { userId } })
       await tx.userConsent.deleteMany({ where: { userId } })
       await tx.dataRequest.deleteMany({ where: { userId } })
-      await tx.user.delete({ where: { id: userId } })
+      await tx.user.delete({ where: { uuid: userId } })
     })
   }
 
@@ -202,10 +201,10 @@ export class GDPRCompliance {
     const auditCutoff = new Date(Date.now() - this.getDataRetentionPolicy().auditLogs * 24 * 60 * 60 * 1000)
 
     await db.auditLog.deleteMany({
-      where: {
-        createdAt: { lt: auditCutoff },
-        userId: { not: null },
-      },
+        where: {
+          createdAt: { lt: auditCutoff },
+          userId: { not: null },
+        },
     })
   }
 
@@ -242,8 +241,8 @@ export class GDPRCompliance {
 }
 
 export class DataRequestManager {
-  static async createExportRequest(userIdOrClerkId: string): Promise<string> {
-    const userId = await resolveUserId(userIdOrClerkId)
+  static async createExportRequest(userIdOrExternalId: string): Promise<string> {
+    const userId = await resolveUserId(userIdOrExternalId)
     const request = await db.dataRequest.create({
       data: {
         userId,
@@ -257,8 +256,8 @@ export class DataRequestManager {
     return request.id
   }
 
-  static async createDeletionRequest(userIdOrClerkId: string): Promise<string> {
-    const userId = await resolveUserId(userIdOrClerkId)
+  static async createDeletionRequest(userIdOrExternalId: string): Promise<string> {
+    const userId = await resolveUserId(userIdOrExternalId)
     const request = await db.dataRequest.create({
       data: {
         userId,

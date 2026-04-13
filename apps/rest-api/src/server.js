@@ -73,7 +73,7 @@ app.post('/api/v1/auth/login', async (req, res) => {
           email,
           name: 'John Doe',
         },
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       });
     } else {
       res.status(400).json({
@@ -293,8 +293,8 @@ app.get('/api/v1/design/:id', async (req, res) => {
       metadata: {
         title: 'Mock Design',
         description: 'Mock design description',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdat: new Date().toISOString(),
+        updatedat: new Date().toISOString(),
       },
     };
 
@@ -361,7 +361,7 @@ app.get('/api/v1/designs', async (req, res) => {
         framework: 'html',
         style: 'modern',
         mode: 'landing-page',
-        createdAt: new Date().toISOString(),
+        createdat: new Date().toISOString(),
       },
       {
         id: 'design-2',
@@ -369,7 +369,7 @@ app.get('/api/v1/designs', async (req, res) => {
         framework: 'react',
         style: 'minimal',
         mode: 'dashboard',
-        createdAt: new Date().toISOString(),
+        createdat: new Date().toISOString(),
       },
     ];
 

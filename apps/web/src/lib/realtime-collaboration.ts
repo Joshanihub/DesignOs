@@ -15,15 +15,15 @@ export interface CollaborationUser {
 
 export interface CollaborationEvent {
   type: 'cursor' | 'selection' | 'edit' | 'presence'
-  userId: string
+  user_id: string
   data: any
   timestamp: number
 }
 
 export interface ProjectState {
   id: string
-  componentTree: any
-  designTokens: any
+  componenttree: any
+  designtokens: any
   lastModified: number
   modifiedBy: string
 }
@@ -32,14 +32,14 @@ export class RealtimeCollaboration {
   private supabase: any
   private channel: RealtimeChannel | null = null
   private projectId: string
-  private userId: string
+  private user_id: string
   private users: Map<string, CollaborationUser> = new Map()
   private eventListeners: Map<string, Function[]> = new Map()
   private presenceInterval: NodeJS.Timeout | null = null
 
-  constructor(projectId: string, userId: string) {
+  constructor(projectId: string, user_id: string) {
     this.projectId = projectId
-    this.userId = userId
+    this.user_id = user_id
     this.supabase = createClient()
   }
 
@@ -133,7 +133,7 @@ export class RealtimeCollaboration {
         // Check if this presence has user data
         if (presence.id && presence.name && presence.color) {
           const userData = presence as CollaborationUser
-          if (userData.id !== this.userId) {
+          if (userData.id !== this.user_id) {
             newUsers.set(userData.id, userData)
           }
         }
@@ -159,7 +159,7 @@ export class RealtimeCollaboration {
   }
 
   private handleUserJoin(key: string, presence: any): void {
-    if (presence.user && presence.user.id !== this.userId) {
+    if (presence.user && presence.user.id !== this.user_id) {
       const user = presence.user as CollaborationUser
       this.users.set(user.id, user)
       this.emit('user_joined', user)
@@ -167,7 +167,7 @@ export class RealtimeCollaboration {
   }
 
   private handleUserLeave(key: string, presence: any): void {
-    if (presence.user && presence.user.id !== this.userId) {
+    if (presence.user && presence.user.id !== this.user_id) {
       const user = presence.user as CollaborationUser
       this.users.delete(user.id)
       this.emit('user_left', user)
@@ -175,7 +175,7 @@ export class RealtimeCollaboration {
   }
 
   private handleCollaborationEvent(event: CollaborationEvent): void {
-    if (event.userId !== this.userId) {
+    if (event.user_id !== this.user_id) {
       this.emit(event.type, event)
     }
   }
@@ -205,7 +205,7 @@ export class RealtimeCollaboration {
   async updateCursor(x: number, y: number): Promise<void> {
     await this.broadcastEvent({
       type: 'cursor',
-      userId: this.userId,
+      user_id: this.user_id,
       data: { x, y }
     })
   }
@@ -213,7 +213,7 @@ export class RealtimeCollaboration {
   async updateSelection(elementId: string): Promise<void> {
     await this.broadcastEvent({
       type: 'selection',
-      userId: this.userId,
+      user_id: this.user_id,
       data: { elementId }
     })
   }
@@ -221,7 +221,7 @@ export class RealtimeCollaboration {
   async broadcastEdit(editData: any): Promise<void> {
     await this.broadcastEvent({
       type: 'edit',
-      userId: this.userId,
+      user_id: this.user_id,
       data: editData
     })
   }
@@ -237,7 +237,7 @@ export class RealtimeCollaboration {
         payload: {
           ...projectState,
           lastModified: Date.now(),
-          modifiedBy: this.userId
+          modifiedBy: this.user_id
         }
       })
 
@@ -317,7 +317,7 @@ export class RealtimeCollaboration {
   private addElement(state: any, path: string, value: any): any {
     const newState = { ...state }
     const pathParts = path.split('.')
-    let current = newState.componentTree
+    let current = newState.componenttree
 
     for (let i = 0; i < pathParts.length - 1; i++) {
       if (!current[pathParts[i]]) {
@@ -338,7 +338,7 @@ export class RealtimeCollaboration {
   private updateElement(state: any, path: string, value: any): any {
     const newState = { ...state }
     const pathParts = path.split('.')
-    let current = newState.componentTree
+    let current = newState.componenttree
 
     for (let i = 0; i < pathParts.length - 1; i++) {
       current = current[pathParts[i]]
@@ -353,7 +353,7 @@ export class RealtimeCollaboration {
   private removeElement(state: any, path: string): any {
     const newState = { ...state }
     const pathParts = path.split('.')
-    let current = newState.componentTree
+    let current = newState.componenttree
 
     for (let i = 0; i < pathParts.length - 1; i++) {
       current = current[pathParts[i]]
@@ -372,7 +372,7 @@ export class RealtimeCollaboration {
   private moveElement(state: any, path: string, value: { fromIndex: number; toIndex: number }): any {
     const newState = { ...state }
     const pathParts = path.split('.')
-    let current = newState.componentTree
+    let current = newState.componenttree
 
     for (let i = 0; i < pathParts.length - 1; i++) {
       current = current[pathParts[i]]
@@ -399,9 +399,9 @@ export function generateUserColor(): string {
   return colors[Math.floor(Math.random() * colors.length)]
 }
 
-export function createCollaborationUser(userId: string, name: string, avatar?: string): CollaborationUser {
+export function createCollaborationUser(user_id: string, name: string, avatar?: string): CollaborationUser {
   return {
-    id: userId,
+    id: user_id,
     name,
     avatar,
     color: generateUserColor(),

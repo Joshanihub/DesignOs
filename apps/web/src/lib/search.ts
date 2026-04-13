@@ -202,8 +202,8 @@ export class SearchService {
         tags: design.tags || [],
         thumbnail: design.thumbnail,
         createdBy: design.createdBy,
-        createdAt: design.createdAt,
-        updatedAt: design.updatedAt,
+        createdat: design.createdat,
+        updatedat: design.updatedat,
         popularity: design.popularity || 0,
         qualityScore: design.qualityScore || 0,
         isPublic: design.isPublic || false,
@@ -233,7 +233,7 @@ export class SearchService {
       await designsIndex.partialUpdateObject({
         objectID: designId,
         ...updates,
-        updatedAt: new Date().toISOString(),
+        updatedat: new Date().toISOString(),
       });
     } catch (error) {
       console.error('Update design error:', error);
@@ -268,8 +268,8 @@ export class SearchService {
         props: component.props || [],
         usage: component.usage || '',
         createdBy: component.createdBy,
-        createdAt: component.createdAt,
-        updatedAt: component.updatedAt,
+        createdat: component.createdat,
+        updatedat: component.updatedat,
         popularity: component.popularity || 0,
         downloads: component.downloads || 0,
         rating: component.rating || 0,

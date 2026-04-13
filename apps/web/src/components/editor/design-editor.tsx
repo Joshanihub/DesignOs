@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { useRouter } from 'next/navigation'
 import * as fabric from 'fabric'
 import { EditorShell } from './EditorShell'
@@ -79,7 +80,7 @@ const DEVICE_PRESETS: DevicePreset[] = [
 ]
 
 export function DesignEditor({ projectId }: DesignEditorProps) {
-  const { isSignedIn } = useUser()
+  const { isSignedIn } = useUnifiedAuth()
   const router = useRouter()
   const { toast } = useToast()
   const { announce } = useScreenReader()
@@ -150,8 +151,8 @@ export function DesignEditor({ projectId }: DesignEditorProps) {
       if (response.ok) {
         const project = await response.json()
         setProjectName(project.name)
-        if (project.componentTree) {
-          canvas?.loadFromJSON(project.componentTree, () => {
+        if (project.componenttree) {
+          canvas?.loadFromJSON(project.componenttree, () => {
             canvas?.renderAll()
             updateLayers()
             announce(`Project "${project.name}" loaded successfully`)
@@ -180,8 +181,8 @@ export function DesignEditor({ projectId }: DesignEditorProps) {
         },
         body: JSON.stringify({
           name: projectName,
-          componentTree: JSON.stringify(canvasData),
-          updatedAt: new Date().toISOString(),
+          componenttree: JSON.stringify(canvasData),
+          updatedat: new Date().toISOString(),
         }),
       })
       

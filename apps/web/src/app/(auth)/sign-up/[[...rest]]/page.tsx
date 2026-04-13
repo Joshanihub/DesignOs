@@ -2,7 +2,6 @@
 
 import SignUpForm from '@/components/auth/sign-up-form'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { AuthNavigation } from '@/components/navigation'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { SkeletonAuthForm } from '@/components/loading'
 import { useState, useEffect } from 'react'
@@ -53,7 +52,7 @@ export default function Page() {
   const handleSignUpError = (error: any) => {
     console.error('Sign-up error:', error)
     
-    // Handle specific Clerk errors for duplicate accounts
+    // Handle provider-specific duplicate-account errors
     if (error?.errors?.[0]?.code === 'form_identifier_exists') {
       setError('An account with this email already exists. Please sign in instead.')
       announce('Account already exists with this email address')
@@ -73,7 +72,6 @@ export default function Page() {
     return (
       <>
         <SkipLink />
-        <AuthNavigation />
         <div className="auth-container" role="main" id="main-content">
           <div className="auth-card">
             <SkeletonAuthForm />
@@ -87,9 +85,6 @@ export default function Page() {
     <>
       {/* Skip Navigation Link */}
       <SkipLink />
-      
-      {/* Auth Navigation */}
-      <AuthNavigation />
       
       {/* Screen reader announcements */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -123,13 +118,6 @@ export default function Page() {
               </p>
             </div>
           )}
-          
-          {/* Welcome message for first-time visitors */}
-          <div className="mb-6 p-4 bg-gold/5 border border-gold/20 rounded-lg">
-            <p className="text-text-muted text-sm">
-              Welcome to DesignOS! Create your account to start designing with AI-powered tools.
-            </p>
-          </div>
           
           <SignUpForm />
           

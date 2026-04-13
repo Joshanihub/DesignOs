@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { rateLimit, getClientIp } from '@/lib/security'
@@ -85,11 +85,18 @@ const anthropic = new Anthropic({
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await currentUser()
-    
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
 
     // Rate limiting
     const clientIp = getClientIp(request)
@@ -152,7 +159,10 @@ ${validatedInput.constraints.business ? `- Business: ${validatedInput.constraint
 Transform this into a detailed, professional project brief that a design and development team can execute successfully.`;
 
     // Ensure user exists in database
-    const dbUser = await ensureUserInDatabase(user.id)
+    if (!user.id || !user.email) {
+      return NextResponse.json({ error: 'Invalid user ID or email' }, { status: 400 })
+    }
+    const dbUser = await ensureUserInDatabase(user.id, user.email)
 
     const response = await anthropic.messages.create({
       model: 'claude-3-sonnet-20240229',
@@ -178,7 +188,7 @@ Transform this into a detailed, professional project brief that a design and dev
     // Record brief generation in database (commented out until model is added)
     // await db.designBrief.create({
     //   data: {
-    //     userId: dbUser.id,
+    //     user_id: dbUser.id,
     //     idea: validatedInput.idea,
     //     projectType: validatedInput.context.projectType,
     //     industry: validatedInput.context.industry,

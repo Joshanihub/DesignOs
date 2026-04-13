@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect, useCallback } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { toast } from '@/components/ui/use-toast'
 import { useSafeFetch } from '@/hooks/use-safe-fetch'
 import { 
@@ -15,7 +16,7 @@ import type { ProjectData, DesignData } from '@/lib/flow-system'
 
 // Data Provider Hook
 export const useDataProvider = () => {
-  const { isSignedIn, user } = useUser()
+  const { isSignedIn, user } = useUnifiedAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { safeFetch } = useSafeFetch('data-provider')
@@ -58,8 +59,8 @@ export const useDataProvider = () => {
         },
         body: JSON.stringify({
           ...design,
-          userId: user.id,
-          createdAt: new Date().toISOString(),
+          user_id: user.id,
+          createdat: new Date().toISOString(),
         }),
         operationId: 'save-design',
         timeout: 15000
@@ -138,8 +139,8 @@ export const useDataProvider = () => {
         },
         body: JSON.stringify({
           ...project,
-          userId: user.id,
-          createdAt: new Date().toISOString(),
+          user_id: user.id,
+          createdat: new Date().toISOString(),
         }),
         operationId: 'save-project',
         timeout: 15000

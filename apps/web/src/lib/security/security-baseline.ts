@@ -36,7 +36,7 @@ export const SECURITY_CONFIG = {
     'connect-src': [
       "'self'",
       'api.anthropic.com',
-      'api.clerk.com',
+      'api.designos.app',
       'api.stripe.com',
       'js.stripe.com',
       'api.algolia.com',

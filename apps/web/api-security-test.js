@@ -41,7 +41,7 @@ const apiSecurityTests = [
     method: 'PUT',
     payloads: [
       { name: null }, // Null name
-      { isPublished: 'not-a-boolean' }, // Wrong type
+      { ispublished: 'not-a-boolean' }, // Wrong type
       { tags: 'not-an-array' }, // Wrong type
       { metadata: 'not-an-object' } // Wrong type
     ],

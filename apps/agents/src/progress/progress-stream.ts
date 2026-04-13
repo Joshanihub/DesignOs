@@ -73,7 +73,7 @@ export class ProgressStreamManager {
    */
   createStream(
     sessionId: string,
-    userId: string,
+    user_id: string,
     totalSteps?: number
   ): ProgressStream {
     const streamId = `stream_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -541,7 +541,7 @@ export class ProgressReporter {
    */
   startReporting(
     sessionId: string,
-    userId: string,
+    user_id: string,
     totalSteps?: number,
     phase?: string
   ): void {

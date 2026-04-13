@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+// Supabase server import removed - using database directly
 import { z } from 'zod'
+// Using custom JWT authentication
+// Supabase server import removed - using database directly
+import { db } from '@/lib/user-sync'
 
-import { ensureUserInDatabase } from '@/lib/user-sync'
 import { encryptApiKey, hashApiKey, maskApiKey, serializeUserApiKey } from '@/lib/api-key-vault'
 
 export const dynamic = 'force-dynamic'
@@ -16,36 +16,26 @@ const createUserApiKeySchema = z.object({
   description: z.string().trim().max(500).optional().default(''),
 })
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    await ensureUserInDatabase(userId)
+    // Get user's API keys from database
+    const apiKeys = await db.userApiKey.findMany({
+      where: {
+        userId: userId,
+        isActive: true
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    })
 
-    // Initialize Supabase client
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-
-    const { data: user } = await supabase
-      .from('users')
-      .select('id')
-      .eq('clerk_id', userId)
-      .single()
-
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-    }
-
-    const { data: apiKeys } = await supabase
-      .from('user_api_keys')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-
-    return NextResponse.json({ keys: apiKeys?.map(serializeUserApiKey) || [] })
+    return NextResponse.json({ keys: apiKeys?.map((key: any) => serializeUserApiKey(key as any)) || [] })
   } catch (error) {
     console.error('Failed to fetch user keys:', error)
     return NextResponse.json(
@@ -57,73 +47,52 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    await ensureUserInDatabase(userId)
-
-    // Initialize Supabase client
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-
     const body = createUserApiKeySchema.parse(await request.json())
     const { name, providerType, apiKey, description } = body
 
-    const { data: user } = await supabase
-      .from('users')
-      .select('id')
-      .eq('clerk_id', userId)
-      .single()
+    // Check for existing key for this provider
+    const existingKey = await db.userApiKey.findFirst({
+      where: {
+        userId: userId,
+        providerType: providerType,
+        isActive: true
+      }
+    })
 
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    if (existingKey) {
+      return NextResponse.json(
+        { error: 'This API key has already been added for selected provider' },
+        { status: 409 }
+      )
     }
 
     const keyHash = hashApiKey(apiKey)
     const encryptedKey = encryptApiKey(apiKey)
 
-    const { data: existingKey } = await supabase
-      .from('user_api_keys')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('provider_type', providerType)
-      .eq('key_hash', keyHash)
-      .single()
-
-    if (existingKey) {
-      return NextResponse.json(
-        { error: 'This API key has already been added for the selected provider' },
-        { status: 409 }
-      )
-    }
-
-    const { data: userKey } = await supabase
-      .from('user_api_keys')
-      .insert({
-        user_id: user.id,
+    // Create user key in database
+    const userKey = await db.userApiKey.create({
+      data: {
+        userId: userId,
         name,
-        provider_id: providerType,
-        provider_type: providerType,
-        key_hash: keyHash,
-        encrypted_key: encryptedKey,
-        permissions: {
-          canGenerate: true,
-          canUseTools: true,
-          maxTokensPerRequest: 10000,
-        },
+        providerType: providerType,
+        keyHash: keyHash,
+        encryptedKey,
         metadata: {
           description,
-          addedAt: new Date().toISOString(),
           keyPreview: maskApiKey(apiKey),
         },
-      })
-      .select()
-      .single()
+        isActive: true
+      }
+    })
 
     return NextResponse.json({
-      key: serializeUserApiKey(userKey),
+      key: serializeUserApiKey(userKey as any),
       message: 'API key added successfully',
     })
   } catch (error) {

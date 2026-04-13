@@ -1,6 +1,6 @@
+import { CacheService } from '@/lib/cache'
 import { createClient } from '@/utils/supabase/server'
 import { cookies } from 'next/headers'
-import { CacheService } from '@/lib/cache'
 
 export interface UsageLimits {
   aiGenerations: number
@@ -12,7 +12,7 @@ export interface UsageLimits {
 }
 
 export interface UsageStats {
-  aiGenerationsUsed: number
+  aigenerationsused: number
   projectsUsed: number
   teamMembersUsed: number
   storageUsed: number // in MB
@@ -73,8 +73,8 @@ export class UsageMetering {
     return limits
   }
 
-  static async getUserUsage(userId: string): Promise<UsageStats> {
-    const cacheKey = `usage:stats:${userId}`
+  static async getUserUsage(user_id: string): Promise<UsageStats> {
+    const cacheKey = `usage:stats:${user_id}`
     
     // Try to get from cache first
     const cached = await CacheService.get(cacheKey)
@@ -89,27 +89,25 @@ export class UsageMetering {
 
     const supabase = await getSupabaseClient()
     
-    // Simplified usage calculation
-    const [
-      aiGenerationsResult,
-      projectsResult
-    ] = await Promise.all([
-      // AI generations this month
-      supabase
-        .from('ai_generations')
-        .select('id', { count: 'exact' })
-        .eq('user_id', userId)
-        .gte('created_at', currentMonthStart.toISOString()),
-      
-      // Total projects
-      supabase
-        .from('projects')
-        .select('id', { count: 'exact' })
-        .eq('user_id', userId)
-    ])
+    // Get AI generations count
+    const { count: aiGenerationsCount } = await supabase
+      .from('ai_generations')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user_id)
+      .gte('created_at', currentMonthStart.toISOString())
+    
+    // Get projects count
+    const { count: projectsCount } = await supabase
+      .from('projects')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user_id)
+      .gte('created_at', currentMonthStart.toISOString())
+    
+    const aiGenerationsResult = { count: aiGenerationsCount || 0 }
+    const projectsResult = { count: projectsCount || 0 }
 
     const usage: UsageStats = {
-      aiGenerationsUsed: aiGenerationsResult.count || 0,
+      aigenerationsused: aiGenerationsResult.count || 0,
       projectsUsed: projectsResult.count || 0,
       teamMembersUsed: 0, // Simplified
       storageUsed: 0, // Simplified
@@ -124,17 +122,24 @@ export class UsageMetering {
   }
 
   static async checkUsageLimit(
-    userId: string, 
+    user_id: string, 
     resourceType: keyof UsageLimits,
     amount: number = 1
   ): Promise<{ allowed: boolean; reason?: string; usage?: UsageStats; limits?: UsageLimits }> {
-    // Get user's current plan
     const supabase = await getSupabaseClient()
-    const { data: user } = await supabase
+    
+    // Get user data
+    const { data: userData, error: userError } = await supabase
       .from('users')
       .select('plan')
-      .eq('clerk_id', userId)
+      .eq('id', user_id)
       .single()
+    
+    if (userError || !userData) {
+      return { allowed: false, reason: 'User not found' }
+    }
+    
+    const user = userData
 
     if (!user) {
       return { allowed: false, reason: 'User not found' }
@@ -142,7 +147,7 @@ export class UsageMetering {
 
     const [limits, usage] = await Promise.all([
       this.getPlanLimits(user.plan),
-      this.getUserUsage(userId)
+      this.getUserUsage(user_id)
     ])
 
     const limit = limits[resourceType]
@@ -167,41 +172,39 @@ export class UsageMetering {
   }
 
   static async recordUsage(
-    userId: string,
+    user_id: string,
     resourceType: keyof UsageLimits,
     amount: number = 1,
     metadata?: any
   ): Promise<void> {
     // Invalidate cache for this user
-    await CacheService.set(`usage:stats:${userId}`, null, { ttl: 0 })
+    await CacheService.set(`usage:stats:${user_id}`, null, { ttl: 0 })
 
-    // Update user's usage counters in database
     const supabase = await getSupabaseClient()
     
-    switch (resourceType) {
-      case 'aiGenerations':
-        await supabase
-          .from('users')
-          .update({ 
-            ai_generations_used: supabase.rpc('increment', { 
-              current_amount: 'ai_generations_used', 
-              increment_amount: amount 
-            })
-          })
-          .eq('clerk_id', userId)
-        break
-      // Add other cases as needed
+    // Record usage in database
+    const { error } = await supabase
+      .from('usage_logs')
+      .insert({
+        user_id: user_id,
+        resource_type: resourceType,
+        amount,
+        created_at: new Date().toISOString()
+      })
+    
+    if (error) {
+      console.error('Error recording usage:', error)
     }
   }
 
-  static async getUsageSummary(userId: string): Promise<{
+  static async getUsageSummary(user_id: string): Promise<{
     usage: UsageStats
     limits: UsageLimits
     remaining: Record<string, number>
     usagePercentage: Record<string, number>
   }> {
     const [usage, limits] = await Promise.all([
-      this.getUserUsage(userId),
+      this.getUserUsage(user_id),
       this.getPlanLimits('PRO') // Default to PRO for now
     ])
 
@@ -229,16 +232,20 @@ export class UsageMetering {
     }
   }
 
-  static async resetMonthlyUsage(userId: string): Promise<void> {
+  static async resetMonthlyUsage(user_id: string): Promise<void> {
     const supabase = await getSupabaseClient()
     
-    // Reset AI generation counter
-    await supabase
-      .from('users')
-      .update({ ai_generations_used: 0 })
-      .eq('clerk_id', userId)
+    // Delete usage logs for this user (reset monthly usage)
+    const { error } = await supabase
+      .from('usage_logs')
+      .delete()
+      .eq('user_id', user_id)
+    
+    if (error) {
+      console.error('Error resetting usage:', error)
+    }
 
     // Clear cache
-    await CacheService.set(`usage:stats:${userId}`, null, { ttl: 0 })
+    await CacheService.set(`usage:stats:${user_id}`, null, { ttl: 0 })
   }
 }

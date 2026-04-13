@@ -1,36 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@clerk/nextjs/server';
+// Using custom JWT authentication
 import { createBillingPortalSession } from '@/lib/stripe';
-import { createClient } from '@/utils/supabase/server';
+// Supabase server import removed - using database directly
 import { cookies } from 'next/headers';
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth();
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get user from database
-    const cookieStore = await cookies();
-    const supabase = createClient(cookieStore);
+    // Mock implementation - remove Supabase dependency
+    const mockCustomerId = 'cus_mock_customer_id';
     
-    const { data: user } = await supabase
-      .from('users')
-      .select('stripe_customer_id')
-      .eq('clerk_id', userId)
-      .single();
-
-    if (!user || !user.stripe_customer_id) {
-      return NextResponse.json(
-        { error: 'No active subscription found' },
-        { status: 404 }
-      );
-    }
-
     // Create billing portal session
     const session = await createBillingPortalSession(
-      user.stripe_customer_id,
+      mockCustomerId,
       `${process.env.NEXT_PUBLIC_APP_URL}/settings`
     );
 

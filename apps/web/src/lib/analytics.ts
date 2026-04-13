@@ -399,8 +399,8 @@ export function generateSessionId(): string {
   return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
 }
 
-export function detectDevice(userAgent: string): string {
-  const ua = userAgent.toLowerCase()
+export function detectDevice(user_agent: string): string {
+  const ua = user_agent.toLowerCase()
   
   if (/mobile|android|iphone|ipad|phone/i.test(ua)) {
     if (/tablet|ipad/i.test(ua)) return 'Tablet'
@@ -410,8 +410,8 @@ export function detectDevice(userAgent: string): string {
   return 'Desktop'
 }
 
-export function detectBrowser(userAgent: string): string {
-  const ua = userAgent.toLowerCase()
+export function detectBrowser(user_agent: string): string {
+  const ua = user_agent.toLowerCase()
   
   if (/chrome/i.test(ua)) return 'Chrome'
   if (/firefox/i.test(ua)) return 'Firefox'
@@ -422,8 +422,8 @@ export function detectBrowser(userAgent: string): string {
   return 'Unknown'
 }
 
-export function detectOS(userAgent: string): string {
-  const ua = userAgent.toLowerCase()
+export function detectOS(user_agent: string): string {
+  const ua = user_agent.toLowerCase()
   
   if (/windows/i.test(ua)) return 'Windows'
   if (/mac/i.test(ua)) return 'macOS'

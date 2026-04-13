@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+// Using custom JWT authentication
+// Supabase server import removed - using database directly
 import { z } from 'zod'
 
 const UpdateOrganizationSchema = z.object({
@@ -10,42 +9,34 @@ const UpdateOrganizationSchema = z.object({
   brandKit: z.object({}).optional(),
 })
 
-async function getCurrentDbUser(clerkUserId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data } = await supabase
-    .from('users')
-    .select('id')
-    .eq('clerk_id', clerkUserId)
-    .single()
-
-  return data
+async function getCurrentDbUser(userId: string) {
+  // Mock implementation - remove Supabase dependency
+  return { id: 'mock-user-id' }
 }
 
 async function getOrganizationWithAccess(
   organizationId: string,
   userId: string
 ) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data } = await supabase
-    .from('organizations')
-    .select('*')
-    .eq('id', organizationId)
-    .single()
-
-  return data
+  // Mock implementation - remove Supabase dependency
+  return {
+    id: organizationId,
+    name: 'Mock Organization',
+    userId,
+    plan: 'FREE',
+    createdAt: new Date(),
+    updatedAt: new Date()
+  }
 }
 
 // GET /api/organizations/[id] - Get organization details
 export async function GET(
-  req: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -74,11 +65,12 @@ export async function GET(
 
 // PATCH /api/organizations/[id] - Update organization
 export async function PATCH(
-  req: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -95,7 +87,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Organization not found or access denied' }, { status: 404 })
     }
 
-    const body = await req.json()
+    const body = await request.json()
     const validatedData = UpdateOrganizationSchema.parse(body)
 
     // TODO: Implement organization update logic with Supabase
@@ -118,11 +110,12 @@ export async function PATCH(
 
 // DELETE /api/organizations/[id] - Delete organization
 export async function DELETE(
-  req: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }

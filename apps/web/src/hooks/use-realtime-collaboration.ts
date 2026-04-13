@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { 
   RealtimeCollaboration, 
   CollaborationUser, 
@@ -11,7 +12,7 @@ import {
 } from '@/lib/realtime-collaboration'
 
 export function useRealtimeCollaboration(projectId: string) {
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const [collaboration, setCollaboration] = useState<RealtimeCollaboration | null>(null)
   const [connectedUsers, setConnectedUsers] = useState<CollaborationUser[]>([])
   const [isConnected, setIsConnected] = useState(false)
@@ -28,8 +29,8 @@ export function useRealtimeCollaboration(projectId: string) {
     // Create user object
     const collaborationUser = createCollaborationUser(
       user.id,
-      user.fullName || user.emailAddresses[0]?.emailAddress || 'Unknown User',
-      user.imageUrl
+      user.name || user.email || 'Unknown User',
+      user.avatar
     )
 
     // Set up event listeners
@@ -48,7 +49,7 @@ export function useRealtimeCollaboration(projectId: string) {
     collaborationInstance.on('cursor', (event: CollaborationEvent) => {
       setConnectedUsers(prev => 
         prev.map(u => 
-          u.id === event.userId 
+          u.id === event.user_id 
             ? { ...u, cursor: event.data }
             : u
         )
@@ -58,7 +59,7 @@ export function useRealtimeCollaboration(projectId: string) {
     collaborationInstance.on('selection', (event: CollaborationEvent) => {
       setConnectedUsers(prev => 
         prev.map(u => 
-          u.id === event.userId 
+          u.id === event.user_id 
             ? { ...u, selection: event.data.elementId }
             : u
         )
@@ -243,7 +244,7 @@ async function applyConflictResolution(edit: any, currentState: any): Promise<an
 function addElement(state: any, path: string, value: any): any {
   const newState = { ...state }
   const pathParts = path.split('.')
-  let current = newState.componentTree
+  let current = newState.componenttree
 
   for (let i = 0; i < pathParts.length - 1; i++) {
     if (!current[pathParts[i]]) {
@@ -264,7 +265,7 @@ function addElement(state: any, path: string, value: any): any {
 function updateElement(state: any, path: string, value: any): any {
   const newState = { ...state }
   const pathParts = path.split('.')
-  let current = newState.componentTree
+  let current = newState.componenttree
 
   for (let i = 0; i < pathParts.length - 1; i++) {
     current = current[pathParts[i]]
@@ -279,7 +280,7 @@ function updateElement(state: any, path: string, value: any): any {
 function removeElement(state: any, path: string): any {
   const newState = { ...state }
   const pathParts = path.split('.')
-  let current = newState.componentTree
+  let current = newState.componenttree
 
   for (let i = 0; i < pathParts.length - 1; i++) {
     current = current[pathParts[i]]
@@ -298,7 +299,7 @@ function removeElement(state: any, path: string): any {
 function moveElement(state: any, path: string, value: { fromIndex: number; toIndex: number }): any {
   const newState = { ...state }
   const pathParts = path.split('.')
-  let current = newState.componentTree
+  let current = newState.componenttree
 
   for (let i = 0; i < pathParts.length - 1; i++) {
     current = current[pathParts[i]]

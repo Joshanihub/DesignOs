@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { currentUser } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import { z } from 'zod'
 import { rateLimit, getClientIp, validateInput } from '@/lib/security'
 import { RateLimitError, ValidationError } from '@/lib/errors'
@@ -11,7 +11,7 @@ const updateDesignSchema = z.object({
   html: z.string().min(10).optional(),
   styles: z.array(z.string()).max(10).optional(),
   tags: z.array(z.string()).max(5).optional(),
-  updatedAt: z.string().optional(),
+  updatedat: z.string().optional(),
 }).partial()
 
 // PUT /api/designs/[id] - Update a design
@@ -20,7 +20,18 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await currentUser()
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
     const { id } = await params
     
     if (!user) {
@@ -80,7 +91,18 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await currentUser()
+    // User info from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
+  const userEmail = request.headers.get('x-user-email')
+  
+  if (!userId || !userEmail) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  
+  const user = {
+    id: userId,
+    email: userEmail
+  }
     const { id } = await params
     
     if (!user) {

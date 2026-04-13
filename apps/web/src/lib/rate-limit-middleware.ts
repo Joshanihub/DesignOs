@@ -134,7 +134,7 @@ export function createUserRateLimitMiddleware(
   return createRateLimitMiddleware(config, {
     keyGenerator: (req) => {
       // Try to get user ID from auth headers or session
-      const userId = req.headers.get('x-user-id') || 
+      const userId= req.headers.get('x-user-id') || 
                      req.headers.get('authorization')?.split(' ')[1] ||
                      'anonymous';
       return `${baseConfig}:${userId}:${getClientIP(req)}`;

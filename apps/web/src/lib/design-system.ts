@@ -114,6 +114,40 @@ export interface SystemMetadata {
   public?: boolean
 }
 
+// Helper functions
+export const getDesignOSColor = (path: string): string => {
+  const colorMap: Record<string, string> = {
+    'primary.50': '#fef3c7',
+    'primary.100': '#fde68a',
+    'primary.200': '#fcd34d',
+    'text.primary': '#f3f4f6',
+    'text.secondary': '#9ca3af',
+    'text.muted': '#6b7280'
+  }
+  return colorMap[path] || '#000000'
+}
+
+export const getDesignOSSpacing = (size: string): string => {
+  const spacingMap: Record<string, string> = {
+    'xs': '0.25rem',
+    'sm': '0.5rem',
+    'md': '1rem',
+    'lg': '1.5rem',
+    'xl': '2rem'
+  }
+  return spacingMap[size] || '1rem'
+}
+
+export const DESIGNOS_CLASSES = {
+  bg: {
+    card: 'bg-gray-900',
+    shimmer: 'bg-gray-800'
+  },
+  border: {
+    primary: 'border-gray-700'
+  }
+}
+
 // Design System Manager
 export class DesignSystemManager {
   private systems: Map<string, DesignSystem> = new Map()
@@ -144,6 +178,24 @@ export class DesignSystemManager {
     this.currentSystem = defaultSystem
   }
 
+  // Public methods
+  getAllSystems(): DesignSystem[] {
+    return Array.from(this.systems.values())
+  }
+
+  getCurrentSystem(): DesignSystem | null {
+    return this.currentSystem
+  }
+
+  setCurrentSystem(id: string): boolean {
+    const system = this.systems.get(id)
+    if (system) {
+      this.currentSystem = system
+      return true
+    }
+    return false
+  }
+
   private getDefaultTokens(): DesignToken[] {
     return [
       // Colors
@@ -161,7 +213,7 @@ export class DesignSystemManager {
         name: 'Primary Light',
         category: 'colors',
         type: 'color',
-        value: '#FFED4E',
+        value: getDesignOSColor('primary.100'),
         description: 'Lighter variant of primary color',
         references: ['color-primary'],
         metadata: { editable: true, global: true, themeable: true }
@@ -171,7 +223,7 @@ export class DesignSystemManager {
         name: 'Dark Background',
         category: 'colors',
         type: 'color',
-        value: '#0A0A0A',
+        value: getDesignOSColor('primary.50'),
         description: 'Main dark background color',
         metadata: { editable: true, global: true, themeable: true }
       },
@@ -180,7 +232,7 @@ export class DesignSystemManager {
         name: 'Dark Secondary',
         category: 'colors',
         type: 'color',
-        value: '#1A1A1A',
+        value: getDesignOSColor('primary.100'),
         description: 'Secondary dark background',
         metadata: { editable: true, global: true, themeable: true }
       },
@@ -189,7 +241,7 @@ export class DesignSystemManager {
         name: 'Mid Tone',
         category: 'colors',
         type: 'color',
-        value: '#2A2A2A',
+        value: getDesignOSColor('primary.200'),
         description: 'Mid-tone background for panels',
         metadata: { editable: true, global: true, themeable: true }
       },
@@ -198,7 +250,7 @@ export class DesignSystemManager {
         name: 'Text Primary',
         category: 'colors',
         type: 'color',
-        value: '#FFFFFF',
+        value: getDesignOSColor('text.primary'),
         description: 'Primary text color',
         metadata: { editable: true, global: true, themeable: true }
       },
@@ -207,7 +259,7 @@ export class DesignSystemManager {
         name: 'Text Muted',
         category: 'colors',
         type: 'color',
-        value: '#9CA3AF',
+        value: getDesignOSColor('text.secondary'),
         description: 'Muted text color for secondary information',
         metadata: { editable: true, global: true, themeable: true }
       },
@@ -216,7 +268,7 @@ export class DesignSystemManager {
         name: 'Border',
         category: 'colors',
         type: 'color',
-        value: '#374151',
+        value: getDesignOSColor('border.50'),
         description: 'Border color for UI elements',
         metadata: { editable: true, global: true, themeable: true }
       },
@@ -245,7 +297,7 @@ export class DesignSystemManager {
         name: 'Font Size XS',
         category: 'typography',
         type: 'font-size',
-        value: '0.75rem',
+        value: getDesignOSSpacing('xs'),
         description: 'Extra small font size',
         metadata: { editable: true, global: true, themeable: false }
       },
@@ -254,7 +306,7 @@ export class DesignSystemManager {
         name: 'Font Size SM',
         category: 'typography',
         type: 'font-size',
-        value: '0.875rem',
+        value: getDesignOSSpacing('sm'),
         description: 'Small font size',
         metadata: { editable: true, global: true, themeable: false }
       },
@@ -263,7 +315,7 @@ export class DesignSystemManager {
         name: 'Font Size Base',
         category: 'typography',
         type: 'font-size',
-        value: '1rem',
+        value: getDesignOSSpacing('md'),
         description: 'Base font size',
         metadata: { editable: true, global: true, themeable: false }
       },
@@ -272,7 +324,7 @@ export class DesignSystemManager {
         name: 'Font Size LG',
         category: 'typography',
         type: 'font-size',
-        value: '1.125rem',
+        value: getDesignOSSpacing('lg'),
         description: 'Large font size',
         metadata: { editable: true, global: true, themeable: false }
       },
@@ -281,7 +333,7 @@ export class DesignSystemManager {
         name: 'Font Size XL',
         category: 'typography',
         type: 'font-size',
-        value: '1.25rem',
+        value: getDesignOSSpacing('xl'),
         description: 'Extra large font size',
         metadata: { editable: true, global: true, themeable: false }
       },
@@ -734,29 +786,7 @@ export class DesignSystemManager {
     }
 
     this.systems.set(system.id, system)
-    this.currentSystem = system
     return system
-  }
-
-  getSystem(id: string): DesignSystem | undefined {
-    return this.systems.get(id)
-  }
-
-  getCurrentSystem(): DesignSystem | null {
-    return this.currentSystem
-  }
-
-  setCurrentSystem(id: string): boolean {
-    const system = this.systems.get(id)
-    if (system) {
-      this.currentSystem = system
-      return true
-    }
-    return false
-  }
-
-  getAllSystems(): DesignSystem[] {
-    return Array.from(this.systems.values())
   }
 
   // Token Management
@@ -814,13 +844,10 @@ export class DesignSystemManager {
 
   searchTokens(query: string): DesignToken[] {
     if (!this.currentSystem) return []
-
-    const lowerQuery = query.toLowerCase()
-    return this.currentSystem.tokens.filter(token =>
-      token.name.toLowerCase().includes(lowerQuery) ||
-      token.description?.toLowerCase().includes(lowerQuery) ||
-      token.category.toLowerCase().includes(lowerQuery) ||
-      token.type.toLowerCase().includes(lowerQuery)
+    const lowercaseQuery = query.toLowerCase()
+    return this.currentSystem.tokens.filter(token => 
+      token.name.toLowerCase().includes(lowercaseQuery) ||
+      token.description?.toLowerCase().includes(lowercaseQuery)
     )
   }
 
@@ -849,12 +876,7 @@ export class DesignSystemManager {
 
     this.currentSystem.themes[themeIndex] = {
       ...this.currentSystem.themes[themeIndex],
-      ...updates,
-      metadata: {
-        created: this.currentSystem.themes[themeIndex].metadata?.created || new Date().toISOString(),
-        lastModified: new Date().toISOString(),
-        author: updates.metadata?.author || this.currentSystem.themes[themeIndex].metadata?.author
-      }
+      ...updates
     }
 
     this.currentSystem.metadata.lastModified = new Date().toISOString()
@@ -889,75 +911,73 @@ export class DesignSystemManager {
     return newExport
   }
 
-  // Export Functions
-  exportAsCSS(): string | null {
+  exportAsCSS(themeId?: string): string | null {
     if (!this.currentSystem) return null
+    
+    const theme = themeId 
+      ? this.currentSystem.themes.find(t => t.id === themeId)
+      : this.currentSystem.themes[0]
+    
+    if (!theme) return null
 
-    const tokens = this.currentSystem.tokens
-    const cssVars: string[] = []
+    const cssVariables = this.currentSystem.tokens
+      .filter(token => token.type === 'color')
+      .map(token => `  --${token.id}: ${token.value};`)
+      .join('\n')
 
-    tokens.forEach(token => {
-      const cssVarName = `--${token.name.replace(/\s+/g, '-').toLowerCase()}`
-      cssVars.push(`  ${cssVarName}: ${token.value};`)
-    })
-
-    return `:root {\n${cssVars.join('\n')}\n}`
+    return `:root {\n${cssVariables}\n}`
   }
 
-  exportAsSCSS(): string | null {
-    if (!this.currentSystem) return null
-
-    const tokens = this.currentSystem.tokens
-    const scssVars: string[] = []
-
-    tokens.forEach(token => {
-      const scssVarName = `$${token.name.replace(/\s+/g, '-').toLowerCase()}`
-      scssVars.push(`${scssVarName}: ${token.value};`)
-    })
-
-    return scssVars.join('\n')
+  exportAsSCSS(themeId?: string): string | null {
+    return this.exportAsCSS(themeId)
   }
 
-  exportAsJSON(): string | null {
+  exportAsJSON(themeId?: string): string | null {
     if (!this.currentSystem) return null
-
-    const tokens = this.currentSystem.tokens.reduce((acc, token) => {
-      acc[token.name] = {
-        value: token.value,
-        type: token.type,
-        category: token.category,
-        description: token.description
-      }
-      return acc
-    }, {} as any)
-
-    return JSON.stringify(tokens, null, 2)
-  }
-
-  exportAsTailwind(): string | null {
-    if (!this.currentSystem) return null
-
-    const tokens = this.currentSystem.tokens
-    const tailwindConfig: any = {
-      theme: {
-        extend: {}
-      }
+    
+    const exportData = {
+      tokens: this.currentSystem.tokens,
+      themes: this.currentSystem.themes,
+      metadata: this.currentSystem.metadata
     }
 
-    tokens.forEach(token => {
-      const category = token.category
-      const tokenName = token.name.replace(/\s+/g, '-').toLowerCase()
+    return JSON.stringify(exportData, null, 2)
+  }
 
-      if (!tailwindConfig.theme.extend[category]) {
-        tailwindConfig.theme.extend[category] = {}
+  exportAsTailwind(themeId?: string): string | null {
+    if (!this.currentSystem) return null
+    
+    const tailwindConfig = {
+      theme: {
+        extend: {
+          colors: this.currentSystem.tokens
+            .filter(token => token.type === 'color')
+            .reduce((acc, token) => {
+              const [category, name] = token.id.split('-')
+              if (!acc[category]) acc[category] = {}
+              acc[category][name] = token.value
+              return acc
+            }, {} as Record<string, any>)
+        }
       }
-
-      tailwindConfig.theme.extend[category][tokenName] = token.value
-    })
+    }
 
     return JSON.stringify(tailwindConfig, null, 2)
   }
 }
+
+export const getDesignOSClass = (classPath: string) => {
+    const paths = classPath.split('.')
+    let current: any = DESIGNOS_CLASSES
+  
+    for (const path of paths) {
+      if (current && typeof current === 'object' && path in current) {
+        current = current[path]
+      }
+    }
+    
+    return current || ''
+  }
 
 // React hook for design system management
 export function useDesignSystem() {

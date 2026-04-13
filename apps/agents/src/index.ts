@@ -85,10 +85,10 @@ class DesignOSAgentSystem {
 
     // Initialize agent with all tools
     this.agent = new DesignOSAgent({
-      userId: 'system', // Will be set per user
+      user_id: 'system', // Will be set per user
       sessionId: 'system', // Will be set per session
       memory: {
-        userId: 'system',
+        user_id: 'system',
         preferences: {
           styles: [],
           industries: [],
@@ -138,7 +138,7 @@ class DesignOSAgentSystem {
   /**
    * Initialize agent for a specific user session
    */
-  async initializeForUser(userId: string, sessionId: string): Promise<void> {
+  async initializeForUser(user_id: string, sessionId: string): Promise<void> {
     // Load or create user memory
     let memory = this.memoryManager.getMemory(userId);
     if (!memory) {
@@ -166,7 +166,7 @@ class DesignOSAgentSystem {
 
     // Update agent context
     this.agent.updateMemory(memory as any);
-    this.agent.getContext().userId = userId;
+    this.agent.getContext().user_id = userId;
     this.agent.getContext().sessionId = sessionId;
   }
 
@@ -174,7 +174,7 @@ class DesignOSAgentSystem {
    * Process a user request with autonomous execution
    */
   async processRequest(
-    userId: string,
+    user_id: string,
     sessionId: string,
     request: string,
     options: {
@@ -218,7 +218,7 @@ class DesignOSAgentSystem {
   private async executeCustomSkill(
     skill: any,
     request: string,
-    userId: string,
+    user_id: string,
     sessionId: string
   ): Promise<any> {
     console.log(`Executing custom skill: ${skill.name}`);
@@ -284,7 +284,7 @@ class DesignOSAgentSystem {
    */
   private async executeChain(
     chainId: string,
-    userId: string,
+    user_id: string,
     sessionId: string
   ): Promise<any> {
     console.log(`Executing chain: ${chainId}`);
@@ -314,7 +314,7 @@ class DesignOSAgentSystem {
    */
   private async executeAutonomously(
     request: string,
-    userId: string,
+    user_id: string,
     sessionId: string
   ): Promise<any> {
     console.log(`Executing autonomously: ${request}`);
@@ -391,28 +391,28 @@ class DesignOSAgentSystem {
   /**
    * Get user memory
    */
-  getUserMemory(userId: string): any {
+  getUserMemory(user_id: string): any {
     return this.memoryManager.getMemory(userId);
   }
 
   /**
    * Update user memory
    */
-  async updateUserMemory(userId: string, updates: any): Promise<any> {
+  async updateUserMemory(user_id: string, updates: any): Promise<any> {
     return await this.memoryManager.updateMemory(userId, updates);
   }
 
   /**
    * Get custom skills
    */
-  getCustomSkills(userId: string): any[] {
+  getCustomSkills(user_id: string): any[] {
     return this.customSkillManager.getUserSkills(userId);
   }
 
   /**
    * Create custom skill
    */
-  async createCustomSkill(userId: string, skillData: any): Promise<any> {
+  async createCustomSkill(user_id: string, skillData: any): Promise<any> {
     return this.customSkillManager.createSkill(userId, skillData);
   }
 

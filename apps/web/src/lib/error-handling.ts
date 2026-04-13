@@ -243,9 +243,9 @@ export class ErrorLogger {
   private logs: Array<{
     error: APIError
     timestamp: string
-    userId?: string
+    user_id?: string
     sessionId?: string
-    userAgent?: string
+    user_agent?: string
     ip?: string
   }> = []
 
@@ -257,9 +257,9 @@ export class ErrorLogger {
   }
 
   log(error: APIError, context?: {
-    userId?: string
+    user_id?: string
     sessionId?: string
-    userAgent?: string
+    user_agent?: string
     ip?: string
   }): void {
     const logEntry = {
@@ -279,7 +279,7 @@ export class ErrorLogger {
         path: error.path,
         code: error.code,
         details: error.details,
-        userId: context?.userId,
+        user_id: context?.user_id,
         ip: context?.ip,
       }
     )
@@ -336,7 +336,7 @@ export function handleAPIError(
   const logger = ErrorLogger.getInstance()
 
   // Extract user context from request
-  const userAgent = request.headers.get('user-agent') || undefined
+  const user_agent= request.headers.get('user-agent') || undefined
   const ip = request.headers.get('x-forwarded-for') || 
             request.headers.get('x-real-ip') || 
             'unknown'
@@ -380,9 +380,9 @@ export function handleAPIError(
 
   // Log the error
   logger.log(apiError, {
-    userId: context?.userId,
+    user_id: context?.userId,
     sessionId: context?.sessionId,
-    userAgent,
+    user_agent,
     ip,
   })
 

@@ -11,11 +11,11 @@ export const CSP_CONFIG = {
   // Default strict policy
   default: {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'unsafe-eval'", "'unsafe-inline'", "https://clerk.accounts.dev", "https://js.stripe.com"],
+    'script-src': ["'self'", "'unsafe-eval'", "'unsafe-inline'", "https://js.stripe.com"],
     'style-src': ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     'font-src': ["'self'", "https://fonts.gstatic.com"],
     'img-src': ["'self'", "data:", "https:", "blob:"],
-    'connect-src': ["'self'", "https://api.clerk.dev", "https://api.stripe.com", "https://*.supabase.co"],
+    'connect-src': ["'self'", "https://api.stripe.com", "https://*.supabase.co"],
     'frame-src': ["'self'", "https://js.stripe.com"],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
@@ -45,7 +45,7 @@ export const CSP_CONFIG = {
     'style-src': ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     'font-src': ["'self'", "https://fonts.gstatic.com", "data:"],
     'img-src': ["'self'", "data:", "https:", "blob:"],
-    'connect-src': ["'self'", "https://api.clerk.dev", "https://api.stripe.com", "https://*.supabase.co", "ws:", "wss:"],
+    'connect-src': ["'self'", "https://api.stripe.com", "https://*.supabase.co", "ws:", "wss:"],
     'frame-src': ["'self'"],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

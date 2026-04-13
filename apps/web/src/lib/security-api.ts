@@ -57,7 +57,7 @@ export const ValidationSchemas = {
       description: z.string().max(1000).optional(),
       tags: z.array(z.string().max(20)).max(10).optional(),
       isPublic: z.boolean().default(false),
-      organizationId: z.string().uuid().optional(),
+      organizationid: z.string().uuid().optional(),
     }),
     update: z.object({
       name: z.string().min(1).max(100).optional(),
@@ -73,14 +73,14 @@ export const ValidationSchemas = {
       name: z.string().min(1).max(100),
       description: z.string().max(1000).optional(),
       projectId: z.string().uuid(),
-      componentTree: z.object({}).optional(), // JSON object
+      componenttree: z.object({}).optional(), // JSON object
       styles: z.object({}).optional(), // JSON object
       metadata: z.object({}).optional(), // JSON object
     }),
     update: z.object({
       name: z.string().min(1).max(100).optional(),
       description: z.string().max(1000).optional(),
-      componentTree: z.object({}).optional(),
+      componenttree: z.object({}).optional(),
       styles: z.object({}).optional(),
       metadata: z.object({}).optional(),
     }),
@@ -269,8 +269,8 @@ export class RateLimiter {
   // Get rate limit key from request
   static getKey(request: NextRequest, userId?: string): string {
     const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown'
-    const userAgent = request.headers.get('user-agent') || 'unknown'
-    const key = crypto.SHA256(`${ip}:${userAgent}`).toString()
+    const user_agent= request.headers.get('user-agent') || 'unknown'
+    const key = crypto.SHA256(`${ip}:${user_agent}`).toString()
     
     return userId ? `user:${userId}:${key}` : `anon:${key}`
   }
@@ -436,7 +436,7 @@ export class APISecurity {
     }
 
     // Authentication check
-    let userId: string | undefined
+    let user_id: string | undefined
     if (requireAuth) {
       // In a real implementation, you'd extract and verify the token
       const authHeader = request.headers.get('authorization')
@@ -451,7 +451,7 @@ export class APISecurity {
       }
       
       // Extract user ID from token (placeholder)
-      userId = 'user_id_placeholder' // This would come from your auth system
+      user_id = 'user_id_placeholder' // This would come from your auth system
     }
 
     // Signature verification
@@ -514,9 +514,9 @@ export class APISecurity {
         }
       }
 
-      return { success: true, userId, data: validation.data }
+      return { success: true, userId: user_id, data: validation.data }
     }
 
-    return { success: true, userId }
+    return { success: true, userId: user_id }
   }
 }

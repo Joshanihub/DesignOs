@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useUser, SignOutButton } from "@clerk/nextjs"
+import { useUnifiedAuth } from "@/hooks/use-unified-auth"
 import { usePathname, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { useScreenReader } from '@/hooks/use-accessibility'
@@ -28,13 +28,13 @@ interface DashboardSidebarProps {
 }
 
 export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
-  const { user } = useUser()
+  const { user } = useUnifiedAuth()
   const router = useRouter()
   const pathname = usePathname()
   const { announce } = useScreenReader()
   const { getAccessibleNavigation } = useFlowManager()
   const [orgDropdownOpen, setOrgDropdownOpen] = useState(false)
-  const currentPlan = typeof user?.publicMetadata?.plan === 'string' ? user.publicMetadata.plan : 'FREE'
+  const currentPlan = user?.plan || 'FREE'
 
   const navigationItems = getAccessibleNavigation()
 
@@ -117,12 +117,12 @@ export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
             <div className="flex items-center gap-3 mb-3">
               <div className="w-8 h-8 bg-[var(--gold)]/20 rounded-full flex items-center justify-center">
                 <span className="text-sm text-[var(--gold)] font-medium">
-                  {(user?.firstName?.[0] || user?.emailAddresses?.[0]?.emailAddress?.[0] || 'U').toUpperCase()}
+                  {(user?.name?.[0] || user?.email?.[0] || 'U').toUpperCase()}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm text-[var(--text)] truncate">
-                  {user?.firstName || user?.emailAddresses?.[0]?.emailAddress || 'User'}
+                  {user?.name || user?.email || 'User'}
                 </div>
                 <div className="text-xs text-[var(--text-muted)] truncate">
                   {String(currentPlan).toUpperCase()} Plan
@@ -130,17 +130,7 @@ export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
               </div>
             </div>
             
-            <SignOutButton>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start text-[var(--text-muted)] hover:text-red-400 hover:bg-[var(--dark)]"
-                onClick={() => announce('Signing out...')}
-              >
-                <LogOut className="w-4 h-4 mr-2" aria-hidden="true" />
-                Sign Out
-              </Button>
-            </SignOutButton>
+            <button onClick={() => window.location.href = '/api/auth/logout'}>Sign Out</button>
           </div>
 
           {/* Organization Switcher */}

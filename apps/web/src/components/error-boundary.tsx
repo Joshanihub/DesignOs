@@ -57,7 +57,7 @@ export class ErrorBoundary extends Component<Props, State> {
       {
         errorId,
         componentStack: errorInfo.componentStack,
-        userAgent: navigator.userAgent,
+        user_agent: navigator.userAgent,
         url: window.location.href,
         timestamp: new Date().toISOString(),
       }

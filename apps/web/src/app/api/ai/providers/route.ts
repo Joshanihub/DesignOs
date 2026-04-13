@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
+// Using custom JWT authentication
 import { db } from '@/lib/user-sync'
 
 // GET /api/ai/providers - List all providers
@@ -29,7 +29,8 @@ export async function GET() {
 // POST /api/ai/providers - Add new provider
 export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+  const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }

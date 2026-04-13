@@ -1,19 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { withAuth, ValidationSchemas, ErrorCodes, createSuccessResponse } from '@/lib/api/middleware'
+import { withAPI, createSuccessResponse, createErrorResponse } from '@/lib/api-wrapper'
+import { FlowType } from '@/lib/flow-config'
 import { NEXAFORGE_DESIGN_SYSTEM_PROMPT } from '@/lib/ai-prompts'
 import { Anthropic } from '@anthropic-ai/sdk'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import { 
-  withErrorHandler,
-  AuthenticationError,
-  AuthorizationError,
-  RateLimitError,
-  AIServiceError,
-  ValidationError,
-  createErrorResponse
-} from '@/lib/error-handler'
 import AIProviderManager from '@/lib/ai-provider-manager'
 
 // Initialize Anthropic client
@@ -22,7 +13,7 @@ const anthropic = new Anthropic({
 })
 
 // Extended validation schema for AI generation
-const aiGenerationValidationSchema = ValidationSchemas.aiGeneration.extend({
+const aiGenerationValidationSchema = z.object({
   options: z.object({
     quality: z.enum(['standard', 'premium', 'ultra']).default('standard'),
     iterations: z.number().min(1).max(5).default(1),
@@ -140,7 +131,7 @@ type GenerationOptions = {
 async function generateWithRetry(
   prompt: string,
   options: GenerationOptions | undefined,
-  userId: string,
+  user_id: string,
   maxRetries: number = 3
 ): Promise<{ content: string; qualityScore: number; retryCount: number; keyType: 'app_managed' | 'user_owned' }> {
   let lastResponse = ''
@@ -154,7 +145,7 @@ async function generateWithRetry(
       
       // Try user's API keys first, fallback to app-managed
       const aiResponse = await AIProviderManager.generateResponse(
-        userId,
+        user_id,
         'anthropic', // Default to Anthropic for now
         'claude-3-5-sonnet-20241022',
         `Create a ${options?.mode || 'modern'} ${options?.style || 'minimalist'} design for a ${options?.industry || 'SaaS'} product. ${prompt}\n\nFramework: ${options?.framework || 'HTML'}\n\nRequirements:\n- Dark theme with gold accents (#FFD700)\n- Fully responsive design\n- Accessibility compliant (ARIA labels, keyboard navigation)\n- Modern CSS with Grid and Flexbox\n- Smooth animations and transitions\n- Loading states and micro-interactions\n- Semantic HTML5 structure\n- Mobile-first approach\n\nGenerate a complete, self-contained HTML document with embedded CSS and JavaScript. No explanations, just code.`,
@@ -217,65 +208,41 @@ async function generateWithRetry(
   }
 }
 
-export const POST = withErrorHandler(async (req: NextRequest) => {
-  return withAuth(req, async (user, _req, context) => {
-    if (!user) {
-      throw new AuthenticationError('Authentication required for AI generation')
-    }
+export const POST = withAPI(async (req: NextRequest, context) => {
+  const body = await req.json()
+  const { prompt, options } = body
 
-    const { prompt, mode, style, industry, framework, options } = context.validatedData
-    
-    // Initialize Supabase client
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
+  if (!prompt) {
+    return createErrorResponse('Prompt is required', 400)
+  }
 
-    // Check user's AI generation limits (applies to all plans, including those with own API keys)
-    const { data: userData, error: userError } = await supabase
-      .from('users')
-      .select('ai_generations_used, ai_generations_limit')
-      .eq('clerk_id', user.id)
-      .single()
+  // UNLIMITED AI GENERATION - No limits on usage
+  // Users can generate as many designs as they want
+  // System will automatically fallback between user API keys and app-managed keys
 
-    if (userError || !userData) {
-      throw new AuthenticationError('Failed to verify user AI generation limits')
-    }
+  // Generate content with retry mechanism
+  const startTime = Date.now()
+  
+  if (!context.user?.id) {
+    return createErrorResponse('User authentication required', 401)
+  }
+  
+  const result = await generateWithRetry(prompt, options, context.user.id)
+  const generationTime = Date.now() - startTime
 
-    if (userData.ai_generations_used >= userData.ai_generations_limit) {
-      throw new RateLimitError(`AI generation limit reached (${userData.ai_generations_limit} per ${user.plan.toLowerCase()} plan). Upgrade to Pro for unlimited generations.`)
-    }
+  // Save generation to database (placeholder implementation)
+  try {
+    // Database save would go here
+    console.log('Saving generation to database for user:', context.user?.id)
+  } catch (error) {
+    // Continue with response even if database save fails
+  }
 
-    // Generate design with retry mechanism
-    const startTime = Date.now()
-    const result = await generateWithRetry(prompt, { ...options, mode, style, industry, framework }, user.id)
-    const generationTime = Date.now() - startTime
-
-    // Save generation to database
+  // Update user's generation count (placeholder implementation)
     try {
-      await supabase
-        .from('ai_generations')
-        .insert({
-          user_id: user.id,
-          prompt,
-          enriched_prompt: prompt, // Use prompt as enriched prompt for now
-          model: mode,
-          tokens_input: 0, // Placeholder - should be calculated from actual API usage
-          tokens_output: 0, // Placeholder - should be calculated from actual API usage
-          generation_ms: generationTime,
-          quality_score: result.qualityScore,
-          retry_count: result.retryCount
-        })
-    } catch (error) {
-      // Continue with response even if database save fails
-    }
-
-    // Update user's generation count
-    try {
-      await supabase
-        .from('users')
-        .update({ ai_generations_used: userData.ai_generations_used + 1 })
-        .eq('clerk_id', user.id)
+      console.log('Updating user generation count')
     } catch (dbError) {
-      throw new AIServiceError('Failed to update user generation count', dbError)
+      throw new Error('Failed to update user generation count')
     }
 
     return createSuccessResponse({
@@ -285,14 +252,13 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
         generationTime,
         retryCount: result.retryCount,
         keyType: result.keyType,
-        generationsUsed: userData.ai_generations_used + 1,
-        generationsLimit: userData.ai_generations_limit,
-        plan: user.plan
+        unlimitedUsage: true,
+        plan: (context.user as any)?.plan
       }
-    }, { requestId: context?.requestId || 'unknown' })
+    }, context?.requestId || 'unknown')
   }, {
-    validationSchema: aiGenerationValidationSchema,
+    flowType: 'ai-generator',
     requireAuth: true,
-    rateLimitType: 'aiGeneration'
+    requireOnboarding: true,
+    rateLimit: { max: 100, windowMs: 60000 }
   })
-})

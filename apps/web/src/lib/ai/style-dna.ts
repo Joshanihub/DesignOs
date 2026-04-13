@@ -6,7 +6,7 @@
  */
 
 export interface StyleDNAProfile {
-  userId: string
+  user_id: string
   preferences: {
     colors: ColorPreference[]
     frameworks: FrameworkPreference[]
@@ -112,9 +112,9 @@ export class StyleDNAAnalyzer {
   /**
    * Analyze user's generation history to build Style DNA profile
    */
-  async analyzeUserHistory(userId: string, generations: GenerationData[]): Promise<StyleDNAProfile> {
+  async analyzeUserHistory(user_id: string, generations: GenerationData[]): Promise<StyleDNAProfile> {
     if (generations.length < this.MIN_GENERATIONS) {
-      return this.createDefaultProfile(userId)
+      return this.createDefaultProfile(user_id)
     }
 
     const preferences = await this.extractPreferences(generations)
@@ -124,7 +124,7 @@ export class StyleDNAAnalyzer {
     const confidence = this.calculateConfidence(generations.length, preferences)
 
     return {
-      userId,
+      user_id,
       preferences,
       avoidPatterns,
       feedbackHistory,
@@ -668,9 +668,9 @@ export class StyleDNAAnalyzer {
     return Math.round((baseConfidence * 0.6 + preferenceFactor * 0.4) * 100) / 100
   }
 
-  private createDefaultProfile(userId: string): StyleDNAProfile {
+  private createDefaultProfile(user_id: string): StyleDNAProfile {
     return {
-      userId,
+      user_id,
       preferences: {
         colors: [],
         frameworks: [],
@@ -849,9 +849,9 @@ export class StyleDNAManager {
   /**
    * Get or create user's Style DNA profile
    */
-  async getUserProfile(userId: string, generations: GenerationData[]): Promise<StyleDNAProfile> {
+  async getUserProfile(user_id: string, generations: GenerationData[]): Promise<StyleDNAProfile> {
     // In a real implementation, this would check database first
-    return await this.analyzer.analyzeUserHistory(userId, generations)
+    return await this.analyzer.analyzeUserHistory(user_id, generations)
   }
 
   /**

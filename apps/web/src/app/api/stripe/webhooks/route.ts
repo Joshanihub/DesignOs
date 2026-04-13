@@ -1,31 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { stripe } from '@/lib/stripe'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
 import { z } from 'zod'
-import { CacheService } from '@/lib/cache'
-
-// Type declarations for Next.js modules
-declare module 'next/server' {
-  interface NextRequest extends Request {
-    headers: Headers;
-  }
-}
-
-declare module 'next/headers' {
-  export function headers(): {
-    get(name: string): string | null;
-  };
-}
+import { db } from '@designos/db'
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 export const dynamic = 'force-dynamic'
 
-// Helper function to get Supabase client
-async function getSupabaseClient() {
-  const cookieStore = await cookies()
-  return createClient(cookieStore)
+// Update user in database based on Stripe events
+async function updateUserFromStripe(customerId: string, updates: any) {
+  try {
+    await db.user.update({
+      where: { stripeCustomerId: customerId },
+      data: updates
+    })
+  } catch (error) {
+    console.error('Failed to update user from Stripe webhook:', error)
+    throw error
+  }
 }
 
 // Schemas for validation
@@ -45,8 +37,7 @@ const CustomerUpdatedSchema = z.object({
 
 const CustomerDeletedSchema = z.object({
   id: z.string(),
-  email: z.string().email().nullable(),
-  name: z.string().nullable(),
+  metadata: z.record(z.string()).optional(),
 })
 
 const SubscriptionCreatedSchema = z.object({
@@ -56,23 +47,16 @@ const SubscriptionCreatedSchema = z.object({
   items: z.object({
     data: z.array(z.object({
       price: z.object({
-        id: z.string(),
-        lookup_key: z.string().nullable(),
-        unit_amount: z.number().nullable(),
+        lookup_key: z.string().optional(),
         metadata: z.record(z.string()).optional(),
+        unit_amount: z.number().optional(),
         product: z.object({
-          id: z.string(),
-          name: z.string(),
           metadata: z.record(z.string()).optional(),
         }).optional(),
-      }).optional(),
+      }),
     })),
   }),
   metadata: z.record(z.string()).optional(),
-  current_period_start: z.number(),
-  current_period_end: z.number(),
-  trial_start: z.number().nullable(),
-  trial_end: z.number().nullable(),
 })
 
 const SubscriptionUpdatedSchema = z.object({
@@ -82,178 +66,80 @@ const SubscriptionUpdatedSchema = z.object({
   items: z.object({
     data: z.array(z.object({
       price: z.object({
-        id: z.string(),
-        lookup_key: z.string().nullable(),
-        unit_amount: z.number().nullable(),
+        lookup_key: z.string().optional(),
         metadata: z.record(z.string()).optional(),
+        unit_amount: z.number().optional(),
         product: z.object({
-          id: z.string(),
-          name: z.string(),
           metadata: z.record(z.string()).optional(),
         }).optional(),
-      }).optional(),
+      }),
     })),
   }),
   metadata: z.record(z.string()).optional(),
-  current_period_start: z.number(),
-  current_period_end: z.number(),
-  trial_start: z.number().nullable(),
-  trial_end: z.number().nullable(),
-  cancel_at_period_end: z.boolean().nullable(),
 })
 
 const SubscriptionDeletedSchema = z.object({
   id: z.string(),
   customer: z.string(),
   status: z.string(),
-  items: z.object({
-    data: z.array(z.object({
-      price: z.object({
-        id: z.string(),
-        lookup_key: z.string().nullable(),
-        unit_amount: z.number().nullable(),
-        metadata: z.record(z.string()).optional(),
-        product: z.object({
-          id: z.string(),
-          name: z.string(),
-          metadata: z.record(z.string()).optional(),
-        }).optional(),
-      }).optional(),
-    })),
-  }),
-  metadata: z.record(z.string()).optional(),
-  current_period_start: z.number(),
-  current_period_end: z.number(),
-})
-
-const InvoicePaymentSucceededSchema = z.object({
-  id: z.string(),
-  customer: z.string(),
-  subscription: z.string().nullable(),
-  amount_paid: z.number(),
-  currency: z.string(),
-  period_start: z.number(),
-  period_end: z.number(),
-  metadata: z.record(z.string()).optional(),
-})
-
-const InvoicePaymentFailedSchema = z.object({
-  id: z.string(),
-  customer: z.string(),
-  subscription: z.string().nullable(),
-  amount_due: z.number(),
-  currency: z.string(),
-  attempt_count: z.number(),
-  metadata: z.record(z.string()).optional(),
-})
-
-const CheckoutSessionCompletedSchema = z.object({
-  id: z.string(),
-  customer: z.string().nullable(),
-  customer_email: z.string().email().nullable(),
-  metadata: z.record(z.string()).optional(),
-  subscription: z.string().nullable(),
-  mode: z.string(),
-  payment_status: z.string(),
-  total_amount: z.number(),
-  currency: z.string(),
-})
-
-const InvoiceCreatedSchema = z.object({
-  id: z.string(),
-  customer: z.string(),
-  subscription: z.string().nullable(),
-  amount_due: z.number(),
-  currency: z.string(),
-  due_date: z.number().nullable(),
-  metadata: z.record(z.string()).optional(),
-})
-
-const PaymentIntentSucceededSchema = z.object({
-  id: z.string(),
-  customer: z.string().nullable(),
-  amount: z.number(),
-  currency: z.string(),
-  metadata: z.record(z.string()).optional(),
-})
-
-const PaymentIntentPaymentFailedSchema = z.object({
-  id: z.string(),
-  customer: z.string().nullable(),
-  amount: z.number(),
-  currency: z.string(),
-  last_payment_error: z.object({
-    message: z.string().nullable(),
-    type: z.string().nullable(),
-  }).nullable(),
   metadata: z.record(z.string()).optional(),
 })
 
 const CustomerSubscriptionTrialWillEndSchema = z.object({
   id: z.string(),
   customer: z.string(),
-  status: z.string(),
   trial_end: z.number(),
-  items: z.object({
-    data: z.array(z.object({
-      price: z.object({
-        id: z.string(),
-        lookup_key: z.string().nullable(),
-        unit_amount: z.number().nullable(),
-        metadata: z.record(z.string()).optional(),
-        product: z.object({
-          id: z.string(),
-          name: z.string(),
-          metadata: z.record(z.string()).optional(),
-        }).optional(),
-      }).optional(),
-    })),
-  }),
   metadata: z.record(z.string()).optional(),
-  current_period_start: z.number(),
-  current_period_end: z.number(),
-  trial_start: z.number(),
 })
 
-const CustomerSubscriptionDeletedSchema = z.object({
+const InvoiceCreatedSchema = z.object({
   id: z.string(),
   customer: z.string(),
-  status: z.string(),
-  items: z.object({
-    data: z.array(z.object({
-      price: z.object({
-        id: z.string(),
-        lookup_key: z.string().nullable(),
-        unit_amount: z.number().nullable(),
-        metadata: z.record(z.string()).optional(),
-        product: z.object({
-          id: z.string(),
-          name: z.string(),
-          metadata: z.record(z.string()).optional(),
-        }).optional(),
-      }).optional(),
-    })),
-  }),
+  subscription: z.string().optional(),
   metadata: z.record(z.string()).optional(),
-  current_period_start: z.number(),
-  current_period_end: z.number(),
+})
+
+const InvoicePaymentSucceededSchema = z.object({
+  id: z.string(),
+  customer: z.string(),
+  subscription: z.string().optional(),
+  metadata: z.record(z.string()).optional(),
+})
+
+const InvoicePaymentFailedSchema = z.object({
+  id: z.string(),
+  customer: z.string(),
+  subscription: z.string().optional(),
+  metadata: z.record(z.string()).optional(),
+})
+
+const CheckoutSessionCompletedSchema = z.object({
+  id: z.string(),
+  customer: z.string(),
+  metadata: z.record(z.string()).optional(),
+})
+
+const PaymentIntentSucceededSchema = z.object({
+  id: z.string(),
+  customer: z.string(),
+  metadata: z.record(z.string()).optional(),
+})
+
+const PaymentIntentPaymentFailedSchema = z.object({
+  id: z.string(),
+  customer: z.string(),
+  metadata: z.record(z.string()).optional(),
 })
 
 const ChargeSucceededSchema = z.object({
   id: z.string(),
   customer: z.string(),
-  amount: z.number(),
-  currency: z.string(),
   metadata: z.record(z.string()).optional(),
 })
 
 const ChargeFailedSchema = z.object({
   id: z.string(),
   customer: z.string(),
-  amount: z.number(),
-  currency: z.string(),
-  failure_code: z.string(),
-  failure_message: z.string(),
   metadata: z.record(z.string()).optional(),
 })
 
@@ -261,12 +147,6 @@ const PaymentMethodAttachedSchema = z.object({
   id: z.string(),
   customer: z.string(),
   type: z.string(),
-  card: z.object({
-    brand: z.string(),
-    last4: z.string(),
-    exp_month: z.number(),
-    exp_year: z.number(),
-  }).nullable(),
   metadata: z.record(z.string()).optional(),
 })
 
@@ -337,20 +217,6 @@ function getAIGenerationLimits(plan: 'FREE' | 'PRO' | 'TEAM' | 'ENTERPRISE'): { 
   }
 }
 
-// Helper function to log webhook events
-async function logWebhookEvent(eventType: string, data: any, status: 'success' | 'error' = 'success', error?: any) {
-  const logData = {
-    eventType,
-    status,
-    timestamp: new Date().toISOString(),
-    data: status === 'error' ? { error: error.message } : data,
-  }
-  
-  // Cache webhook event for debugging
-  await CacheService.set(`webhook:${eventType}:${Date.now()}`, logData, { ttl: 86400 }) // 24 hours
-  
-}
-
 export async function POST(req: NextRequest) {
   const startTime = Date.now()
   
@@ -364,7 +230,7 @@ export async function POST(req: NextRequest) {
     const signature = headersList.get('stripe-signature')
 
     if (!signature) {
-      await logWebhookEvent('missing_signature', { error: 'No signature provided' }, 'error')
+      console.error('Missing Stripe signature')
       return NextResponse.json({ error: 'No signature' }, { status: 400 })
     }
 
@@ -373,7 +239,7 @@ export async function POST(req: NextRequest) {
     try {
       event = stripe.webhooks.constructEvent(body, signature, webhookSecret!)
     } catch (err: any) {
-      await logWebhookEvent('signature_verification_failed', { error: err.message }, 'error')
+      console.error('Stripe signature verification failed:', err.message)
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
     }
 
@@ -455,16 +321,16 @@ export async function POST(req: NextRequest) {
           break
 
         default:
-          await logWebhookEvent(type, { message: 'Unhandled event type' }, 'success')
+          console.log('Unhandled Stripe event type:', type)
       }
 
       const duration = Date.now() - startTime
-      await logWebhookEvent(type, { duration, processed: true }, 'success')
+      console.log(`Stripe webhook processed: ${type} in ${duration}ms`)
       
       return NextResponse.json({ received: true, duration })
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-      await logWebhookEvent(type, { error: errorMessage }, 'error', error)
+      console.error(`Stripe webhook error for ${type}:`, errorMessage, error)
       throw error
     }
   } catch (error) {
@@ -476,18 +342,17 @@ async function handleCustomerCreated(customerData: any) {
   try {
     const validatedData = CustomerCreatedSchema.parse(customerData)
     
-    // Find user by email and update Stripe customer ID
+    // Find user by email and update with Stripe customer ID
     if (validatedData.email) {
-      const supabase = await getSupabaseClient()
-      await supabase
-        .from('users')
-        .update({ stripe_customer_id: validatedData.id })
-        .eq('email', validatedData.email)
-      
+      await db.user.update({
+        where: { email: validatedData.email },
+        data: { stripeCustomerId: validatedData.id }
+      })
     }
     
-    await logWebhookEvent('customer.created', validatedData)
+    console.log('Customer created:', validatedData.id)
   } catch (error) {
+    console.error('Failed to handle customer created:', error)
     throw error
   }
 }
@@ -496,18 +361,17 @@ async function handleCustomerUpdated(customerData: any) {
   try {
     const validatedData = CustomerUpdatedSchema.parse(customerData)
     
-    // Update user record if email/name changed
+    // Update user email if changed
     if (validatedData.email) {
-      const supabase = await getSupabaseClient()
-      await supabase
-        .from('users')
-        .update({ stripe_customer_id: validatedData.id })
-        .eq('email', validatedData.email)
-      
+      await db.user.updateMany({
+        where: { stripeCustomerId: validatedData.id },
+        data: { email: validatedData.email }
+      })
     }
     
-    await logWebhookEvent('customer.updated', validatedData)
+    console.log('Customer updated:', validatedData.id)
   } catch (error) {
+    console.error('Failed to handle customer updated:', error)
     throw error
   }
 }
@@ -517,14 +381,14 @@ async function handleCustomerDeleted(customerData: any) {
     const validatedData = CustomerDeletedSchema.parse(customerData)
     
     // Remove Stripe customer ID from user record
-    const supabase = await getSupabaseClient()
-    await supabase
-      .from('users')
-      .update({ stripe_customer_id: null })
-      .eq('stripe_customer_id', validatedData.id)
+    await db.user.updateMany({
+      where: { stripeCustomerId: validatedData.id },
+      data: { stripeCustomerId: null }
+    })
     
-    await logWebhookEvent('customer.deleted', validatedData)
+    console.log('Customer deleted:', validatedData.id)
   } catch (error) {
+    console.error('Failed to handle customer deleted:', error)
     throw error
   }
 }
@@ -535,19 +399,16 @@ async function handleSubscriptionCreated(subscriptionData: any) {
     const plan = determinePlanFromSubscription(validatedData)
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
     
-    // Update user's plan and Stripe customer ID
-    const supabase = await getSupabaseClient()
-      await supabase
-        .from('users')
-        .update({
-          plan,
-          ai_generations_used: aiGenerationsUsed,
-          ai_generations_limit: aiGenerationsLimit,
-        })
-        .eq('stripe_customer_id', validatedData.customer)
+    // Update user plan and AI generation limits
+    await updateUserFromStripe(validatedData.customer, {
+      plan: plan as any,
+      aiGenerationsUsed: aiGenerationsUsed,
+      aiGenerationsLimit: aiGenerationsLimit
+    })
     
-    await logWebhookEvent('subscription.created', { ...validatedData, plan, aiGenerationsLimit })
+    console.log('Subscription created:', validatedData.id, 'Plan:', plan)
   } catch (error) {
+    console.error('Failed to handle subscription created:', error)
     throw error
   }
 }
@@ -558,19 +419,16 @@ async function handleSubscriptionUpdated(subscriptionData: any) {
     const plan = determinePlanFromSubscription(validatedData)
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
     
-    // Update user's plan
-    const supabase = await getSupabaseClient()
-      await supabase
-        .from('users')
-        .update({
-          plan,
-          ai_generations_used: aiGenerationsUsed,
-          ai_generations_limit: aiGenerationsLimit,
-        })
-        .eq('stripe_customer_id', validatedData.customer)
+    // Update user plan and AI generation limits
+    await updateUserFromStripe(validatedData.customer, {
+      plan: plan as any,
+      aiGenerationsUsed: aiGenerationsUsed,
+      aiGenerationsLimit: aiGenerationsLimit
+    })
     
-    await logWebhookEvent('subscription.updated', { ...validatedData, plan, aiGenerationsLimit })
+    console.log('Subscription updated:', validatedData.id, 'Plan:', plan)
   } catch (error) {
+    console.error('Failed to handle subscription updated:', error)
     throw error
   }
 }
@@ -580,20 +438,16 @@ async function handleSubscriptionDeleted(subscriptionData: any) {
     const validatedData = SubscriptionDeletedSchema.parse(subscriptionData)
     const { used: aiGenerationsUsed, limit: aiGenerationsLimit } = getAIGenerationLimits('FREE')
     
-    // Downgrade user to free plan
-    const supabase = await getSupabaseClient()
-      await supabase
-        .from('users')
-        .update({
-          plan: 'FREE',
-          ai_generations_used: aiGenerationsUsed,
-          ai_generations_limit: aiGenerationsLimit,
-          stripe_customer_id: null,
-        })
-        .eq('stripe_customer_id', validatedData.customer)
+    // Reset user to FREE plan
+    await updateUserFromStripe(validatedData.customer, {
+      plan: 'FREE',
+      aiGenerationsUsed: aiGenerationsUsed,
+      aiGenerationsLimit: aiGenerationsLimit
+    })
     
-    await logWebhookEvent('subscription.deleted', validatedData)
+    console.log('Subscription deleted:', validatedData.id, 'User reset to FREE plan')
   } catch (error) {
+    console.error('Failed to handle subscription deleted:', error)
     throw error
   }
 }
@@ -602,10 +456,17 @@ async function handleSubscriptionTrialWillEnd(subscriptionData: any) {
   try {
     const validatedData = CustomerSubscriptionTrialWillEndSchema.parse(subscriptionData)
     
-    // Send trial ending notification
-    // This would integrate with your notification system
-    await logWebhookEvent('subscription.trial_will_end', validatedData)
+    // Get user for notification
+    const user = await db.user.findFirst({
+      where: { stripeCustomerId: validatedData.customer }
+    })
+    
+    if (user) {
+      // TODO: Implement notification system
+      console.log('Trial ending notification for user:', user.email, 'Subscription:', validatedData.id)
+    }
   } catch (error) {
+    console.error('Failed to handle subscription trial will end:', error)
     throw error
   }
 }
@@ -614,8 +475,9 @@ async function handleInvoiceCreated(invoiceData: any) {
   try {
     const validatedData = InvoiceCreatedSchema.parse(invoiceData)
     
-    await logWebhookEvent('invoice.created', validatedData)
+    console.log('Invoice created:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle invoice created:', error)
     throw error
   }
 }
@@ -624,25 +486,21 @@ async function handlePaymentSucceeded(invoiceData: any) {
   try {
     const validatedData = InvoicePaymentSucceededSchema.parse(invoiceData)
     
-    // Reset AI generation limits for the month based on subscription
     if (validatedData.subscription) {
       // Fetch the subscription to determine plan limits
       const subscription = await stripe.subscriptions.retrieve(validatedData.subscription)
       const plan = determinePlanFromSubscription(subscription)
       const { limit: aiGenerationsLimit } = getAIGenerationLimits(plan)
       
-      const supabase = await getSupabaseClient()
-      await supabase
-        .from('users')
-        .update({
-          ai_generations_used: 0,
-          ai_generations_limit: aiGenerationsLimit,
-        })
-        .eq('stripe_customer_id', validatedData.customer)
+      // Update user AI generation limits on successful payment
+      await updateUserFromStripe(validatedData.customer, {
+        aiGenerationsLimit: aiGenerationsLimit
+      })
       
-      await logWebhookEvent('invoice.payment_succeeded', { ...validatedData, aiGenerationsLimit })
+      console.log('Payment succeeded:', validatedData.id, 'Plan:', plan)
     }
   } catch (error) {
+    console.error('Failed to handle payment succeeded:', error)
     throw error
   }
 }
@@ -651,10 +509,11 @@ async function handlePaymentFailed(invoiceData: any) {
   try {
     const validatedData = InvoicePaymentFailedSchema.parse(invoiceData)
     
-    await logWebhookEvent('invoice.payment_failed', validatedData)
+    console.log('Payment failed:', validatedData.id, 'Customer:', validatedData.customer)
     
-    // Could implement notification system here
+    // TODO: Implement payment failure notification system
   } catch (error) {
+    console.error('Failed to handle payment failed:', error)
     throw error
   }
 }
@@ -663,17 +522,19 @@ async function handleCheckoutCompleted(sessionData: any) {
   try {
     const validatedData = CheckoutSessionCompletedSchema.parse(sessionData)
     
-    // Create a project from checkout session if needed
     if (validatedData.metadata?.projectId) {
-      const supabase = await getSupabaseClient()
-      await supabase
-        .from('projects')
-        .update({ is_published: true })
-        .eq('id', validatedData.metadata.projectId)
+      // Update project if this was a project-related checkout
+      await db.project.update({
+        where: { id: validatedData.metadata.projectId },
+        data: { updatedAt: new Date() }
+      })
+      
+      console.log('Checkout completed for project:', validatedData.metadata.projectId)
     }
     
-    await logWebhookEvent('checkout.session.completed', validatedData)
+    console.log('Checkout session completed:', validatedData.id)
   } catch (error) {
+    console.error('Failed to handle checkout completed:', error)
     throw error
   }
 }
@@ -682,8 +543,9 @@ async function handlePaymentIntentSucceeded(paymentIntentData: any) {
   try {
     const validatedData = PaymentIntentSucceededSchema.parse(paymentIntentData)
     
-    await logWebhookEvent('payment_intent.succeeded', validatedData)
+    console.log('Payment intent succeeded:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle payment intent succeeded:', error)
     throw error
   }
 }
@@ -692,8 +554,9 @@ async function handlePaymentIntentPaymentFailed(paymentIntentData: any) {
   try {
     const validatedData = PaymentIntentPaymentFailedSchema.parse(paymentIntentData)
     
-    await logWebhookEvent('payment_intent.payment_failed', validatedData)
+    console.log('Payment intent payment failed:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle payment intent payment failed:', error)
     throw error
   }
 }
@@ -702,8 +565,9 @@ async function handleChargeSucceeded(chargeData: any) {
   try {
     const validatedData = ChargeSucceededSchema.parse(chargeData)
     
-    await logWebhookEvent('charge.succeeded', validatedData)
+    console.log('Charge succeeded:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle charge succeeded:', error)
     throw error
   }
 }
@@ -712,8 +576,9 @@ async function handleChargeFailed(chargeData: any) {
   try {
     const validatedData = ChargeFailedSchema.parse(chargeData)
     
-    await logWebhookEvent('charge.failed', validatedData)
+    console.log('Charge failed:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle charge failed:', error)
     throw error
   }
 }
@@ -722,8 +587,9 @@ async function handlePaymentMethodAttached(paymentMethodData: any) {
   try {
     const validatedData = PaymentMethodAttachedSchema.parse(paymentMethodData)
     
-    await logWebhookEvent('payment_method.attached', validatedData)
+    console.log('Payment method attached:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle payment method attached:', error)
     throw error
   }
 }
@@ -732,8 +598,9 @@ async function handlePaymentMethodDetached(paymentMethodData: any) {
   try {
     const validatedData = PaymentMethodDetachedSchema.parse(paymentMethodData)
     
-    await logWebhookEvent('payment_method.detached', validatedData)
+    console.log('Payment method detached:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle payment method detached:', error)
     throw error
   }
 }
@@ -742,8 +609,9 @@ async function handlePaymentMethodUpdated(paymentMethodData: any) {
   try {
     const validatedData = PaymentMethodUpdatedSchema.parse(paymentMethodData)
     
-    await logWebhookEvent('payment_method.updated', validatedData)
+    console.log('Payment method updated:', validatedData.id, 'Customer:', validatedData.customer)
   } catch (error) {
+    console.error('Failed to handle payment method updated:', error)
     throw error
   }
 }

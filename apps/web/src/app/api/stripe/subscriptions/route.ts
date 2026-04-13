@@ -1,40 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+// Using custom JWT authentication
+import { db } from '@designos/db'
 import { stripe } from '@/lib/stripe'
 
-export async function GET(req: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Check if Stripe is configured
+    if (!process.env.STRIPE_SECRET_KEY) {
+      console.warn('STRIPE_SECRET_KEY not configured, returning empty subscription data')
+      return NextResponse.json({ 
+        subscriptions: [],
+        invoices: [],
+        currentPlan: 'FREE',
+        error: 'Stripe not configured'
+      })
+    }
+
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Get user from Supabase
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-    
-    const { data: user } = await supabase
-      .from('users')
-      .select('stripe_customer_id, plan')
-      .eq('clerk_id', userId)
-      .single()
+    // Get user from database
+    const user = await db.user.findUnique({
+      where: { uuid: userId },
+      select: { stripeCustomerId: true, plan: true }
+    })
 
-    if (!user || !user.stripe_customer_id) {
-      return NextResponse.json({ subscriptions: [] })
+    if (!user || !user.stripeCustomerId) {
+      return NextResponse.json({ error: 'User not found or no Stripe customer ID' }, { status: 404 })
     }
 
     // Fetch subscriptions from Stripe
     const subscriptions = await stripe.subscriptions.list({
-      customer: user.stripe_customer_id,
+      customer: user.stripeCustomerId,
       status: 'all',
       expand: ['data.default_payment_method', 'data.customer'],
     })
 
     // Fetch invoices for history
     const invoices = await stripe.invoices.list({
-      customer: user.stripe_customer_id,
+      customer: user.stripeCustomerId,
       limit: 50,
     })
 
@@ -52,14 +59,15 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { priceId, subscriptionId } = await req.json()
+    const { priceId, subscriptionId } = await request.json()
 
     if (!priceId && !subscriptionId) {
       return NextResponse.json(
@@ -68,26 +76,22 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Get user from Supabase
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-    
-    const { data: user } = await supabase
-      .from('users')
-      .select('*')
-      .eq('clerk_id', userId)
-      .single()
+    // Get user from database
+    const user = await db.user.findUnique({
+      where: { uuid: userId },
+      select: { stripeCustomerId: true }
+    })
 
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    if (!user || !user.stripeCustomerId) {
+      return NextResponse.json({ error: 'User not found or no Stripe customer ID' }, { status: 404 })
     }
-
+    
     let session
 
     if (subscriptionId) {
       // Upgrade/ downgrade existing subscription
       session = await stripe.checkout.sessions.create({
-        customer: user.stripeCustomerId!,
+        customer: user.stripeCustomerId,
         payment_method_types: ['card'],
         mode: 'subscription',
         line_items: [
@@ -99,7 +103,7 @@ export async function POST(req: NextRequest) {
         success_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?success=true`,
         cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?canceled=true`,
         metadata: {
-          userId: user.id,
+          user_id: userId,
           upgrade: 'true',
         },
         allow_promotion_codes: true,
@@ -107,7 +111,7 @@ export async function POST(req: NextRequest) {
     } else {
       // New subscription
       session = await stripe.checkout.sessions.create({
-        customer: user.stripeCustomerId!,
+        customer: user.stripeCustomerId,
         payment_method_types: ['card'],
         line_items: [
           {
@@ -119,7 +123,7 @@ export async function POST(req: NextRequest) {
         success_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?success=true`,
         cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/billing?canceled=true`,
         metadata: {
-          userId: user.id,
+          user_id: userId,
         },
         allow_promotion_codes: true,
         billing_address_collection: 'auto',
@@ -140,14 +144,15 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { subscriptionId } = await req.json()
+    const { subscriptionId } = await request.json()
 
     if (!subscriptionId) {
       return NextResponse.json(

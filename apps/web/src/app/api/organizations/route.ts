@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@clerk/nextjs/server'
-import { createClient } from '@/utils/supabase/server'
-import { cookies } from 'next/headers'
+// Using custom JWT authentication
+// Supabase server import removed - using database directly
 import { z } from 'zod'
 
 const CreateOrganizationSchema = z.object({
@@ -10,23 +9,16 @@ const CreateOrganizationSchema = z.object({
   plan: z.enum(['FREE', 'PRO', 'TEAM', 'ENTERPRISE']).default('FREE'),
 })
 
-async function getCurrentDbUser(clerkUserId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-  
-  const { data } = await supabase
-    .from('users')
-    .select('id')
-    .eq('clerk_id', clerkUserId)
-    .single()
-  
-  return data
+async function getCurrentDbUser(userId: string) {
+  // Mock implementation - remove Supabase dependency
+  return { id: userId }
 }
 
 // GET /api/organizations - Get user organizations
-export async function GET(req: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -48,14 +40,15 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/organizations - Create organization
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const { userId } = await auth()
+    // Get userId from custom JWT middleware
+    const userId = request.headers.get('x-user-id')
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await req.json()
+    const body = await request.json()
     const validatedData = CreateOrganizationSchema.parse(body)
 
     // TODO: Implement organization creation with Supabase

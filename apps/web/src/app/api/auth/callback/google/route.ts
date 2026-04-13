@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@designos/db'
-import { exchangeCodeForToken, getUserInfo, normalizeUserData, verifyOAuthState } from '@/lib/auth/oauth-utils'
+import crypto from 'crypto'
+// Supabase server import removed - using database directly
+import { cookies } from 'next/headers'
+import { createAdminClient } from '@/utils/supabase/server'
+import { exchangeCodeForToken, getUserInfo, normalizeUserData, verifyOAuthState, oauthProviders } from '@/lib/auth/oauth-utils'
 import { generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
+
+// Helper function to generate UUID
+function generateUUID(): string {
+  return crypto.randomUUID()
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -25,12 +33,34 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    // Get stored state and code verifier
+    // Get stored state
     const storedState = req.cookies.get('oauth_state')?.value
-    const codeVerifier = req.cookies.get('oauth_code_verifier')?.value
 
-    // Verify state to prevent CSRF
-    if (!storedState || !verifyOAuthState(state.split('|')[0], storedState)) {
+    console.log('=== OAuth State Debug ===')
+    console.log('Received state from URL:', state)
+    console.log('Stored state from cookie:', storedState)
+
+    // Parse stored state to extract code verifier
+    const [statePart, _provider, codeVerifier] = storedState?.split('|') || []
+
+    console.log('Parsed state parts:')
+    console.log('- statePart:', statePart)
+    console.log('- provider:', _provider)
+    console.log('- codeVerifier:', codeVerifier)
+
+    // Verify state to prevent CSRF - simplified validation
+    // Google returns the full state, so we compare with stored state directly
+    const isValidState = state === storedState || (statePart && verifyOAuthState(state, statePart))
+    
+    console.log('State validation:')
+    console.log('- received state:', state)
+    console.log('- stored state:', storedState)
+    console.log('- is valid:', isValidState)
+
+    if (!storedState || !isValidState) {
+      console.error('OAuth state verification failed!')
+      console.error('- Missing stored state:', !storedState)
+      console.error('- State mismatch:', state !== storedState)
       return NextResponse.redirect(
         new URL('/sign-in?error=invalid_oauth_state', req.url)
       )
@@ -39,10 +69,19 @@ export async function GET(req: NextRequest) {
     // Exchange code for tokens
     const tokenData = await exchangeCodeForToken('google', code, codeVerifier)
 
+    console.log('=== Token Exchange Debug ===')
+    console.log('Token data received:', tokenData)
+
     // Get user information
     const userData = await getUserInfo('google', tokenData.access_token)
 
+    console.log('=== Google User Data Debug ===')
+    console.log('Raw user data from Google:', userData)
+
     if (!userData || !userData.email) {
+      console.error('Failed to get user info or missing email')
+      console.error('- userData is null:', !userData)
+      console.error('- email is missing:', !userData?.email)
       return NextResponse.redirect(
         new URL('/sign-in?error=failed_to_get_user_info', req.url)
       )
@@ -51,105 +90,227 @@ export async function GET(req: NextRequest) {
     // Normalize user data
     const normalizedUser = normalizeUserData('google', userData)
 
-    // Find or create user
-    let user = await db?.user.findUnique({
-      where: { email: normalizedUser.email.toLowerCase() },
-      select: {
-        uuid: true,
-        email: true,
-        name: true,
-        plan: true,
-        emailVerified: true,
-        authProvider: true
-      }
-    })
+    // Initialize Supabase admin client for consistent access
+    const supabase = createAdminClient()
 
-    if (!user) {
-      // Create new user
-      user = await db?.user.create({
-        data: {
+    // Find or create user
+    
+    const { data: existingUser, error: lookupError } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', normalizedUser.email.toLowerCase())
+      .single()
+
+    if (lookupError) {
+      console.error('Database lookup error:', lookupError)
+    } else {
+      console.log('=== OAuth User Lookup ===')
+      console.log('Existing user found:', existingUser)
+    }
+
+    let user
+    if (!existingUser) {
+      const userUUID = generateUUID()
+
+      // Create new user with proper snake_case field names
+      const { data: newUser, error: createError } = await supabase
+        .from('users')
+        .insert({
+          id: generateUUID(), // Primary key
+          uuid: userUUID,
           email: normalizedUser.email.toLowerCase(),
           name: normalizedUser.name || normalizedUser.email.split('@')[0],
-          authProvider: 'google',
-          emailVerified: true, // Google verifies email
           plan: 'FREE',
-          aiGenerationsUsed: 0,
-          aiGenerationsLimit: 10
-        },
-        select: {
-          uuid: true,
-          email: true,
-          name: true,
-          plan: true,
-          emailVerified: true,
-          authProvider: true
-        }
-      })
-    } else if (user.authProvider !== 'google') {
-      // User exists with different auth provider
-      return NextResponse.redirect(
-        new URL('/sign-in?error=account_exists_with_different_provider', req.url)
-      )
+          authprovider: 'google',
+          emailverified: true,
+          aigenerationsused: 0,
+          aigenerationslimit: 10
+        })
+        .select()
+        .single()
+
+      if (createError) {
+        console.error('Error creating user:', createError)
+        return NextResponse.redirect(
+          new URL('/sign-in?error=user_creation_failed', req.url)
+        )
+      }
+      console.log('=== OAuth User Creation ===')
+      console.log('New user created:', newUser)
+      console.log('User UUID for JWT:', userUUID)
+      user = newUser
+    } else {
+      user = existingUser
     }
 
-    // Check if social account already exists
-    const existingSocialAccount = await db?.socialAccount.findUnique({
-      where: {
-        provider_userId: normalizedUser.providerId,
-        provider: 'google'
-      }
-    })
+    // Generate JWT tokens for session management
+    const callbackAccessToken = generateAccessToken(user.uuid, user.email)
+    const callbackRefreshToken = generateRefreshToken(user.uuid)
 
-    if (!existingSocialAccount) {
-      // Link social account
-      await db?.socialAccount.create({
-        data: {
-          userId: user!.uuid,
-          provider: 'google',
-          providerUserId: normalizedUser.providerId,
-          providerEmail: normalizedUser.providerEmail,
-          providerData: normalizedUser.providerData
-        }
-      })
-    }
-
-    // Generate JWT tokens
-    const accessToken = generateAccessToken(user.uuid, user.email)
-    const refreshToken = generateRefreshToken(user.uuid)
-
-    // Create session record
-    const deviceFingerprint = generateDeviceFingerprint(req.headers.get('user-agent') || '', 'unknown')
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days for social login
-
-    await db?.userSession.create({
-      data: {
-        userId: user.uuid,
-        tokenHash: hashToken(accessToken),
-        refreshTokenHash: hashToken(refreshToken),
-        deviceFingerprint,
-        ipAddress: 'unknown',
-        userAgent: req.headers.get('user-agent') || '',
-        expiresAt
-      }
-    })
-
-    // Clear OAuth cookies
+    // Create response and set auth cookies
     const response = NextResponse.redirect(
       new URL('/dashboard', req.url)
     )
 
+    // Clear OAuth cookies
     response.cookies.delete('oauth_state')
     response.cookies.delete('oauth_code_verifier')
 
-    // Set auth cookies
-    response.cookies.set(COOKIE_CONFIG.accessToken.name, accessToken, COOKIE_CONFIG.accessToken.options)
-    response.cookies.set(COOKIE_CONFIG.refreshToken.name, refreshToken, COOKIE_CONFIG.refreshToken.options)
+    // Set authentication cookies
+    response.cookies.set(COOKIE_CONFIG.accessToken.name, callbackAccessToken, COOKIE_CONFIG.accessToken.options)
+    response.cookies.set(COOKIE_CONFIG.refreshToken.name, callbackRefreshToken, COOKIE_CONFIG.refreshToken.options)
 
     return response
 
   } catch (error) {
     console.error('Google OAuth callback error:', error)
 
+    return NextResponse.redirect(
+      new URL('/sign-in?error=oauth_callback_failed', req.url)
+    )
+  }
+}
+
+// Handle POST requests from OAuth provider (Google sends POST)
+export async function POST(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url)
+    const code = searchParams.get('code')
+    const state = searchParams.get('state')
+    const error = searchParams.get('error')
+
+    // Handle OAuth errors
+    if (error) {
+      console.error('Google OAuth error:', error)
+      return NextResponse.redirect(
+        new URL(`/sign-in?error=${encodeURIComponent('Google authentication failed')}`, req.url)
+      )
+    }
+
+    if (!code || !state) {
+      return NextResponse.redirect(
+        new URL('/sign-in?error=missing_oauth_params', req.url)
+      )
+    }
+
+    // Get stored state
+    const storedState = req.cookies.get('oauth_state')?.value
+
+    console.log('=== OAuth POST Callback Debug ===')
+    console.log('Received state from URL:', state)
+    console.log('Stored state from cookie:', storedState)
+
+    // Verify state to prevent CSRF
+    const [statePart, _provider, codeVerifier] = storedState?.split('|') || []
+    const isValidState = state === storedState || (statePart && verifyOAuthState(state, statePart))
+
+    console.log('State validation:')
+    console.log('- received state:', state)
+    console.log('- stored state:', storedState)
+    console.log('- is valid:', isValidState)
+
+    if (!storedState || !isValidState) {
+      console.error('OAuth state verification failed!')
+      console.error('- Missing stored state:', !storedState)
+      console.error('- State mismatch:', state !== storedState)
+      return NextResponse.redirect(
+        new URL('/sign-in?error=invalid_state', req.url)
+      )
+    }
+
+    // Exchange code for tokens
+    const { postAccessToken, postRefreshToken } = await exchangeCodeForToken('google', code, codeVerifier || '')
+
+    // Get user info from Google
+    const userData = await getUserInfo('google', postAccessToken)
+
+    if (!userData || !userData.email) {
+      console.error('Failed to get user info or missing email')
+      return NextResponse.redirect(
+        new URL('/sign-in?error=failed_to_get_user_info', req.url)
+      )
+    }
+
+    // Normalize user data
+    const normalizedUser = normalizeUserData('google', userData)
+
+    console.log('=== Normalized User Data ===')
+    console.log('Normalized user data:', normalizedUser)
+
+    // Initialize Supabase admin client for consistent access
+    const supabase = createAdminClient()
+
+    // Check if user already exists
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', normalizedUser.email.toLowerCase())
+      .single()
+
+    let user
+    if (!existingUser) {
+      console.log('Creating new user with data:', {
+        id: generateUUID(),
+        uuid: generateUUID(),
+        email: normalizedUser.email.toLowerCase(),
+        name: normalizedUser.name || normalizedUser.email.split('@')[0],
+        plan: 'FREE'
+      })
+
+      // Create new user with proper snake_case field names
+      const { data: newUser, error: createError } = await supabase
+        .from('users')
+        .insert({
+          id: generateUUID(), // Primary key
+          uuid: generateUUID(),
+          email: normalizedUser.email.toLowerCase(),
+          name: normalizedUser.name || normalizedUser.email.split('@')[0],
+          plan: 'FREE',
+          authprovider: 'google',
+          emailverified: true,
+          aigenerationsused: 0,
+          aigenerationslimit: 10
+        })
+        .select()
+        .single()
+
+      if (createError) {
+        console.error('Error creating new user:', {
+          message: createError.message,
+          details: createError.details,
+          hint: createError.hint,
+          code: createError.code
+        })
+        return NextResponse.redirect(
+          new URL('/sign-in?error=user_creation_failed', req.url)
+        )
+      }
+      user = newUser
+    } else {
+      user = existingUser
+    }
+
+    // Generate JWT tokens for session management
+    const callbackAccessToken = generateAccessToken(user.uuid, user.email)
+    const callbackRefreshToken = generateRefreshToken(user.uuid)
+
+    // Create response and set auth cookies
+    const response = NextResponse.redirect(
+      new URL('/dashboard', req.url)
+    )
+
+    // Clear OAuth cookies
+    response.cookies.delete('oauth_state')
+    response.cookies.delete('oauth_code_verifier')
+
+    // Set authentication cookies
+    response.cookies.set(COOKIE_CONFIG.accessToken.name, callbackAccessToken, COOKIE_CONFIG.accessToken.options)
+    response.cookies.set(COOKIE_CONFIG.refreshToken.name, callbackRefreshToken, COOKIE_CONFIG.refreshToken.options)
+
+    return response
+
+  } catch (error) {
+    console.error('Google OAuth callback error:', error)
     return NextResponse.redirect(
       new URL('/sign-in?error=oauth_callback_failed', req.url)
     )

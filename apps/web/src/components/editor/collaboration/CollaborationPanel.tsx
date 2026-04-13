@@ -26,7 +26,7 @@ interface User {
 
 interface Comment {
   id: string;
-  userId: string;
+  user_id: string;
   userName: string;
   content: string;
   timestamp: Date;

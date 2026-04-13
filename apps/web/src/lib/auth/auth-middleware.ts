@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAccessToken, COOKIE_CONFIG } from './auth-utils'
-import { db } from '@designos/db'
+import { createClient } from '@/utils/supabase/server'
+import { cookies } from 'next/headers'
 
 // Public routes that don't require authentication
 const publicRoutes = [
@@ -31,20 +32,16 @@ export const getUserFromToken = async (token: string) => {
     const decoded = validateAccessToken(token)
     
     // Verify user exists in database
-    const user = await db?.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        avatar: true,
-        plan: true,
-        emailVerified: true,
-        authProvider: true
-      }
-    })
+    const cookieStore = await cookies()
+    const supabase = createClient(cookieStore)
+    
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('uuid, email, name, avatar, plan, emailverified, authprovider')
+      .eq('uuid', decoded.user_id)
+      .single()
 
-    if (!user) {
+    if (error || !user) {
       return null
     }
 
@@ -89,7 +86,7 @@ export const authMiddleware = async (req: NextRequest) => {
 
   // Add user info to request headers for API routes
   const response = NextResponse.next()
-  response.headers.set('x-user-id', user.id)
+  response.headers.set('x-user-id', user.uuid)
   response.headers.set('x-user-email', user.email)
   response.headers.set('x-user-plan', user.plan)
 

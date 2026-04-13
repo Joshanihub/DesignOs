@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { useUser } from '@clerk/nextjs'
+// Using custom useAuth hook
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -42,7 +43,7 @@ const steps = [
 ]
 
 export default function OnboardingPage() {
-  const { user, isSignedIn } = useUser()
+  const { user, isSignedIn } = useUnifiedAuth()
   const router = useRouter()
   const { toast } = useToast()
   const { announce } = useScreenReader()
@@ -86,7 +87,7 @@ export default function OnboardingPage() {
     return (
       <>
         <SkipLink />
-        <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+        <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-xl shadow-xl p-8">
               <SkeletonAuthForm />
@@ -306,7 +307,7 @@ export default function OnboardingPage() {
         {/* Dynamic announcements will go here */}
       </div>
       
-      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-xl shadow-xl">
             {/* Progress Bar */}

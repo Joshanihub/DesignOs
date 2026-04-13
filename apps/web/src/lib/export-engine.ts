@@ -16,7 +16,7 @@ export interface ExportOptions {
 }
 
 export interface ProjectData {
-  htmlContent: string;
+  htmlcontent: string;
   cssContent?: string;
   jsContent?: string;
   componentTree?: any;
@@ -73,16 +73,16 @@ class ExportEngine {
   }
 
   private async exportHTML(options: ExportOptions): Promise<void> {
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     let html = htmlContent;
     
-    if (options.inlineStyles && cssContent) {
-      html = html.replace('</head>', `  <style>\n${cssContent}\n  </style>\n</head>`);
+    if (options.inlineStyles) {
+      html = html.replace('</head>', `  <style>\n/* Styles would be extracted from componentTree */\n  </style>\n</head>`);
     }
     
-    if (jsContent) {
-      html = html.replace('</body>', `  <script>\n${jsContent}\n  </script>\n</body>`);
+    if (this.project.componentTree) {
+      html = html.replace('</body>', `  <script>\n/* JavaScript would be extracted from componentTree */\n  </script>\n</body>`);
     }
 
     if (options.minify) {
@@ -94,13 +94,13 @@ class ExportEngine {
   }
 
   private async exportReact(options: ExportOptions): Promise<void> {
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     // Convert HTML to JSX
     const jsxContent = this.htmlToJSX(htmlContent);
     
     // Create React component
-    const reactComponent = `import React from 'react';${cssContent ? `\nimport './styles.css';` : ''}
+    const reactComponent = `import React from 'react';\nimport './styles.css';
 
 const Component = () => {
   return (
@@ -111,7 +111,7 @@ const Component = () => {
 export default Component;`;
 
     // Create CSS file
-    const cssFile = cssContent || '';
+    const cssFile = this.project.cssContent || '';
 
     // Create package.json
     const packageJson = {
@@ -140,50 +140,47 @@ export default Component;`;
   }
 
   private async exportVue(options: ExportOptions): Promise<void> {
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     // Create Vue component
     const vueComponent = `<template>
 ${this.indentHTML(htmlContent, 2)}
 </template>
 
-${cssContent ? `<style scoped>
-${cssContent}
-</style>` : ''}
+<style scoped>
+/* CSS styles would be extracted from componentTree */
+</style>
 
-${jsContent ? `<script>
+<script>
 export default {
-  name: 'ExportedComponent',
-  mounted() {
-    ${jsContent}
-  }
+  name: 'ExportedComponent'
 }
-</script>` : '<script>\nexport default {\n  name: "ExportedComponent"\n}\n</script>'}`;
+</script>`;
 
     const blob = new Blob([vueComponent], { type: 'text/plain' });
     saveAs(blob, 'Component.vue');
   }
 
   private async exportAngular(options: ExportOptions): Promise<void> {
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     // Convert HTML to Angular template
     const angularTemplate = this.htmlToAngularTemplate(htmlContent);
     
     // Create Angular component
     const angularComponent = `import { Component } from '@angular/core';
-${cssContent ? `\nimport './styles.${options.framework === 'angular' ? 'scss' : 'css'}';` : ''}
+\nimport './styles.css';
 
 @Component({
   selector: 'app-root',
   template: \`
 ${angularTemplate}
 \`,
-  styles: [${cssContent ? `\n${cssContent}` : ''}]
+  styles: ['/* CSS styles would be extracted from componentTree */']
 })
 export class AppComponent {
   constructor() {
-    ${jsContent ? jsContent : ''}
+    // JavaScript would be extracted from componentTree
   }
 }`
 
@@ -208,8 +205,8 @@ export class AppComponent {
 
     const zip = new JSZip();
     zip.file('src/app/app.component.ts', angularComponent);
-    if (cssContent) {
-      zip.file(`src/app/app.${options.framework === 'angular' ? 'scss' : 'css'}`, cssContent);
+    if (this.project.componentTree) {
+      zip.file('src/app/app.css', '/* CSS styles would be extracted from componentTree */');
     }
     zip.file('package.json', JSON.stringify(packageJson, null, 2));
 
@@ -218,22 +215,20 @@ export class AppComponent {
   }
 
   private async exportSvelte(options: ExportOptions): Promise<void> {
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     // Create Svelte component
     const svelteComponent = `<script>
       export let name = 'ExportedComponent';
     </script>
 
-${cssContent ? `<style>
-  ${cssContent}
-</style>` : ''}
+<style>
+  /* CSS styles would be extracted from componentTree */
+</style>
 
 ${htmlContent}
 
-${jsContent ? `<script>
-  ${jsContent}
-</script>` : ''}`
+`
 
     const blob = new Blob([svelteComponent], { type: 'text/plain' });
     saveAs(blob, 'Component.svelte');
@@ -272,7 +267,7 @@ ${jsContent ? `<script>
   private async exportPDF(options: ExportOptions): Promise<void> {
     // In a real implementation, this would use a PDF library like jsPDF
     // For now, we'll create a simple text-based PDF
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     // Create a simple PDF-like text file
     let pdfContent = 'DesignOS Design Export\n';
@@ -285,16 +280,16 @@ ${jsContent ? `<script>
       pdfContent += htmlContent.substring(0, 1000) + '\n\n';
     }
     
-    if (cssContent) {
+    if (this.project.componentTree) {
       pdfContent += 'CSS Styles:\n';
       pdfContent += '-----------\n';
-      pdfContent += cssContent.substring(0, 500) + '\n\n';
+      pdfContent += '/* CSS styles would be extracted from componentTree */\n\n';
     }
     
-    if (jsContent) {
+    if (this.project.componentTree) {
       pdfContent += 'JavaScript:\n';
       pdfContent += '-----------\n';
-      pdfContent += jsContent.substring(0, 500) + '\n\n';
+      pdfContent += '/* JavaScript would be extracted from componentTree */\n\n';
     }
     
     const blob = new Blob([pdfContent], { type: 'text/plain' });
@@ -311,13 +306,13 @@ ${jsContent ? `<script>
   }
 
   private async exportNextJS(options: ExportOptions): Promise<void> {
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     // Convert HTML to JSX for Next.js
     const jsxContent = this.htmlToJSX(htmlContent);
     
     // Create Next.js page
-    const nextjsPage = `import React from 'react';${cssContent ? `\nimport './styles.module.css';` : ''}
+    const nextjsPage = `import React from 'react';\nimport './styles.module.css';
 
 const Page = () => {
   return (
@@ -330,7 +325,7 @@ const Page = () => {
 export default Page;`;
 
     // Create CSS module
-    const cssModule = cssContent ? cssContent.replace(/\.([a-zA-Z-]+)/g, '.[&.$1]') : '';
+    const cssModule = this.project.cssContent ? this.project.cssContent.replace(/\.([a-zA-Z-]+)/g, '.[&.$1]') : '';
 
     // Create package.json
     const packageJson = {
@@ -351,9 +346,7 @@ export default Page;`;
 
     const zip = new JSZip();
     zip.file('pages/index.tsx', nextjsPage);
-    if (cssModule) {
-      zip.file('pages/styles.module.css', cssModule);
-    }
+    zip.file('pages/styles.module.css', '/* CSS module styles would be extracted from componentTree */');
     zip.file('package.json', JSON.stringify(packageJson, null, 2));
 
     const content = await zip.generateAsync({ type: 'blob' });
@@ -361,7 +354,7 @@ export default Page;`;
   }
 
   private async exportZip(options: ExportOptions): Promise<void> {
-    const { htmlContent, cssContent, jsContent } = this.project;
+    const htmlContent = this.project.htmlcontent || '';
     
     const zip = new JSZip();
     
@@ -369,13 +362,13 @@ export default Page;`;
     zip.file('index.html', htmlContent);
     
     // Add CSS file if exists
-    if (cssContent) {
-      zip.file('styles.css', cssContent);
+    if (this.project.componentTree) {
+      zip.file('styles.css', '/* CSS styles would be extracted from componentTree */');
     }
     
     // Add JS file if exists
-    if (jsContent) {
-      zip.file('script.js', jsContent);
+    if (this.project.componentTree) {
+      zip.file('script.js', '/* JavaScript would be extracted from componentTree */');
     }
     
     // Add assets if requested

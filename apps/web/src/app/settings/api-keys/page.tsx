@@ -22,7 +22,7 @@ interface UserAPIKey {
   name: string
   providerType: string
   isActive: boolean
-  createdAt: string
+  createdat: string
   lastUsedAt?: string
   maskedKey: string
 }
@@ -306,7 +306,7 @@ export default function APIKeyManager() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                           <div>
                             <span className="text-gray-600">Created:</span>
-                            <span className="ml-2">{formatDate(key.createdAt)}</span>
+                            <span className="ml-2">{formatDate(key.createdat)}</span>
                           </div>
                           {key.lastUsedAt && (
                             <div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '@clerk/nextjs';
+import { useUnifiedAuth } from '@/hooks/use-unified-auth';
 import { Key, Plus, Trash2, Edit2, Check, X, Eye, EyeOff, ExternalLink, AlertCircle, CheckCircle } from 'lucide-react';
 import APIKeyManager, { API_PROVIDERS } from '@/lib/api-key-manager';
 import { toast } from 'sonner';
@@ -11,16 +11,16 @@ interface UserAPIKey {
   providerType: string;
   name: string;
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdat: string;
+  updatedat: string;
   lastUsedAt?: string;
   maskedKey: string;
 }
 
 interface UserPlan {
   plan: string;
-  aiGenerationsUsed: number;
-  aiGenerationsLimit: number;
+  aigenerationsused: number;
+  aigenerationslimit: number;
   remainingGenerations: number;
   hasUnlimitedGenerations: boolean;
 }
@@ -32,7 +32,8 @@ interface APIKeyFormData {
 }
 
 export default function APIKeyManagerComponent() {
-  const { userId } = useAuth();
+  const { user } = useUnifiedAuth();
+  const userId= user?.id || '';
   const [apiKeys, setApiKeys] = useState<UserAPIKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -232,46 +233,32 @@ export default function APIKeyManagerComponent() {
       </div>
 
       {/* Usage Information */}
-      {userPlan && (
-        <div className="bg-dark2 border border-border rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-text mb-4">Your Usage</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gold">{userPlan.aiGenerationsUsed}</div>
-              <div className="text-sm text-text-muted">Generations Used</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gold">
-                {userPlan.hasUnlimitedGenerations ? '∞' : userPlan.aiGenerationsLimit}
-              </div>
-              <div className="text-sm text-text-muted">
-                {userPlan.hasUnlimitedGenerations ? 'Unlimited' : 'Plan Limit'}
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gold">
-                {userPlan.hasUnlimitedGenerations ? '∞' : userPlan.remainingGenerations}
-              </div>
-              <div className="text-sm text-text-muted">Remaining</div>
-            </div>
+      <div className="bg-dark2 border border-border rounded-lg p-6">
+        <h3 className="text-lg font-semibold text-text mb-4">Unlimited AI Generations</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="text-center">
+            <div className="text-3xl font-bold text-gold">â</div>
+            <div className="text-sm text-text-muted">Generations Available</div>
           </div>
-          <div className="mt-4 pt-4 border-t border-border">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-sm font-medium text-text">Current Plan: </span>
-                <span className="text-sm font-bold text-gold uppercase">{userPlan.plan}</span>
-              </div>
-              {!userPlan.hasUnlimitedGenerations && (
-                <div className="text-right">
-                  <button className="text-sm text-gold hover:text-gold/80 transition-colors">
-                    Upgrade to Pro for unlimited generations →
-                  </button>
-                </div>
-              )}
+          <div className="text-center">
+            <div className="text-3xl font-bold text-gold">{apiKeys.length}</div>
+            <div className="text-sm text-text-muted">Your API Keys</div>
+          </div>
+        </div>
+        <div className="mt-4 pt-4 border-t border-border">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-sm font-medium text-text">Status: </span>
+              <span className="text-sm font-bold text-green-500">Unlimited Usage</span>
+            </div>
+            <div className="text-right">
+              <button className="text-sm text-gold hover:text-gold/80 transition-colors">
+                Add API keys for better reliability â
+              </button>
             </div>
           </div>
         </div>
-      )}
+      </div>
 
       {/* Add API Key Form */}
       {showAddForm && (
@@ -425,7 +412,7 @@ export default function APIKeyManagerComponent() {
                         )}
                         {apiKey.isActive ? 'Active' : 'Inactive'}
                       </span>
-                      <span>Added {formatDate(apiKey.createdAt)}</span>
+                      <span>Added {formatDate(apiKey.createdat)}</span>
                       {apiKey.lastUsedAt && (
                         <span>Last used {formatDate(apiKey.lastUsedAt)}</span>
                       )}
@@ -515,15 +502,14 @@ export default function APIKeyManagerComponent() {
       <div className="bg-gold/5 border border-gold/20 rounded-lg p-4">
         <h4 className="font-medium text-text mb-2">Why add your own API keys?</h4>
         <ul className="space-y-1 text-sm text-text-muted">
+          <li>• Unlimited AI generations - no usage limits</li>
+          <li>• Automatic fallback between multiple providers</li>
           <li>• Use your preferred AI providers (OpenAI, Anthropic, Google, etc.)</li>
+          <li>• Better reliability with your own API keys</li>
           <li>• Full control over model selection and parameters</li>
           <li>• Pay only for what you use directly to the provider</li>
           <li>• Your keys are encrypted and stored securely</li>
-          {userPlan?.hasUnlimitedGenerations ? (
-            <li>• Unlimited generations with your own API keys</li>
-          ) : (
-            <li>• Extend your free plan limits with your own API keys</li>
-          )}
+          <li>• Intelligent provider switching based on performance</li>
         </ul>
       </div>
     </div>
