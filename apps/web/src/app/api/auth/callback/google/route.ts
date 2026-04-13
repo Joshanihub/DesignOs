@@ -36,9 +36,14 @@ export async function GET(req: NextRequest) {
     // Get stored state
     const storedState = req.cookies.get('oauth_state')?.value
 
-    console.log('=== OAuth State Debug ===')
-    console.log('Received state from URL:', state)
+    console.log('=== COOKIE DEBUG ===')
+    console.log('All cookies received:')
+    req.cookies.getAll().forEach(cookie => {
+      console.log(`- ${cookie.name}: ${cookie.value?.substring(0, 20)}...`)
+    })
+    console.log('OAuth state cookie specifically:', req.cookies.get('oauth_state'))
     console.log('Stored state from cookie:', storedState)
+    console.log('Received state from URL:', state)
 
     // Parse stored state to extract code verifier
     const [statePart, _provider, codeVerifier] = storedState?.split('|') || []
