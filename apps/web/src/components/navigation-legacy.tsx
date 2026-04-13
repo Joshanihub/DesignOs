@@ -48,6 +48,42 @@ export function Navigation() {
         </li>
         <li>
           <Link 
+            href="/ai-brief" 
+            className={`interactive ${pathname === '/ai-brief' ? 'active' : ''}`} 
+            role="menuitem"
+          >
+            AI Brief
+          </Link>
+        </li>
+        <li>
+          <Link 
+            href="/mood-board" 
+            className={`interactive ${pathname === '/mood-board' ? 'active' : ''}`} 
+            role="menuitem"
+          >
+            Mood Board
+          </Link>
+        </li>
+        <li>
+          <Link 
+            href="/social-media" 
+            className={`interactive ${pathname === '/social-media' ? 'active' : ''}`} 
+            role="menuitem"
+          >
+            Social Media
+          </Link>
+        </li>
+        <li>
+          <Link 
+            href="/email-designer" 
+            className={`interactive ${pathname === '/email-designer' ? 'active' : ''}`} 
+            role="menuitem"
+          >
+            Email Designer
+          </Link>
+        </li>
+        <li>
+          <Link 
             href="/dashboard" 
             className={`interactive ${pathname === '/dashboard' ? 'active' : ''}`} 
             role="menuitem"

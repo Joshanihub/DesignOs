@@ -19,6 +19,9 @@ export const RATE_LIMITS = {
   AI_CLONE: { windowMs: 60 * 1000, max: 3 }, // 3 clones per minute
   AI_BRIEF: { windowMs: 60 * 1000, max: 8 }, // 8 briefs per minute
   AI_TEST_KEY: { windowMs: 60 * 1000, max: 10 }, // 10 key validation requests per minute
+  AI_MOOD_BOARD: { windowMs: 60 * 1000, max: 5 }, // 5 mood boards per minute
+  AI_SOCIAL_MEDIA: { windowMs: 60 * 1000, max: 8 }, // 8 social media designs per minute
+  AI_EMAIL_TEMPLATE: { windowMs: 60 * 1000, max: 6 }, // 6 email templates per minute
   PROJECT_CREATE: { windowMs: 60 * 1000, max: 5 }, // 5 projects per minute
   PROJECT_REORDER: { windowMs: 60 * 1000, max: 30 }, // 30 reorders per minute
   DESIGNS_READ: { windowMs: 15 * 60 * 1000, max: 200 }, // 200 design reads per 15 minutes
