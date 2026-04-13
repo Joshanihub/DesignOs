@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@designos/db'
-import { generatePasswordResetToken, generatePasswordResetExpires, isValidEmail, checkAuthRateLimit, getClientIP } from '@/lib/auth/auth-utils'
+import { generatePasswordResetToken, generatePasswordResetExpires, isValidEmail, checkAuthRateLimit, getClientIP, hashToken } from '@/lib/auth/auth-utils'
 import { sendPasswordResetEmail } from '@/lib/email/email-service'
 
 const forgotPasswordSchema = z.object({
@@ -57,14 +57,16 @@ export async function POST(req: NextRequest) {
     const resetToken = await generatePasswordResetToken()
     const resetExpires = generatePasswordResetExpires()
 
-    // Update user with reset token
-    await db?.user.update({
-      where: { uuid: user.uuid },
-      data: {
-        passwordResetToken: resetToken,
-        passwordResetExpires: resetExpires
-      }
-    })
+    // Create password reset token (skip during build time)
+    if (process.env.NEXT_PHASE !== 'phase-production-build' && process.env.DISABLE_DB !== 'true') {
+      await (db as any)?.passwordResetToken?.create?.({
+        data: {
+          userId: user.uuid,
+          tokenHash: await hashToken(resetToken),
+          expiresAt: resetExpires
+        }
+      })
+    }
 
     // Send password reset email
     try {

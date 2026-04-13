@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@designos/db'
-import { hashPassword, isValidPasswordResetToken, checkAuthRateLimit, getClientIP } from '@/lib/auth/auth-utils'
+import { hashPassword, isValidPasswordResetToken, checkAuthRateLimit, getClientIP, hashToken } from '@/lib/auth/auth-utils'
 import { sendPasswordResetConfirmationEmail } from '@/lib/email/email-service'
 
 const resetPasswordSchema = z.object({
@@ -26,32 +26,34 @@ export async function POST(req: NextRequest) {
     // Validate input
     const validatedData = resetPasswordSchema.parse(body)
 
-    // Find user by reset token
-    const user = await db?.user.findUnique({
-      where: { passwordResetToken: validatedData.token },
-      select: {
-        uuid: true,
-        email: true,
-        name: true,
-        passwordResetExpires: true,
-        authProvider: true
+    // Find password reset token
+    const resetToken = await (db as any)?.passwordResetToken?.findFirst?.({
+      where: {
+        tokenHash: await hashToken(validatedData.token),
+        expiresAt: {
+          gt: new Date()
+        }
+      },
+      include: {
+        user: {
+          select: {
+            uuid: true,
+            email: true,
+            name: true,
+            authProvider: true
+          }
+        }
       }
     })
 
-    if (!user) {
+    if (!resetToken || !resetToken.user) {
       return NextResponse.json(
         { error: 'Invalid or expired reset token' },
         { status: 400 }
       )
     }
 
-    // Check if token is still valid
-    if (!user.passwordResetExpires || !isValidPasswordResetToken(validatedData.token, user.passwordResetExpires)) {
-      return NextResponse.json(
-        { error: 'Invalid or expired reset token' },
-        { status: 400 }
-      )
-    }
+    const user = resetToken.user
 
     // Check if user uses local authentication
     if (user.authProvider !== 'local') {
@@ -64,16 +66,19 @@ export async function POST(req: NextRequest) {
     // Hash new password
     const newPasswordHash = await hashPassword(validatedData.password)
 
-    // Update user password and clear reset token
+    // Update user password and clear used reset tokens
     await db?.user.update({
       where: { uuid: user.uuid },
       data: {
         passwordHash: newPasswordHash,
-        passwordResetToken: null,
-        passwordResetExpires: null,
         loginAttempts: 0,
         lockedUntil: null
       }
+    })
+
+    // Delete the used reset token
+    await db?.passwordResetToken.delete({
+      where: { id: resetToken.id }
     })
 
     // Send password reset confirmation email

@@ -7,9 +7,9 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // Note: DesignOS uses Supabase SSR framework - no direct DATABASE_URL needed
-  // Schema is managed through Supabase dashboard and migrations
-  // url is handled dynamically by the framework
+  url = env("DATABASE_URL")
+  // Note: DesignOS uses Supabase SSR framework - DATABASE_URL is constructed from framework variables
+  // See prisma.config.ts for dynamic connection string construction
 }
 
 // Core User Model
@@ -39,6 +39,7 @@ model User {
   // Relations
   projects          Project[]
   userSessions      UserSession[]
+  passwordResetTokens PasswordResetToken[]
   apiKeys           UserAPIKey[]
   requestLogs       RequestLog[]
   auditLogs         AuditLog[]
@@ -84,11 +85,13 @@ model EmailVerificationToken {
 
 // Password Reset Tokens
 model PasswordResetToken {
-  id        String   @id @map("id")
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
   userId    String   @map("user_id")
   tokenHash String   @map("token_hash")
   expiresAt DateTime @map("expires_at")
   createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("password_reset_tokens")
 }

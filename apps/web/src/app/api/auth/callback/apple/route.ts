@@ -78,6 +78,7 @@ export async function POST(req: NextRequest) {
       // Create new user
       dbUser = await db?.user.create({
         data: {
+          uuid: crypto.randomUUID(),
           email: normalizedUser.email.toLowerCase(),
           name: normalizedUser.name || normalizedUser.email.split('@')[0],
           authProvider: 'apple',
@@ -103,12 +104,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if social account already exists
-    const existingSocialAccount = await db?.socialAccount.findUnique({
+    const existingSocialAccount = await db?.socialAccount.findFirst({
       where: {
-        provider_providerUserId: {
-          provider: 'apple',
-          providerUserId: normalizedUser.providerId
-        }
+        provider: 'apple',
+        providerUserId: normalizedUser.providerId
       }
     })
 

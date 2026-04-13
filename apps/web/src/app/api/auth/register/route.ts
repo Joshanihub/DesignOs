@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
     // Create user
     const user = await db?.user.create({
         data: {
+          uuid: crypto.randomUUID(),
           email: validatedData.email.toLowerCase(),
           name: validatedData.name,
           passwordHash,
