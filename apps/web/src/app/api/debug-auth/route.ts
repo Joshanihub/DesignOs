@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Step 1: Validate JWT token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     console.log('=== JWT Debug ===')
     console.log('Decoded token:', decoded)
 

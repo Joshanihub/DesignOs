@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Validate token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
 
     // Initialize Supabase admin client for consistent access
     const supabase = createAdminClient()

@@ -24,11 +24,11 @@ export async function getServerAuthState(request?: NextRequest): Promise<ServerA
     }
 
     // Validate token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     
     return {
       isAuthenticated: true,
-      userId: decoded.userId,
+      userId: decoded.user_id,
       email: decoded.email
     }
   } catch (error) {
@@ -42,7 +42,7 @@ export async function getServerAuthState(request?: NextRequest): Promise<ServerA
 /**
  * Check if user is authenticated for API routes
  */
-export function requireAuth(request: NextRequest): { userId: string; email: string } {
+export async function requireAuth(request: NextRequest): Promise<{ userId: string; email: string }> {
   const authHeader = request.headers.get('authorization')
   const token = authHeader?.replace('Bearer ', '') || 
                 request.cookies.get('auth-token')?.value
@@ -52,9 +52,9 @@ export function requireAuth(request: NextRequest): { userId: string; email: stri
   }
 
   try {
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     return {
-      userId: decoded.userId,
+      userId: decoded.user_id,
       email: decoded.email
     }
   } catch (error) {

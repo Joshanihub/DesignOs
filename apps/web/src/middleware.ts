@@ -28,7 +28,7 @@ const isPublicRoute = (path: string): boolean => {
 // Get user from JWT token (without database lookup for middleware)
 const getUserFromToken = async (token: string) => {
   try {
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     
     // Return basic user info from token without database lookup
     // Database validation happens in API routes

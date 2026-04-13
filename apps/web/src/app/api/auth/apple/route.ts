@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Generate secure state
-    const state = generateOAuthState()
+    const state = await generateOAuthState()
     
     // Combine state with provider info
     const fullState = `${state}|apple`

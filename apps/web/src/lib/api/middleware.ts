@@ -131,8 +131,8 @@ export async function withAuth(
       }
 
       // Validate token
-      const decoded = validateAccessToken(token)
-      userId= decoded.userId
+      const decoded = await validateAccessToken(token)
+      userId= decoded.user_id
       
       // Create Supabase client
       const supabase = createClient(

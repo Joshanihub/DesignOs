@@ -144,8 +144,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Generate JWT tokens for session management
-    const callbackAccessToken = generateAccessToken(user.uuid, user.email)
-    const callbackRefreshToken = generateRefreshToken(user.uuid)
+    const callbackAccessToken = await generateAccessToken(user.uuid, user.email)
+    const callbackRefreshToken = await generateRefreshToken(user.uuid)
 
     // Create response and set auth cookies
     const response = NextResponse.redirect(
@@ -291,8 +291,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate JWT tokens for session management
-    const callbackAccessToken = generateAccessToken(user.uuid, user.email)
-    const callbackRefreshToken = generateRefreshToken(user.uuid)
+    const callbackAccessToken = await generateAccessToken(user.uuid, user.email)
+    const callbackRefreshToken = await generateRefreshToken(user.uuid)
 
     // Create response and set auth cookies
     const response = NextResponse.redirect(

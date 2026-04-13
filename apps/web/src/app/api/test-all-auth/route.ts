@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
       results.tests.jwtValidation = { success: false, error: 'No token found' }
     } else {
       try {
-        const decoded = validateAccessToken(token)
+        const decoded = await validateAccessToken(token)
         results.tests.jwtValidation = { 
           success: true, 
           userId: decoded.user_id,

@@ -26,11 +26,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
 
     // Rate limiting
     const clientIp = getClientIp(req)
-    await rateLimit(`onboarding:${decoded.userId}:${clientIp}`, 'AUTH')
+    await rateLimit(`onboarding:${decoded.user_id}:${clientIp}`, 'AUTH')
 
     const body = await req.json()
     

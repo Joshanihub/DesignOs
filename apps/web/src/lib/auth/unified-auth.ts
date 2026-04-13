@@ -37,7 +37,7 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<{ user
     }
 
     // Validate token (same as /api/auth/me)
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
 
     // Get user from database using admin client (same as /api/auth/me)
     const supabase = createAdminClient()

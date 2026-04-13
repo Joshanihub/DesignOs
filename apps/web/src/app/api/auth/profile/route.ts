@@ -17,7 +17,7 @@ export async function PUT(req: NextRequest) {
     }
 
     // Validate token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
 
     // Get request body
     const body = await req.json()
@@ -43,7 +43,7 @@ export async function PUT(req: NextRequest) {
         name: name.trim(),
         updated_at: new Date().toISOString()
       })
-      .eq('uuid', decoded.userId)
+      .eq('uuid', decoded.user_id)
       .select()
       .single()
 

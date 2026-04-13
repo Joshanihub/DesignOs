@@ -24,10 +24,10 @@ export async function GET(
     }
 
     // Validate token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
 
     // Check admin access
-    const isAdmin = await checkAdminAccess(decoded.userId)
+    const isAdmin = await checkAdminAccess(decoded.user_id)
     if (!isAdmin) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }

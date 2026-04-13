@@ -18,13 +18,24 @@ export async function POST(req: NextRequest) {
     // Validate refresh token
     let decoded
     try {
-      decoded = validateRefreshToken(refreshToken)
+      decoded = await validateRefreshToken(refreshToken)
     } catch (error) {
       // Invalid refresh token - clear it and return error
       const response = NextResponse.json(
         { error: 'Invalid refresh token' },
         { status: 401 }
       )
+      response.cookies.delete(COOKIE_CONFIG.refreshToken.name)
+      return response
+    }
+
+    if (!decoded || !decoded.user_id) {
+      // Clear invalid tokens
+      const response = NextResponse.json(
+        { error: 'Invalid refresh token' },
+        { status: 401 }
+      )
+      response.cookies.delete(COOKIE_CONFIG.accessToken.name)
       response.cookies.delete(COOKIE_CONFIG.refreshToken.name)
       return response
     }
@@ -49,7 +60,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate new access token
-    const newAccessToken = generateAccessToken(user.uuid, user.email)
+    const newAccessToken = await generateAccessToken(user.uuid, user.email)
 
     // Set new access token cookie
     const response = NextResponse.json({

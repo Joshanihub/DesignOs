@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate reset token and expiration
-    const resetToken = generatePasswordResetToken()
+    const resetToken = await generatePasswordResetToken()
     const resetExpires = generatePasswordResetExpires()
 
     // Update user with reset token

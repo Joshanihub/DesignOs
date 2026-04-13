@@ -29,7 +29,7 @@ const isPublicRoute = (path: string): boolean => {
 // Get user from JWT token
 export const getUserFromToken = async (token: string) => {
   try {
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     
     // Verify user exists in database
     const cookieStore = await cookies()

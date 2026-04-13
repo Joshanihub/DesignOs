@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Validate token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     
     // Test admin client lookup (like /api/auth/me)
     const adminSupabase = createAdminClient()

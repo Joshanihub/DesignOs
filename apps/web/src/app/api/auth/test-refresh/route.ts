@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Validate token and check expiry
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     
     const now = Math.floor(Date.now() / 1000)
     const timeUntilExpiry = decoded.exp - now

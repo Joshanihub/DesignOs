@@ -128,19 +128,19 @@ export async function GET(req: NextRequest) {
     }
 
     // Generate JWT tokens
-    const accessToken = generateAccessToken(user.uuid, user.email)
-    const refreshToken = generateRefreshToken(user.uuid)
+    const accessToken = await generateAccessToken(user.uuid, user.email)
+    const refreshToken = await generateRefreshToken(user.uuid)
 
     // Create session record
-    const deviceFingerprint = generateDeviceFingerprint(req.headers.get('user-agent') || '', 'unknown')
+    const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', 'unknown')
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days for social login
 
     const { error: sessionError } = await supabase
       .from('user_sessions')
       .insert({
         user_id: user.uuid,
-        token_hash: hashToken(accessToken),
-        refresh_token_hash: hashToken(refreshToken),
+        token_hash: await hashToken(accessToken),
+        refresh_token_hash: await hashToken(refreshToken),
         device_fingerprint: deviceFingerprint,
         ip_address: req.headers.get('x-forwarded-for') || 'unknown',
         user_agent: req.headers.get('user-agent') || '',

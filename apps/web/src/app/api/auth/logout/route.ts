@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     if (token) {
       try {
         // Validate token (this will throw if invalid)
-        validateAccessToken(token)
+        await validateAccessToken(token)
         // Token is valid, we don't need to do anything else since JWTs are stateless
       } catch (error) {
         // Token is invalid, but we still want to clear cookies

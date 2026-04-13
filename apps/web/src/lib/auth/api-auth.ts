@@ -43,7 +43,7 @@ export async function authenticateAPIRequest(request: NextRequest): Promise<Auth
     }
 
     // Validate JWT token
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
 
     // Get user from database using admin client
     const supabase = createAdminClient()

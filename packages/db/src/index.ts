@@ -12,8 +12,13 @@ import { PrismaClient } from '@prisma/client'
 let prisma: PrismaClient
 
 if (isBuildTime) {
-  // During build time, export a mock client
-  prisma = {} as PrismaClient
+  // During build time, export a mock client with safe methods
+  prisma = {
+    $connect: async () => {},
+    $disconnect: async () => {},
+    $queryRaw: async () => [],
+    $executeRaw: async () => ({})
+  } as any
 } else {
   // Initialize Prisma client for runtime
   try {
@@ -27,11 +32,31 @@ if (isBuildTime) {
     })
   } catch (error) {
     console.error('Failed to initialize Prisma client:', error)
-    prisma = {} as PrismaClient
+    // Provide safe fallback methods
+    prisma = {
+      $connect: async () => {},
+      $disconnect: async () => {},
+      $queryRaw: async () => [],
+      $executeRaw: async () => ({})
+    } as any
   }
 }
 
 export const db = prisma
+
+// Safe database wrapper that prevents null errors
+export const safeDb = {
+  $connect: async () => {
+    if (prisma && typeof prisma.$connect === 'function') {
+      return prisma.$connect()
+    }
+  },
+  $disconnect: async () => {
+    if (prisma && typeof prisma.$disconnect === 'function') {
+      return prisma.$disconnect()
+    }
+  }
+}
 
 console.log('Supabase Framework check:', { 
   isBuildTime, 

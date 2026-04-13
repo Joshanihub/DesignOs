@@ -1,30 +1,45 @@
-import * as bcrypt from 'bcryptjs'
-import * as jwt from 'jsonwebtoken'
-import { SignOptions, Algorithm } from 'jsonwebtoken'
-import * as crypto from 'crypto'
 import { NextRequest } from 'next/server'
+
+// Dynamic imports for Node.js modules to avoid Edge Runtime issues
+const getAuthModules = async () => {
+  if (typeof window !== 'undefined') {
+    throw new Error('Auth utilities are server-side only')
+  }
+  
+  const [bcrypt, jwt, crypto] = await Promise.all([
+    import('bcryptjs'),
+    import('jsonwebtoken'),
+    import('crypto')
+  ])
+  
+  return { bcrypt, jwt, crypto }
+}
 
 // JWT Configuration
 const JWT_CONFIG = {
   accessTokenExpiry: '1h' as const, // Extended from 15m to 1h for better UX
   refreshTokenExpiry: '7d' as const,
-  algorithm: 'HS256' as Algorithm, // Use RS256 in production with private/public keys
+  algorithm: 'HS256' as const, // Use RS256 in production with private/public keys
   issuer: 'designos.com',
   audience: 'designos-app'
 }
 
 // Password hashing
 export const hashPassword = async (password: string): Promise<string> => {
+  const { bcrypt } = await getAuthModules()
   const saltRounds = 12
   return await bcrypt.hash(password, saltRounds)
 }
 
 export const verifyPassword = async (password: string, hash: string): Promise<boolean> => {
+  const { bcrypt } = await getAuthModules()
   return await bcrypt.compare(password, hash)
 }
 
 // JWT token generation
-export const generateAccessToken = (userId: string, email: string): string => {
+export const generateAccessToken = async (userId: string, email: string): Promise<string> => {
+  const { jwt } = await getAuthModules()
+  
   const payload = {
     user_id: userId, // Changed from userId to user_id to match middleware
     email,
@@ -32,52 +47,56 @@ export const generateAccessToken = (userId: string, email: string): string => {
     iat: Math.floor(Date.now() / 1000)
   }
 
-  const options: SignOptions = {
+  const options = {
     expiresIn: JWT_CONFIG.accessTokenExpiry,
     issuer: JWT_CONFIG.issuer,
     audience: JWT_CONFIG.audience,
-    algorithm: JWT_CONFIG.algorithm as Algorithm
+    algorithm: JWT_CONFIG.algorithm
   }
 
   return jwt.sign(payload, process.env.JWT_SECRET!, options)
 }
 
-export const generateRefreshToken = (userId: string): string => {
+export const generateRefreshToken = async (userId: string): Promise<string> => {
+  const { jwt } = await getAuthModules()
+  
   const payload = {
     user_id: userId, // Changed from userId to user_id to match middleware
     type: 'refresh',
     iat: Math.floor(Date.now() / 1000)
   }
 
-  const options: SignOptions = {
+  const options = {
     expiresIn: JWT_CONFIG.refreshTokenExpiry,
     issuer: JWT_CONFIG.issuer,
     audience: JWT_CONFIG.audience,
-    algorithm: JWT_CONFIG.algorithm as Algorithm
+    algorithm: JWT_CONFIG.algorithm
   }
 
   return jwt.sign(payload, process.env.JWT_REFRESH_SECRET!, options)
 }
 
 // JWT token validation
-export const validateAccessToken = (token: string): any => {
+export const validateAccessToken = async (token: string): Promise<any> => {
   try {
+    const { jwt } = await getAuthModules()
     return jwt.verify(token, process.env.JWT_SECRET!, {
       issuer: JWT_CONFIG.issuer,
       audience: JWT_CONFIG.audience,
-      algorithms: [JWT_CONFIG.algorithm as jwt.Algorithm]
+      algorithms: [JWT_CONFIG.algorithm]
     })
   } catch (error) {
     throw new Error('Invalid access token')
   }
 }
 
-export const validateRefreshToken = (token: string): any => {
+export const validateRefreshToken = async (token: string): Promise<any> => {
   try {
+    const { jwt } = await getAuthModules()
     return jwt.verify(token, process.env.JWT_REFRESH_SECRET!, {
       issuer: JWT_CONFIG.issuer,
       audience: JWT_CONFIG.audience,
-      algorithms: [JWT_CONFIG.algorithm as jwt.Algorithm]
+      algorithms: [JWT_CONFIG.algorithm]
     })
   } catch (error) {
     throw new Error('Invalid refresh token')
@@ -85,16 +104,19 @@ export const validateRefreshToken = (token: string): any => {
 }
 
 // Token generation for email verification and password reset
-export const generateEmailToken = (): string => {
+export const generateEmailToken = async (): Promise<string> => {
+  const { crypto } = await getAuthModules()
   return crypto.randomBytes(32).toString('hex')
 }
 
-export const generateSecureToken = (length: number = 32): string => {
+export const generateSecureToken = async (length: number = 32): Promise<string> => {
+  const { crypto } = await getAuthModules()
   return crypto.randomBytes(length).toString('hex')
 }
 
 // Device fingerprinting
-export const generateDeviceFingerprint = (userAgent: string, ip: string): string => {
+export const generateDeviceFingerprint = async (userAgent: string, ip: string): Promise<string> => {
+  const { crypto } = await getAuthModules()
   const fingerprint = crypto.createHash('sha256')
     .update(`${userAgent}-${ip}-${Date.now()}`)
     .digest('hex')
@@ -102,12 +124,14 @@ export const generateDeviceFingerprint = (userAgent: string, ip: string): string
 }
 
 // OAuth state generation
-export const generateOAuthState = (): string => {
+export const generateOAuthState = async (): Promise<string> => {
+  const { crypto } = await getAuthModules()
   return crypto.randomBytes(16).toString('hex')
 }
 
 // PKCE (Proof Key for Code Exchange) generation
-export const generatePKCE = () => {
+export const generatePKCE = async () => {
+  const { crypto } = await getAuthModules()
   const codeVerifier = crypto.randomBytes(32).toString('base64url')
   const codeChallenge = crypto.createHash('sha256')
     .update(codeVerifier)
@@ -195,12 +219,14 @@ export const validatePasswordStrength = (password: string): { isValid: boolean; 
 }
 
 // Token hashing for database storage
-export const hashToken = (token: string): string => {
+export const hashToken = async (token: string): Promise<string> => {
+  const { crypto } = await getAuthModules()
   return crypto.createHash('sha256').update(token).digest('hex')
 }
 
 // Password reset utilities
-export const generatePasswordResetToken = (): string => {
+export const generatePasswordResetToken = async (): Promise<string> => {
+  const { crypto } = await getAuthModules()
   return crypto.randomBytes(32).toString('hex')
 }
 

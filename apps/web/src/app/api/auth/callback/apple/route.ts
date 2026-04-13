@@ -126,18 +126,18 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate JWT tokens
-    const accessToken = generateAccessToken(dbUser.uuid, dbUser.email)
-    const refreshToken = generateRefreshToken(dbUser.uuid)
+    const accessToken = await generateAccessToken(dbUser.uuid, dbUser.email)
+    const refreshToken = await generateRefreshToken(dbUser.uuid)
 
     // Create session record
-    const deviceFingerprint = generateDeviceFingerprint(req.headers.get('user-agent') || '', 'unknown')
+    const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', 'unknown')
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days for social login
 
     await db?.userSession.create({
       data: {
         userId: dbUser.uuid,
-        tokenHash: hashToken(accessToken),
-        refreshTokenHash: hashToken(refreshToken),
+        tokenHash: await hashToken(accessToken),
+        refreshTokenHash: await hashToken(refreshToken),
         deviceFingerprint,
         ipAddress: 'unknown',
         userAgent: req.headers.get('user-agent') || '',

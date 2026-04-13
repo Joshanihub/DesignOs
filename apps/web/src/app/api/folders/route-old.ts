@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Validate token and get user UUID
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     const user = await getCurrentDbUser(decoded.user_id)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate token and get user UUID
-    const decoded = validateAccessToken(token)
+    const decoded = await validateAccessToken(token)
     const user = await getCurrentDbUser(decoded.user_id)
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })

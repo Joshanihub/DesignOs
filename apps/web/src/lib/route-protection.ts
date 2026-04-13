@@ -38,7 +38,7 @@ export function withRouteProtection(
         }
 
         // Validate token
-        const decoded = validateAccessToken(token)
+        const decoded = await validateAccessToken(token)
         
         if (!decoded) {
           return redirectToSignIn(req.url, 'invalid_token')

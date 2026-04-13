@@ -227,12 +227,14 @@ export const normalizeUserData = (provider: keyof typeof oauthProviders, data: a
 }
 
 // Generate secure state parameter for OAuth
-export const generateOAuthState = (): string => {
+export const generateOAuthState = async (): Promise<string> => {
+  const crypto = await import('crypto')
   return crypto.randomBytes(16).toString('hex')
 }
 
 // Generate PKCE (Proof Key for Code Exchange) for enhanced security
-export const generatePKCE = () => {
+export const generatePKCE = async () => {
+  const crypto = await import('crypto')
   const codeVerifier = crypto.randomBytes(32).toString('base64url')
   const codeChallenge = crypto.createHash('sha256')
     .update(codeVerifier)

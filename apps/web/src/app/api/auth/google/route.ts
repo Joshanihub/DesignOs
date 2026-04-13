@@ -12,8 +12,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Generate secure state and PKCE
-    const state = generateOAuthState()
-    const { codeVerifier, codeChallenge } = generatePKCE()
+    const state = await generateOAuthState()
+    const { codeVerifier, codeChallenge } = await generatePKCE()
     
     // Combine state with provider info
     const fullState = `${state}|google|${codeVerifier}`
