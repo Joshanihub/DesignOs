@@ -40,6 +40,15 @@ export const verifyPassword = async (password: string, hash: string): Promise<bo
 export const generateAccessToken = async (userId: string, email: string): Promise<string> => {
   const { jwt } = await getAuthModules()
   
+  // DEBUG: Check if JWT_SECRET is available
+  console.log('=== JWT DEBUG ===')
+  console.log('JWT_SECRET exists:', !!process.env.JWT_SECRET)
+  console.log('JWT_SECRET length:', process.env.JWT_SECRET?.length || 0)
+  
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is not set')
+  }
+  
   const payload = {
     user_id: userId, // Changed from userId to user_id to match middleware
     email,
