@@ -49,8 +49,69 @@ console.log('Supabase Framework check:', {
 
 // Database health check function for Supabase
 export async function checkDatabaseHealth() {
+  // Skip database health check during build time
+  if (isBuildTime) {
+    return { 
+      status: 'building', 
+      error: 'Database health check skipped during build',
+      timestamp: new Date().toISOString()
+    }
+  }
+
   try {
-    const { createServerClient } = await import('@designos/supabase')
+    // Dynamic import with fallback for build environments
+    let createServerClient
+    try {
+      const supabaseModule = await import('@designos/supabase')
+      createServerClient = supabaseModule.createServerClient
+    } catch (importError) {
+      // Fallback to direct Supabase import if package not available
+      const { createServerClient: createDirectServerClient } = await import('@supabase/ssr')
+      const { cookies } = await import('next/headers')
+      const cookieStore = await cookies()
+      
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      
+      if (!supabaseUrl || !supabaseKey) {
+        return { 
+          status: 'unhealthy', 
+          error: 'Missing Supabase environment variables',
+          timestamp: new Date().toISOString()
+        }
+      }
+      
+      const supabase = createDirectServerClient(supabaseUrl, supabaseKey, {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll()
+          },
+          setAll(cookiesToSet: any[]) {
+            try {
+              cookiesToSet.forEach(({ name, value, options }: any) => cookieStore.set(name, value, options))
+            } catch {
+              // The `setAll` method was called from a Server Component.
+              // This can be ignored if you have middleware refreshing
+              // user sessions.
+            }
+          },
+        },
+      })
+      
+      // Test connection with a simple query
+      const { error } = await supabase.from('users').select('count').limit(1)
+      
+      if (error) {
+        return { 
+          status: 'unhealthy', 
+          error: error.message,
+          timestamp: new Date().toISOString()
+        }
+      }
+      
+      return { status: 'healthy', timestamp: new Date().toISOString() }
+    }
+    
     const { cookies } = await import('next/headers')
     const cookieStore = await cookies()
     const supabase = createServerClient(cookieStore)
