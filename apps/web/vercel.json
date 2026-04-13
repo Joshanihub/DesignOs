@@ -2,7 +2,7 @@
   "framework": "nextjs",
   "buildCommand": "npm run build",
   "outputDirectory": ".next",
-  "installCommand": "cd ../.. && npm install && cd packages/supabase && npm run build && cd packages/db && npm run build && cd packages/types && npm run build && cd packages/ui && npm run build",
+  "installCommand": "cd ../.. && npm install && npm run build --workspace=@designos/supabase && npm run build --workspace=@designos/db && npm run build --workspace=@designos/types && npm run build --workspace=@designos/ui",
   "build": {
     "env": {
       "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "",
