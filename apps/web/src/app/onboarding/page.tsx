@@ -1,8 +1,6 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-// Using custom useAuth hook
-import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -43,7 +41,6 @@ const steps = [
 ]
 
 export default function OnboardingPage() {
-  const { user, isSignedIn } = useUnifiedAuth()
   const router = useRouter()
   const { toast } = useToast()
   const { announce } = useScreenReader()
@@ -51,6 +48,19 @@ export default function OnboardingPage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  
+  // Manual auth state (working approach from dashboard, settings, and billing)
+  const [authState, setAuthState] = useState<{
+    isLoading: boolean;
+    isSignedIn: boolean;
+    user: any | null;
+    hasCompletedOnboarding: boolean;
+  }>({
+    isLoading: true,
+    isSignedIn: false,
+    user: null,
+    hasCompletedOnboarding: false
+  })
   
   // Get data-driven form configuration
   const onboardingFields = getOnboardingFields()
@@ -65,6 +75,69 @@ export default function OnboardingPage() {
     experience: ''
   })
 
+  // Manual auth check (working approach from dashboard, settings, and billing)
+  useEffect(() => {
+    // Prevent multiple calls if already loaded
+    if (!authState.isLoading) {
+      return
+    }
+    
+    const checkAuth = async () => {
+      try {
+        const response = await fetch('/api/auth/me', {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          if (data.user) {
+            setAuthState({
+              isLoading: false,
+              isSignedIn: true,
+              user: data.user,
+              hasCompletedOnboarding: data.user.hasCompletedOnboarding || false
+            })
+            
+            // If user has already completed onboarding, redirect to dashboard
+            if (data.user.hasCompletedOnboarding) {
+              router.push('/dashboard')
+              return
+            }
+          } else {
+            setAuthState({
+              isLoading: false,
+              isSignedIn: false,
+              user: null,
+              hasCompletedOnboarding: false
+            })
+            router.push('/sign-in')
+          }
+        } else {
+          setAuthState({
+            isLoading: false,
+            isSignedIn: false,
+            user: null,
+            hasCompletedOnboarding: false
+          })
+          router.push('/sign-in')
+        }
+      } catch (error) {
+        setAuthState({
+          isLoading: false,
+          isSignedIn: false,
+          user: null,
+          hasCompletedOnboarding: false
+        })
+        router.push('/sign-in')
+      }
+    }
+    
+    checkAuth()
+  }, []) // Empty dependency array - only run once
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsLoading(false)
@@ -73,14 +146,47 @@ export default function OnboardingPage() {
     return () => clearTimeout(timer)
   }, [announce])
 
-  useEffect(() => {
-    if (isSignedIn === false) {
-      router.replace('/sign-in')
-    }
-  }, [isSignedIn, router])
+  // Check authentication and loading state
+  if (authState.isLoading) {
+    return (
+      <>
+        <SkipLink />
+        <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-xl shadow-xl p-8">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+                <p>Loading authentication...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>
+    )
+  }
 
-  if (isSignedIn === false) {
-    return null
+  if (!authState.isSignedIn) {
+    return (
+      <>
+        <SkipLink />
+        <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-xl shadow-xl p-8">
+              <div className="text-center">
+                <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
+                <p className="mb-4">Please sign in to access onboarding.</p>
+                <button 
+                  onClick={() => router.push('/sign-in')}
+                  className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+                >
+                  Go to Sign-in
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>
+    )
   }
 
   if (isLoading) {

@@ -31,7 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={inter.className} suppressHydrationWarning>
-        {/* <NavigationRequestCanceller /> */}
+        <NavigationRequestCanceller />
         <NavigationLoadingBar />
         {children}
         <Toaster />
