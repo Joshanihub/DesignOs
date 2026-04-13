@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     const fullState = `${state}|github|${codeVerifier}`
 
     // Generate authorization URL with PKCE
-    const authUrl = generateAuthUrl('github', state)
+    const authUrl = generateAuthUrl('github', state, codeChallenge)
 
     // Create response and set cookies
     const response = NextResponse.json({ url: authUrl })
