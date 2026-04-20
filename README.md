@@ -1,4 +1,4 @@
-# NexaForge UI Studio
+# DesignOS UI Studio
 
 AI-powered next-generation frontend design platform that combines the best of Figma, v0.dev, Framer, Webflow, and Claude Artifacts into one immersive, intelligent design operating system.
 
