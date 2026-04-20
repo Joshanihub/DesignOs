@@ -28,7 +28,8 @@ import {
   Eye,
   Heart,
   MessageCircle,
-  Share2
+  Share2,
+  Sparkles
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -155,9 +156,11 @@ const PLATFORM_COLORS = {
   pinterest: 'bg-red-600'
 }
 
-export default function SocialMediaDesigner() {
+export default function SocialMediaDesigner({ initialData }: { initialData?: any }) {
   const [isGenerating, setIsGenerating] = useState(false)
-  const [generatedDesign, setGeneratedDesign] = useState<SocialMediaOutput | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [docId, setDocId] = useState<string | null>(initialData?.id || null)
+  const [generatedDesign, setGeneratedDesign] = useState<SocialMediaOutput | null>(initialData?.content || null)
   const { toast } = useToast()
 
   const [formData, setFormData] = useState<SocialMediaInput>({
@@ -262,6 +265,48 @@ export default function SocialMediaDesigner() {
       })
     } finally {
       setIsGenerating(false)
+    }
+  }
+
+  const handleSave = async () => {
+    if (!generatedDesign) return
+    
+    setIsSaving(true)
+    try {
+      const response = await fetch('/api/ai-docs/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id: docId || undefined,
+          title: generatedDesign.design.title || 'Untitled Social Design',
+          type: 'social_media',
+          content: generatedDesign
+        })
+      })
+
+      if (!response.ok) throw new Error('Save failed')
+      
+      const data = await response.json()
+      if (data.success) {
+        setDocId(data.id)
+        toast({
+          title: 'Design Saved',
+          description: 'Your social media design has been securely saved to the cloud.'
+        })
+        const url = new URL(window.location.href)
+        url.searchParams.set('id', data.id)
+        window.history.replaceState({}, '', url.toString())
+      }
+    } catch (error) {
+      toast({
+        title: 'Save Failed',
+        description: 'Failed to save to cloud. Please try again.',
+        variant: 'destructive'
+      })
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -626,6 +671,20 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
                   <Button onClick={handleCopyDesign} size="sm" variant="outline">
                     <Copy className="w-4 h-4 mr-2" />
                     Copy
+                  </Button>
+                  <Button 
+                    onClick={handleSave} 
+                    disabled={isSaving}
+                    size="sm"
+                    variant="gradient"
+                    className="shadow-lg shadow-[var(--gold)]/10"
+                  >
+                    {isSaving ? 'Saving...' : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Save to Cloud
+                      </>
+                    )}
                   </Button>
                   <Button size="sm">
                     <Download className="w-4 h-4 mr-2" />

@@ -6,4 +6,12 @@ export { default as VoiceCanvasIntegration, useVoiceCanvasIntegration } from './
 // Voice Integration Hook
 export { useVoiceIntegration } from '@/hooks/use-voice-integration'
 
-// Types - TODO: Add type definitions when components are fully implemented
+// Voice Domain Interfaces
+export interface VoiceCommandProps {
+  onCommand?: (command: string) => void
+  isListening?: boolean
+}
+
+export interface VoiceCanvasIntegrationProps {
+  canvasId?: string
+}

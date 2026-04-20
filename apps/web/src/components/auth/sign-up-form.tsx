@@ -136,6 +136,7 @@ export default function SignUpForm() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include'
       })
 
       const data = await response.json()

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import userEvent from '@testing-library/user-event'
 import AIGeneratorPage from '@/app/ai-generator/page'
@@ -41,7 +41,7 @@ describe('AIGeneratorPage', () => {
   })
 
   it('renders the AI generator page correctly', () => {
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     expect(screen.getByText('AI Design Generator')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Describe your design...')).toBeInTheDocument()
@@ -50,7 +50,7 @@ describe('AIGeneratorPage', () => {
 
   it('allows user to input a prompt', async () => {
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     const promptInput = screen.getByPlaceholderText('Describe your design...')
     await user.type(promptInput, 'Modern SaaS landing page')
@@ -59,7 +59,7 @@ describe('AIGeneratorPage', () => {
   })
 
   it('displays design options', () => {
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     expect(screen.getByText('Framework')).toBeInTheDocument()
     expect(screen.getByText('Style')).toBeInTheDocument()
@@ -68,7 +68,7 @@ describe('AIGeneratorPage', () => {
 
   it('generates design when form is submitted', async () => {
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     const promptInput = screen.getByPlaceholderText('Describe your design...')
     const generateButton = screen.getByText('Generate Design')
@@ -81,7 +81,7 @@ describe('AIGeneratorPage', () => {
 
   it('validates empty prompt submission', async () => {
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     const generateButton = screen.getByText('Generate Design')
     await user.click(generateButton)
@@ -91,7 +91,7 @@ describe('AIGeneratorPage', () => {
 
   it('shows loading state during generation', async () => {
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     const promptInput = screen.getByPlaceholderText('Describe your design...')
     const generateButton = screen.getByText('Generate Design')
@@ -119,7 +119,7 @@ describe('AIGeneratorPage', () => {
     ))
 
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     const promptInput = screen.getByPlaceholderText('Describe your design...')
     const generateButton = screen.getByText('Generate Design')
@@ -137,7 +137,7 @@ describe('AIGeneratorPage', () => {
     ))
 
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     const promptInput = screen.getByPlaceholderText('Describe your design...')
     const generateButton = screen.getByText('Generate Design')
@@ -155,7 +155,7 @@ describe('AIGeneratorPage', () => {
       css: 'body { margin: 0; }'
     }
 
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     // Mock that a design has been generated
     // Test export functionality
@@ -167,7 +167,7 @@ describe('AIGeneratorPage', () => {
 
   it('allows design shuffling', async () => {
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     // Mock that a design has been generated
     const shuffleButton = screen.getByText('Shuffle')
@@ -178,7 +178,7 @@ describe('AIGeneratorPage', () => {
 
   it('saves design to gallery', async () => {
     const user = userEvent.setup()
-    const { screen } = render(<AIGeneratorPage />)
+    render(<AIGeneratorPage />)
     
     // Mock that a design has been generated
     const saveButton = screen.getByText('Save to Gallery')
@@ -188,7 +188,7 @@ describe('AIGeneratorPage', () => {
   })
 
   it('is accessible', async () => {
-    const { container, screen } = render(<AIGeneratorPage />)
+    const { container } = render(<AIGeneratorPage />)
     
     // Check for proper heading structure
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()

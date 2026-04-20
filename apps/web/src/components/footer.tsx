@@ -7,7 +7,7 @@ export function Footer() {
   return (
     <footer className="bg-dark border-t border-gold/20 mt-auto">
       <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
@@ -26,7 +26,7 @@ export function Footer() {
 
           {/* Products */}
           <div className="space-y-4">
-            <h3 className="text-gold font-semibold">Products</h3>
+            <h3 className="text-gold font-semibold">Studio Tools</h3>
             <ul className="space-y-2">
               <li>
                 <Link 
@@ -38,18 +38,89 @@ export function Footer() {
               </li>
               <li>
                 <Link 
-                  href="/projects" 
+                  href="/3d-workspace" 
                   className="text-text-muted hover:text-gold transition-colors text-sm"
                 >
-                  Design Templates
+                  3D Workspace
                 </Link>
               </li>
+              <li>
+                <Link 
+                  href="/animation-studio" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Animation Studio
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/infinite-canvas" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Infinite Canvas
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/social-media" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Social Media
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/email-designer" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Email Designer
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/voice-commands" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Voice Commands
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Account */}
+          <div className="space-y-4">
+            <h3 className="text-gold font-semibold">Account</h3>
+            <ul className="space-y-2">
               <li>
                 <Link 
                   href="/dashboard" 
                   className="text-text-muted hover:text-gold transition-colors text-sm"
                 >
-                  Design Tools
+                  Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/projects" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  My Projects
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/billing" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Billing
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/settings" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Settings
                 </Link>
               </li>
             </ul>

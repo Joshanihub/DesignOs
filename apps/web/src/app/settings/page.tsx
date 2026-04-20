@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { SettingsNavigation } from '@/components/navigation/SettingsNavigation'
+import { Navigation } from '@/components/navigation'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { Switch } from '@/components/ui/switch'
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
+import { RouteGuard } from '@/components/auth/route-guard'
 import { 
   User, 
   Bell, 
@@ -56,41 +57,6 @@ export default function SettingsPage() {
       })
     }
   }, [user])
-
-  // Check authentication and loading state - use unified auth
-  if (isLoading) {
-    return (
-      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
-        <SkipLink />
-        <div className="flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
-            <p>Loading authentication...</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (!isSignedIn) {
-    return (
-      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
-        <SkipLink />
-        <div className="flex items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
-            <p className="mb-4">Please sign in to access settings.</p>
-            <button 
-              onClick={() => router.push('/sign-in')}
-              className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
-            >
-              Go to Sign-in
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   const handleSaveProfile = async () => {
     setLoading(true)
@@ -149,9 +115,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <RouteGuard>
+      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
-      <SettingsNavigation />
+      <Navigation />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-[var(--text)]">Settings</h1>
@@ -419,5 +386,6 @@ export default function SettingsPage() {
         </div>
       </div>
     </div>
+    </RouteGuard>
   )
 }

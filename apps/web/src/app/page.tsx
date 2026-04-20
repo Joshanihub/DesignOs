@@ -1,13 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader, useReducedMotion, useFocusManagement } from '@/hooks/use-accessibility'
-import { useDebounce, useThrottle, usePerformanceMonitor } from '@/hooks/use-performance'
+import { usePerformanceMonitor } from '@/hooks/use-performance'
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
-import { Sparkles } from 'lucide-react'
 import { useFlowManager } from '@/lib/flow-system'
 import type { ProjectData } from '@/lib/flow-system'
 import { clearHardcodedRedirects } from '@/lib/redirect-utils'
@@ -18,10 +16,11 @@ import {
   getFeatures, 
   getCompanyData 
 } from '@/lib/dynamic-data'
+import { ScrollToTop } from '@/components/ui/scroll-to-top'
+import { Footer } from '@/components/footer'
 
 export default function HomePage() {
   const { isSignedIn, user, isLoading: authLoading } = useUnifiedAuth()
-  const router = useRouter()
   const { navigateToFlow, navigateToDesignFlow, hasCompletedOnboarding, isOnboardingLoading } = useFlowManager()
   
   // State management with hydration prevention
@@ -96,10 +95,7 @@ export default function HomePage() {
     loadData()
   }, [mounted])
 
-  // Memoize expensive calculations
-  const memoizedDesignTools = useMemo(() => designTools, [])
-  const memoizedFeatures = useMemo(() => features, [])
-  const memoizedCompanyData = useMemo(() => companyData, [])
+  // Event handlers
   
   // Memoize event handlers
   const handleProjectClick = useCallback((projectId: string) => {
@@ -124,10 +120,6 @@ export default function HomePage() {
   const [windowState, setWindowState] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed')
 
   useEffect(() => {
-    // Set loaded state immediately since content is static
-    setIsLoaded(true)
-    announce('DesignOS homepage loaded')
-
     // Letterbox opening animation
     setTimeout(() => {
       const letterboxTop = document.getElementById('letterbox-top')
@@ -148,6 +140,10 @@ export default function HomePage() {
   // Separate useEffect for cursor initialization after DOM is ready
   useEffect(() => {
     if (prefersReducedMotion) return
+    
+    // Skip custom cursor on touch devices — no persistent cursor to animate
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0
+    if (isTouchDevice) return
 
     const cursor = document.getElementById('cursor') as HTMLElement
     const ring = document.getElementById('cursor-ring') as HTMLElement
@@ -375,17 +371,25 @@ export default function HomePage() {
     setSubscribeStatus('idle')
     announce('Subscribing to newsletter...')
     
-    // Simulate API call
     try {
-      await new Promise(resolve => setTimeout(resolve, 800))
+      const res = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: newsletterEmail }),
+      })
+      
+      if (!res.ok) {
+        throw new Error('Subscription failed')
+      }
+      
       setSubscribeStatus('success')
       announce('Successfully subscribed to newsletter!')
       setNewsletterEmail('')
-      setTimeout(() => setSubscribeStatus('idle'), 1500)
+      setTimeout(() => setSubscribeStatus('idle'), 3000)
     } catch (error) {
       setSubscribeStatus('error')
       announce('Failed to subscribe. Please try again.')
-      setTimeout(() => setSubscribeStatus('idle'), 1500)
+      setTimeout(() => setSubscribeStatus('idle'), 3000)
     } finally {
       setIsSubscribing(false)
     }
@@ -457,24 +461,44 @@ export default function HomePage() {
 
       {/* Navigation */}
       <nav ref={navRef} className="navigation">
-        <Link href="/" className="nav-logo" aria-label="DesignOS homepage">
-          DesignOS
-        </Link>
-        <ul className="nav-links" role="menubar">
-          <li><a href="#projects" onClick={(e) => handleSmoothScroll(e, '#projects')} className="interactive" role="menuitem">Projects</a></li>
-          <li><a href="#features" onClick={(e) => handleSmoothScroll(e, '#features')} className="interactive" role="menuitem">Features</a></li>
-          <li><a href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="interactive" role="menuitem">Tools</a></li>
-          <li><a href="#gallery" onClick={(e) => handleSmoothScroll(e, '#gallery')} className="interactive" role="menuitem">Gallery</a></li>
-          <li><Link href="/build-spec" className="interactive" role="menuitem">Build Spec</Link></li>
-          <li><Link href="/ai-generator" className="interactive" role="menuitem">AI Generator</Link></li>
-          <li><Link href="/dashboard" className="interactive" role="menuitem">Dashboard</Link></li>
-          <li><Link href="/projects" className="interactive" role="menuitem">My Projects</Link></li>
-          <li><Link href="/billing" className="interactive" role="menuitem">Billing</Link></li>
-          <li><Link href="/settings" className="interactive" role="menuitem">Settings</Link></li>
-          <li><a href="#about" onClick={(e) => handleSmoothScroll(e, '#about')} className="interactive" role="menuitem">About</a></li>
+        <div className="flex items-center justify-between w-full lg:w-auto">
+          <Link href="/" className="nav-logo" aria-label="DesignOS homepage">
+            DesignOS
+          </Link>
+          
+          <button 
+            className="lg:hidden p-2 text-foreground interactive"
+            onClick={() => {
+              const links = document.getElementById('nav-links-menu')
+              if (links) links.classList.toggle('hidden')
+            }}
+            aria-label="Toggle Navigation"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <ul id="nav-links-menu" className="nav-links hidden lg:flex flex-col lg:flex-row absolute lg:relative top-full left-0 right-0 bg-background/95 lg:bg-transparent p-4 lg:p-0 backdrop-blur-md lg:backdrop-blur-none border-b border-border lg:border-none z-10" role="menubar">
+          {!isSignedIn ? (
+            <>
+              <li><a href="#features" onClick={(e) => handleSmoothScroll(e, '#features')} className="interactive" role="menuitem">Features</a></li>
+              <li><a href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="interactive" role="menuitem">Tools</a></li>
+              <li><a href="#gallery" onClick={(e) => handleSmoothScroll(e, '#gallery')} className="interactive" role="menuitem">Gallery</a></li>
+              <li><a href="#about" onClick={(e) => handleSmoothScroll(e, '#about')} className="interactive" role="menuitem">About</a></li>
+            </>
+          ) : (
+            <>
+              <li><Link href="/dashboard" className="interactive" role="menuitem">Dashboard</Link></li>
+              <li><Link href="/ai-generator" className="interactive" role="menuitem">AI Generator</Link></li>
+              <li><Link href="/projects" className="interactive" role="menuitem">My Projects</Link></li>
+              <li><Link href="/billing" className="interactive" role="menuitem">Billing</Link></li>
+              <li><Link href="/settings" className="interactive" role="menuitem">Settings</Link></li>
+            </>
+          )}
         </ul>
-        <button 
-          onClick={navigateToDesignFlow}
+        <div className="hidden lg:block">
+          <button 
+            onClick={navigateToDesignFlow}
           className="nav-cta" 
           aria-label={
             isSignedIn ? 
@@ -489,6 +513,7 @@ export default function HomePage() {
             getButtonText()
           )}
         </button>
+        </div>
       </nav>
 
       {/* Profile Completion Banner - REMOVED */}
@@ -563,14 +588,14 @@ export default function HomePage() {
             A revolutionary design platform that combines AI-powered generation with professional-grade tools. Create, customize, and export your projects with unprecedented speed and quality.
           </div>
           <div className="release-actions">
-            <button onClick={navigateToDesignFlow} className="btn-primary-gold interactive" disabled={isOnboardingLoading()}>
+            <button onClick={navigateToDesignFlow} className="btn-primary-gold" disabled={isOnboardingLoading()}>
               {isOnboardingLoading() ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 getButtonText()
               )}
             </button>
-            <Link href="#features" className="btn-ghost-gold interactive">Learn More</Link>
+            <Link href="#features" className="btn-ghost-gold">Learn More</Link>
           </div>
         </div>
       </section>
@@ -712,15 +737,15 @@ export default function HomePage() {
               Join thousands of designers who are already using DesignOS to create amazing work faster than ever.
             </p>
             <div className="cta-actions">
-              <button onClick={navigateToDesignFlow} className="btn-primary-gold interactive" disabled={!isLoaded}>
+              <button onClick={navigateToDesignFlow} className="btn-primary-gold" disabled={!isLoaded}>
                 {!isLoaded ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   getButtonText()
                 )}
               </button>
-              <Link href="/build-spec" className="btn-ghost-gold interactive">Read Build Spec</Link>
-              <Link href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="btn-ghost-gold interactive">Explore Tools</Link>
+              <Link href="/build-spec" className="btn-ghost-gold">Read Build Spec</Link>
+              <Link href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="btn-ghost-gold">Explore Tools</Link>
             </div>
           </div>
         </div>
@@ -901,8 +926,8 @@ export default function HomePage() {
                 Visionary leader with 15+ years in design and AI. Previously led design teams at major tech companies.
               </p>
               <div className="member-social">
-                <a href="#linkedin" className="social-link interactive">LinkedIn</a>
-                <a href="#twitter" className="social-link interactive">Twitter</a>
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">LinkedIn</a>
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">Twitter</a>
               </div>
             </div>
             <div className="team-member reveal reveal-delay-10">
@@ -915,8 +940,8 @@ export default function HomePage() {
                 Award-winning designer passionate about creating intuitive interfaces and beautiful user experiences.
               </p>
               <div className="member-social">
-                <a href="#linkedin" className="social-link interactive">LinkedIn</a>
-                <a href="#dribbble" className="social-link interactive">Dribbble</a>
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">LinkedIn</a>
+                <a href="https://dribbble.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">Dribbble</a>
               </div>
             </div>
             <div className="team-member reveal reveal-delay-11">
@@ -929,8 +954,8 @@ export default function HomePage() {
                 AI research specialist and full-stack architect. Expert in machine learning and scalable systems.
               </p>
               <div className="member-social">
-                <a href="#github" className="social-link interactive">GitHub</a>
-                <a href="#twitter" className="social-link interactive">Twitter</a>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">GitHub</a>
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">Twitter</a>
               </div>
             </div>
           </div>
@@ -945,14 +970,14 @@ export default function HomePage() {
               through the power of artificial intelligence, making design accessible, efficient, and delightful."
             </p>
             <div className="mission-actions">
-              <button onClick={navigateToDesignFlow} className="btn-primary-gold interactive" disabled={!isLoaded}>
+              <button onClick={navigateToDesignFlow} className="btn-primary-gold" disabled={!isLoaded}>
                 {!isLoaded ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   getButtonText()
                 )}
               </button>
-              <Link href="#careers" className="btn-ghost-gold interactive">Join Our Team</Link>
+              <Link href="#careers" className="btn-ghost-gold">Join Our Team</Link>
             </div>
           </div>
         </div>
@@ -1005,53 +1030,10 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* Footer */}
-      <footer>
-        <div className="footer-top">
-          <div>
-            <div className="footer-brand">DesignOS</div>
-            <div className="footer-brand-sub">
-              © 2024 DesignOS. All rights reserved.<br />
-              Powered by AI technology.
-            </div>
-          </div>
-          <div>
-            <div className="footer-col-title">Products</div>
-            <ul className="footer-links">
-              <li><Link href="/ai-generator" className="interactive">AI Generator</Link></li>
-              <li><Link href="#projects" className="interactive">Design Templates</Link></li>
-              <li><Link href="#tools" className="interactive">Design Tools</Link></li>
-              <li><Link href="#gallery" className="interactive">Gallery</Link></li>
-            </ul>
-          </div>
-          <div>
-            <div className="footer-col-title">Resources</div>
-            <ul className="footer-links">
-              <li><Link href="#docs" className="interactive">Documentation</Link></li>
-              <li><Link href="#tutorials" className="interactive">Tutorials</Link></li>
-              <li><Link href="#blog" className="interactive">Design Blog</Link></li>
-              <li><Link href="#support" className="interactive">Support</Link></li>
-            </ul>
-          </div>
-          <div>
-            <div className="footer-col-title">Connect</div>
-            <ul className="footer-links">
-              <li><Link href="#twitter" className="interactive">Twitter / X</Link></li>
-              <li><Link href="#github" className="interactive">GitHub</Link></li>
-              <li><Link href="#discord" className="interactive">Discord</Link></li>
-              <li><Link href="#linkedin" className="interactive">LinkedIn</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <div className="footer-copy">Built with passion for designers worldwide.</div>
-          <div className="footer-legal">
-            <Link href="/privacy-policy" className="interactive">Privacy Policy</Link>
-            <Link href="/terms-of-service" className="interactive">Terms of Service</Link>
-            <Link href="#cookies" className="interactive">Cookie Settings</Link>
-          </div>
-        </div>
-      </footer>
+      <Footer />
+      
+      {/* Scroll to Top Button */}
+      <ScrollToTop />
     </div>
   )
 }

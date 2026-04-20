@@ -1,7 +1,8 @@
-import { PrismaClient } from '@prisma/client'
+import { db as prisma } from '../packages/db/src/index';
+// import { PrismaClient } from '@prisma/client'
 import { createHash } from 'crypto'
 
-const prisma = new PrismaClient()
+// const prisma = new PrismaClient()
 
 // Helper function to encrypt API keys
 function encryptKey(key: string): string {
@@ -165,7 +166,7 @@ async function main() {
   ]
 
   for (const providerData of providers) {
-    const provider = await (prisma as any).aIProvider.upsert({
+    const provider = await prisma.aIProvider.upsert({
       where: { type: providerData.type },
       update: {
         name: providerData.name,
@@ -237,7 +238,7 @@ async function main() {
   ]
 
   for (const keyData of sampleKeys) {
-    const key = await (prisma as any).aIProviderKey.create({
+    const key = await prisma.aIProviderKey.create({
       data: {
         providerId: keyData.providerId,
         name: keyData.name,

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { SkeletonAuthForm } from '@/components/loading'
 import { getOnboardingFields, getRoleOptions, getExperienceOptions } from '@/lib/dynamic-data'
 import { 
@@ -44,23 +45,10 @@ export default function OnboardingPage() {
   const router = useRouter()
   const { toast } = useToast()
   const { announce } = useScreenReader()
+  const { isSignedIn, user, isLoading: authLoading, refreshAuth } = useUnifiedAuth()
   
   const [currentStep, setCurrentStep] = useState(0)
   const [loading, setLoading] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
-  
-  // Manual auth state (working approach from dashboard, settings, and billing)
-  const [authState, setAuthState] = useState<{
-    isLoading: boolean;
-    isSignedIn: boolean;
-    user: any | null;
-    hasCompletedOnboarding: boolean;
-  }>({
-    isLoading: true,
-    isSignedIn: false,
-    user: null,
-    hasCompletedOnboarding: false
-  })
   
   // Get data-driven form configuration
   const onboardingFields = getOnboardingFields()
@@ -75,79 +63,21 @@ export default function OnboardingPage() {
     experience: ''
   })
 
-  // Manual auth check (working approach from dashboard, settings, and billing)
+  // Check if user has already completed onboarding
   useEffect(() => {
-    // Prevent multiple calls if already loaded
-    if (!authState.isLoading) {
+    if (!authLoading && isSignedIn && user?.hasCompletedOnboarding) {
+      router.push('/dashboard')
       return
     }
     
-    const checkAuth = async () => {
-      try {
-        const response = await fetch('/api/auth/me', {
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          }
-        })
-        
-        if (response.ok) {
-          const data = await response.json()
-          if (data.user) {
-            setAuthState({
-              isLoading: false,
-              isSignedIn: true,
-              user: data.user,
-              hasCompletedOnboarding: data.user.hasCompletedOnboarding || false
-            })
-            
-            // If user has already completed onboarding, redirect to dashboard
-            if (data.user.hasCompletedOnboarding) {
-              router.push('/dashboard')
-              return
-            }
-          } else {
-            setAuthState({
-              isLoading: false,
-              isSignedIn: false,
-              user: null,
-              hasCompletedOnboarding: false
-            })
-            router.push('/sign-in')
-          }
-        } else {
-          setAuthState({
-            isLoading: false,
-            isSignedIn: false,
-            user: null,
-            hasCompletedOnboarding: false
-          })
-          router.push('/sign-in')
-        }
-      } catch (error) {
-        setAuthState({
-          isLoading: false,
-          isSignedIn: false,
-          user: null,
-          hasCompletedOnboarding: false
-        })
-        router.push('/sign-in')
-      }
+    if (!authLoading && !isSignedIn) {
+      router.push('/sign-in')
+      return
     }
-    
-    checkAuth()
-  }, []) // Empty dependency array - only run once
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-      announce('Onboarding page loaded')
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [announce])
+  }, [authLoading, isSignedIn, user, router])
 
   // Check authentication and loading state
-  if (authState.isLoading) {
+  if (authLoading) {
     return (
       <>
         <SkipLink />
@@ -165,7 +95,7 @@ export default function OnboardingPage() {
     )
   }
 
-  if (!authState.isSignedIn) {
+  if (!isSignedIn) {
     return (
       <>
         <SkipLink />
@@ -182,21 +112,6 @@ export default function OnboardingPage() {
                   Go to Sign-in
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  if (isLoading) {
-    return (
-      <>
-        <SkipLink />
-        <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-xl shadow-xl p-8">
-              <SkeletonAuthForm />
             </div>
           </div>
         </div>
@@ -259,6 +174,7 @@ export default function OnboardingPage() {
     
     try {
       // Save onboarding data to user profile
+      console.log('Onboarding: Calling onboarding API...')
       const response = await fetch('/api/user/onboarding', {
         method: 'POST',
         headers: {
@@ -267,13 +183,40 @@ export default function OnboardingPage() {
         body: JSON.stringify(formData)
       })
 
+      console.log('Onboarding: API response status:', response.status)
+      console.log('Onboarding: API response ok:', response.ok)
+      
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('Onboarding: API error response:', errorText)
+      }
+
       if (response.ok) {
         announce('Onboarding completed successfully! Redirecting to AI Generator...')
         toast({
-          title: "Welcome aboard! 🎉",
+          title: "Welcome aboard! ",
           description: "Your design studio is ready to use",
         })
-        router.push('/ai-generator')
+        
+        // Force refresh global authentication state using the hook
+        console.log('Onboarding: Refreshing global auth state...')
+        
+        // Use the global auth hook to refresh state
+        try {
+          await refreshAuth()
+          console.log('Onboarding: Global auth state refreshed')
+          
+          // The API completed successfully so we can redirect immediately
+          console.log('Onboarding: Redirecting to AI Generator...')
+          router.push('/ai-generator')
+        } catch (error) {
+          console.error('Onboarding: Error refreshing global auth state:', error)
+          toast({
+            title: "Error",
+            description: "Failed to update authentication state. Please try refreshing the page.",
+            variant: "destructive",
+          })
+        }
       } else {
         throw new Error('Failed to complete onboarding')
       }

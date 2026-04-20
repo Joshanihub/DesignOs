@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server'
 import { ZodError } from 'zod'
+import * as Sentry from '@sentry/nextjs'
 
 // Error types for better error handling
 export enum ErrorType {
@@ -317,7 +318,16 @@ export function logError(error: Error, context?: any): void {
     console.error('Application Error:', JSON.stringify(logData, null, 2))
   } else {
     // In production, send to logging service
-    // TODO: Integrate with Sentry, LogRocket, or similar service
+    Sentry.withScope((scope) => {
+      if (context?.userId) {
+        scope.setUser({ id: context.userId })
+      }
+      scope.setExtra('context', context)
+      scope.setExtra('errorType', logData.type)
+      scope.setLevel('error')
+      Sentry.captureException(error)
+    })
+    
     console.error('Production Error:', {
       type: logData.type,
       message: logData.message,

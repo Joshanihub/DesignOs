@@ -10,6 +10,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
 import { 
   Key, 
   Plus, 
@@ -146,10 +148,10 @@ export default function APIKeyManager() {
     return (
       <div className="container mx-auto py-8">
         <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-64 mb-8"></div>
+          <div className="h-8 bg-[var(--dark2)] rounded w-64 mb-8"></div>
           <div className="grid gap-6">
             {[1, 2, 3].map(i => (
-              <div key={i} className="h-32 bg-gray-200 rounded"></div>
+              <div key={i} className="h-32 bg-[var(--dark2)] rounded"></div>
             ))}
           </div>
         </div>
@@ -158,12 +160,15 @@ export default function APIKeyManager() {
   }
 
   return (
-    <div className="container mx-auto py-8 space-y-8">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <Navigation />
+      <div className="container mx-auto py-8 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">API Key Manager</h1>
-          <p className="text-gray-600 mt-2">
+          <h1 className="text-3xl font-bold text-[var(--text)]">API Key Manager</h1>
+          <p className="text-[var(--text-muted)] mt-2">
             Manage your personal API keys for AI provider fallback
           </p>
         </div>
@@ -204,7 +209,7 @@ export default function APIKeyManager() {
                           <span>{provider.icon}</span>
                           <div>
                             <div className="font-medium">{provider.name}</div>
-                            <div className="text-sm text-gray-600">{provider.description}</div>
+                            <div className="text-sm text-[var(--text-muted)]">{provider.description}</div>
                           </div>
                         </div>
                       </SelectItem>
@@ -257,11 +262,11 @@ export default function APIKeyManager() {
       {keys.length === 0 ? (
         <Card>
           <CardContent className="text-center py-12">
-            <Key className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <Key className="h-12 w-12 text-[var(--text-muted)] mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-[var(--text)] mb-2">
               No API keys configured
             </h3>
-            <p className="text-gray-600 mb-4">
+            <p className="text-[var(--text-muted)] mb-4">
               Add your personal API keys to ensure AI generation always works
             </p>
             <Button onClick={() => setShowAddDialog(true)}>
@@ -281,7 +286,7 @@ export default function APIKeyManager() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-4">
-                        <h3 className="text-lg font-semibold text-gray-900">
+                        <h3 className="text-lg font-semibold text-[var(--text)]">
                           {key.name}
                         </h3>
                         <Badge variant={key.isActive ? 'default' : 'secondary'}>
@@ -297,20 +302,20 @@ export default function APIKeyManager() {
 
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm text-gray-600">API Key:</span>
-                          <code className="text-sm bg-gray-100 px-2 py-1 rounded">
+                          <span className="text-sm text-[var(--text-muted)]">API Key:</span>
+                          <code className="text-sm bg-[var(--dark2)] px-2 py-1 rounded">
                             {key.maskedKey}
                           </code>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                           <div>
-                            <span className="text-gray-600">Created:</span>
+                            <span className="text-[var(--text-muted)]">Created:</span>
                             <span className="ml-2">{formatDate(key.createdat)}</span>
                           </div>
                           {key.lastUsedAt && (
                             <div>
-                              <span className="text-gray-600">Last Used:</span>
+                              <span className="text-[var(--text-muted)]">Last Used:</span>
                               <span className="ml-2">{formatDate(key.lastUsedAt)}</span>
                             </div>
                           )}
@@ -330,7 +335,7 @@ export default function APIKeyManager() {
                         variant="outline"
                         size="sm"
                         onClick={() => deleteKey(key.id)}
-                        className="text-red-600 hover:text-red-700"
+                        className="text-[var(--text-muted)] hover:text-[var(--error)]"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -357,8 +362,8 @@ export default function APIKeyManager() {
               <div key={provider.type} className="flex items-start gap-4 p-4 border rounded-lg">
                 <div className="text-2xl">{provider.icon}</div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900">{provider.name}</h3>
-                  <p className="text-sm text-gray-600">{provider.description}</p>
+                  <h3 className="font-semibold text-[var(--text)]">{provider.name}</h3>
+                  <p className="text-sm text-[var(--text-muted)]">{provider.description}</p>
                 </div>
                 <Badge variant="outline">{provider.type}</Badge>
               </div>
@@ -366,6 +371,7 @@ export default function APIKeyManager() {
           </div>
         </CardContent>
       </Card>
+    </div>
     </div>
   )
 }

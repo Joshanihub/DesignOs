@@ -5,21 +5,21 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)]",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-red-600 text-white hover:bg-red-700",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+          "border border-[var(--border)] bg-[var(--dark2)]/50 hover:bg-[var(--mid)] hover:text-[var(--text)] text-[var(--text)]",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
-        gradient: "bg-gradient-to-r from-blue-500 to-purple-600 text-white hover:from-blue-600 hover:to-purple-700",
-        glass: "bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20",
+          "bg-[var(--mid)] text-[var(--text)] hover:bg-[var(--border)]",
+        ghost: "hover:bg-[var(--mid)] hover:text-[var(--text)] text-[var(--text-muted)]",
+        link: "text-[var(--gold)] underline-offset-4 hover:text-[var(--gold-light)]",
+        gradient: "bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] text-[var(--dark)] hover:from-[var(--gold-light)] hover:to-[var(--gold)]",
+        glass: "bg-[var(--dark2)]/50 backdrop-blur-md border border-[var(--border)] text-[var(--text)] hover:bg-[var(--dark2)]/70",
       },
       size: {
         default: "h-10 px-4 py-2",

@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { validateAccessToken } from '@/lib/auth/auth-utils'
 import { createAdminClient } from '@/utils/supabase/server'
 
+// Allow short-lived private caching so the browser de-duplicates
+// concurrent in-flight requests during hydration (e.g. 5 seconds).
+// The token is httpOnly-cookie-bound so this is safe.
+export const dynamic = 'force-dynamic'
+
 export async function GET(req: NextRequest) {
   try {
     // Get token from Authorization header or cookie
@@ -88,6 +93,10 @@ export async function GET(req: NextRequest) {
             hasCompletedOnboarding: newUser.hascompletedonboarding
           },
           message: 'User profile created successfully'
+        }, {
+          headers: {
+            'Cache-Control': 'private, max-age=10, stale-while-revalidate=20'
+          }
         })
       }
       
@@ -98,6 +107,12 @@ export async function GET(req: NextRequest) {
     }
 
     // Return user data with real database values (no hardcoded fallbacks)
+    console.log('API /auth/me: Raw user data from database:', user)
+    console.log('API /auth/me: hascompletedonboarding field:', user.hascompletedonboarding)
+    
+    // Ensure hasCompletedOnboarding is always returned, even if null/undefined
+    const hasCompletedOnboarding = user.hascompletedonboarding === true ? true : false
+    
     return NextResponse.json({
       user: {
         id: user.id,
@@ -112,7 +127,11 @@ export async function GET(req: NextRequest) {
         lastLoginAt: user.lastloginat,
         aiGenerationsUsed: user.aigenerationsused,
         aiGenerationsLimit: user.aigenerationslimit,
-        hasCompletedOnboarding: user.hascompletedonboarding
+        hasCompletedOnboarding: hasCompletedOnboarding
+      }
+    }, {
+      headers: {
+        'Cache-Control': 'private, max-age=10, stale-while-revalidate=20'
       }
     })
 

@@ -3,4 +3,8 @@ export { default as MultiScreenGeneration } from './multi-screen-generation'
 export { default as MultiScreenPreview } from './multi-screen-preview'
 export { default as MultiScreenSync } from './multi-screen-sync'
 
-// Types - TODO: Add type definitions when components are fully implemented
+// Multi-Screen Interfaces
+export interface MultiScreenProps {
+  screens?: any[]
+  onScreenAdd?: () => void
+}

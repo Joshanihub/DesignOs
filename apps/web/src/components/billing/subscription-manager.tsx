@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 // Using custom useAuth hook
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
+import { useBillingData } from '@/hooks/use-billing-data'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -16,7 +17,8 @@ import {
   AlertCircle,
   CheckCircle,
   XCircle,
-  RefreshCw
+  RefreshCw,
+  AlertTriangle
 } from 'lucide-react'
 
 interface Subscription {
@@ -52,11 +54,11 @@ interface Invoice {
 
 export function SubscriptionManager() {
   const { user, isSignedIn } = useUnifiedAuth()
+  const { currentPlan, config } = useBillingData()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [invoices, setInvoices] = useState<Invoice[]>([])
-  const [currentPlan, setCurrentPlan] = useState<string>('FREE')
 
   useEffect(() => {
     if (isSignedIn) {
@@ -80,11 +82,17 @@ export function SubscriptionManager() {
       
       const data = await response.json()
       
+      if (data.error) {
+        throw new Error(data.error)
+      }
+      
       setSubscriptions(data.subscriptions || [])
       setInvoices(data.invoices || [])
-      setCurrentPlan(data.currentPlan || 'FREE')
     } catch (error) {
       console.error('Failed to fetch subscription data:', error)
+      // Set empty values when API fails
+      setSubscriptions([])
+      setInvoices([])
     }
   }
 
@@ -100,6 +108,10 @@ export function SubscriptionManager() {
         }
       })
       
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      
       const data = await response.json()
       
       if (data.url) {
@@ -110,8 +122,8 @@ export function SubscriptionManager() {
     } catch (error) {
       console.error('Billing portal error:', error)
       toast({
-        title: "Error",
-        description: "Failed to open billing portal",
+        title: "Billing Portal Error",
+        description: "Unable to access billing management. Please try again later.",
         variant: "destructive",
       })
     } finally {
@@ -179,22 +191,47 @@ export function SubscriptionManager() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-xl font-semibold text-[var(--text)] capitalize">
-                {currentPlan} Plan
+                {currentPlan?.name || 'Free'} Plan
               </h3>
               <p className="text-sm text-[var(--text-muted)]">
                 {subscriptions.length > 0 
                   ? `Active since ${formatDate(subscriptions[0].current_period_start)}`
-                  : 'Free plan - no subscription active'
+                  : currentPlan?.id === 'free' 
+                    ? 'Free plan - perfect for getting started'
+                    : 'No active subscription'
                 }
               </p>
+              {currentPlan?.id === 'free' && (
+                <div className="mt-2 p-2 bg-green-900/20 border border-green-800/50 rounded text-sm text-green-300">
+                  <CheckCircle className="w-3 h-3 inline mr-1" />
+                  3 projects, 10 AI generations/month
+                </div>
+              )}
+              {currentPlan?.id === 'pro' && (
+                <div className="mt-2 p-2 bg-blue-900/20 border border-blue-800/50 rounded text-sm text-blue-300">
+                  <CheckCircle className="w-3 h-3 inline mr-1" />
+                  Unlimited projects, 200 AI generations/month
+                </div>
+              )}
+              {currentPlan?.id === 'team' && (
+                <div className="mt-2 p-2 bg-purple-900/20 border border-purple-800/50 rounded text-sm text-purple-300">
+                  <CheckCircle className="w-3 h-3 inline mr-1" />
+                  Team collaboration, 500 AI generations/month
+                </div>
+              )}
             </div>
             <Button
               onClick={handleManageBilling}
-              disabled={loading}
-              className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)]"
+              disabled={loading || !config.stripeConfigured || subscriptions.length === 0}
+              className={!config.stripeConfigured || subscriptions.length === 0 ? "bg-[var(--mid)] text-[var(--text-muted)] border-[var(--border)] cursor-not-allowed" : "bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)]"}
             >
               {loading ? (
-                <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : !config.stripeConfigured || subscriptions.length === 0 ? (
+                <>
+                  <AlertTriangle className="w-4 h-4 mr-2" />
+                  {!config.stripeConfigured ? 'Billing Unavailable' : 'Upgrade to Manage'}
+                </>
               ) : (
                 <>
                   <CreditCard className="w-4 h-4 mr-2" />

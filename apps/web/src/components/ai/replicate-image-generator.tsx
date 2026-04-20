@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { REPLICATE_MODELS } from '@/lib/flow-system'
 
 interface ReplicateImageGeneratorProps {
   onImageGenerated?: (imageUrl: string, metadata: any) => void
@@ -52,11 +53,7 @@ export default function ReplicateImageGenerator({ onImageGenerated }: ReplicateI
   const { toast } = useToast()
   const { announce } = useScreenReader()
 
-  // Temporary model data until integrated with data provider
-  const replicateModels = [
-    { id: 'stability-ai/stable-diffusion', name: 'Stable Diffusion', description: 'General purpose image generation' },
-    { id: 'replicate/dreambooth', name: 'DreamBooth', description: 'Custom trained models' }
-  ]
+  const replicateModels = REPLICATE_MODELS
   const selectedModelData = replicateModels.find((model: any) => model.id === selectedModel)
 
   const generateImage = useCallback(async () => {
@@ -104,9 +101,10 @@ export default function ReplicateImageGenerator({ onImageGenerated }: ReplicateI
         throw new Error(errorData.error || 'Failed to generate image')
       }
 
-      const data = await response.json()
-
-      if (data.success && data.output) {
+      const responseData = await response.json()
+      
+      if (responseData.success && responseData.data) {
+        const data = responseData.data
         // Handle different output types
         let imageUrl = ''
         if (data.output.type === 'array' && data.output.data.length > 0) {
@@ -139,7 +137,7 @@ export default function ReplicateImageGenerator({ onImageGenerated }: ReplicateI
           throw new Error('No image URL in response')
         }
       } else {
-        throw new Error(data.error || 'Generation failed')
+        throw new Error(responseData.error || 'Generation failed')
       }
     } catch (error) {
       console.error('Image generation error:', error)
@@ -224,7 +222,7 @@ export default function ReplicateImageGenerator({ onImageGenerated }: ReplicateI
                     <div className="flex items-center gap-2">
                       <span>{model.name}</span>
                       <Badge variant="outline" className="text-xs">
-                        ${model.pricing.costPerGeneration}
+                        {model.pricing ? `$${model.pricing.costPerGeneration}` : 'Free'}
                       </Badge>
                     </div>
                   </SelectItem>

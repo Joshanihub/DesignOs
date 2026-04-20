@@ -1,9 +1,11 @@
 "use client"
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { 
   Eye, 
   Users, 
@@ -27,6 +29,8 @@ interface AnalyticsDashboardProps {
 }
 
 export function AnalyticsDashboard({ projectId, projectSlug }: AnalyticsDashboardProps) {
+  const router = useRouter()
+  const { isSignedIn, isLoading } = useUnifiedAuth()
   const [analytics, setAnalytics] = useState<PageAnalytics | null>(null)
   const [realtimeStats, setRealtimeStats] = useState<{
     currentVisitors: number
@@ -36,6 +40,43 @@ export function AnalyticsDashboard({ projectId, projectSlug }: AnalyticsDashboar
   const [loading, setLoading] = useState(true)
   const [timeRange, setTimeRange] = useState<'day' | 'week' | 'month'>('week')
   const [heatmapData, setHeatmapData] = useState<Array<{ x: number; y: number; intensity: number }>>([])
+
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isSignedIn) {
+      router.push('/sign-in')
+    }
+  }, [isLoading, isSignedIn, router])
+
+  // Show loading while checking authentication
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+          <p>Loading analytics...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show authentication required if not signed in
+  if (!isSignedIn) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
+          <p className="mb-4">Please sign in to access analytics.</p>
+          <button 
+            onClick={() => router.push('/sign-in')}
+            className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+          >
+            Go to Sign-in
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   useEffect(() => {
     if (projectId) {

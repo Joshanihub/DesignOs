@@ -17,7 +17,16 @@ const publicRoutes = [
   '/tutorials',
   '/blog',
   '/support',
-  '/subscriptions'
+  '/subscriptions',
+  '/social-media',
+  '/cookie-settings',
+  '/enterprise',
+  '/docs',
+  '/gallery',
+  '/build-spec',
+  '/marketing',
+  '/tools',
+  '/templates'
 ]
 
 // Check if route is public
@@ -53,6 +62,22 @@ const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(),microphone=(),geolocation=(),payment=()',
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'X-XSS-Protection': '1; mode=block',
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.vercel-scripts.com https://*.stripe.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' blob: data: https://*.supabase.co https://*.stripe.com https://*.unsplash.com https://images.unsplash.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "connect-src 'self' https://*.supabase.co https://*.stripe.com https://api.openai.com https://api.anthropic.com",
+    "frame-src 'self' https://*.stripe.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests"
+  ].join('; ')
 }
 
 // Rate limiting for API routes
@@ -100,7 +125,15 @@ export default async function middleware(req: NextRequest) {
   const token = req.cookies.get(COOKIE_CONFIG.accessToken.name)?.value
 
   if (!token) {
-    // Redirect to sign-in for protected routes
+    // Return 401 for API routes instead of redirecting to prevent JSON parse errors
+    if (pathname.startsWith('/api/')) {
+      return new NextResponse(
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Redirect to sign-in for protected UI routes
     const signInUrl = new URL('/sign-in', req.url)
     signInUrl.searchParams.set('redirect_url', pathname)
     return NextResponse.redirect(signInUrl)
@@ -110,7 +143,18 @@ export default async function middleware(req: NextRequest) {
   const user = await getUserFromToken(token)
 
   if (!user) {
-    // Clear invalid token and redirect
+    // Return 401 for API routes instead of redirecting
+    if (pathname.startsWith('/api/')) {
+      const response = new NextResponse(
+        JSON.stringify({ error: 'Auth session expired' }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
+      )
+      response.cookies.delete(COOKIE_CONFIG.accessToken.name)
+      response.cookies.delete(COOKIE_CONFIG.refreshToken.name)
+      return response
+    }
+
+    // Clear invalid token and redirect for UI routes
     const response = NextResponse.redirect(new URL('/sign-in', req.url))
     response.cookies.delete(COOKIE_CONFIG.accessToken.name)
     response.cookies.delete(COOKIE_CONFIG.refreshToken.name)

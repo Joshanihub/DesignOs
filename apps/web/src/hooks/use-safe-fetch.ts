@@ -101,6 +101,7 @@ export function useSafeFetch(componentId: string) {
     try {
       const response = await fetch(url, {
         ...fetchOptions,
+        credentials: 'include',
         signal: controller.signal
       })
 
@@ -137,6 +138,7 @@ export function useSafeFetch(componentId: string) {
     try {
       const response = await fetch(url, {
         ...fetchOptions,
+        credentials: 'include',
         signal: controller.signal
       })
 

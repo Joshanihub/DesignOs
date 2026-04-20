@@ -6,6 +6,9 @@ import TimelineEditor from './timeline-editor'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { Navigation } from '@/components/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { useToast } from '@/hooks/use-toast'
+import { useRouter } from 'next/navigation'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 
 interface AnimationElement {
   id: string
@@ -56,6 +59,8 @@ export default function AnimationStudio({
   enableExport = true,
   enableCollaboration = true
 }: AnimationStudioProps) {
+  const router = useRouter()
+  const { isSignedIn, isLoading } = useUnifiedAuth()
   const [currentProject, setCurrentProject] = useState<AnimationProject>(
     project || {
       id: 'project-1',
@@ -69,6 +74,43 @@ export default function AnimationStudio({
       layers: []
     }
   )
+
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isSignedIn) {
+      router.push('/sign-in')
+    }
+  }, [isLoading, isSignedIn, router])
+
+  // Show loading while checking authentication
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+          <p>Loading animation studio...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show authentication required if not signed in
+  if (!isSignedIn) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
+          <p className="mb-4">Please sign in to access the animation studio.</p>
+          <button 
+            onClick={() => router.push('/sign-in')}
+            className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+          >
+            Go to Sign-in
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   const [currentTime, setCurrentTime] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -95,6 +137,8 @@ export default function AnimationStudio({
   }, [])
   
   const { announce } = useScreenReader()
+  const { toast } = useToast()
+  const [isSaving, setIsSaving] = useState(false)
   const animationFrameRef = useRef<number>()
   const startTimeRef = useRef<number>()
 
@@ -242,6 +286,44 @@ export default function AnimationStudio({
     announce('Animation exported')
   }, [currentProject, announce])
 
+  // Save to Database
+  const saveAnimation = useCallback(async () => {
+    setIsSaving(true)
+    try {
+      const response = await fetch('/api/animation/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: currentProject.id !== 'project-1' ? currentProject.id : undefined,
+          name: currentProject.name,
+          duration: currentProject.duration,
+          fps: currentProject.fps,
+          width: currentProject.width,
+          height: currentProject.height,
+          backgroundColor: currentProject.backgroundColor,
+          elements: currentProject.elements,
+          layers: currentProject.layers
+        })
+      })
+
+      if (!response.ok) throw new Error('Network error')
+      const data = await response.json()
+
+      if (data.success) {
+        toast({ title: 'Saved!', description: 'Animation saved to your projects securely.' })
+        if (currentProject.id === 'project-1' && data.projectId) {
+           setCurrentProject(prev => ({ ...prev, id: data.projectId }))
+           // Optional: Push URL parameter so page refresh keeps project
+           router.replace(`/animation-studio?id=${data.projectId}`)
+        }
+      }
+    } catch (err) {
+      toast({ title: 'Save Failed', description: 'Could not reach Supabase endpoint', variant: 'destructive' })
+    } finally {
+      setIsSaving(false)
+    }
+  }, [currentProject, toast, router])
+
   // Get element at position
   const getElementAtPosition = useCallback((x: number, y: number) => {
     for (let i = currentProject.elements.length - 1; i >= 0; i--) {
@@ -326,12 +408,21 @@ export default function AnimationStudio({
             </div>
 
             {enableExport && (
-              <button
-                onClick={exportAnimation}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded text-sm"
-              >
-                Export
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={exportAnimation}
+                  className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm"
+                >
+                  Export JSON
+                </button>
+                <button
+                  onClick={saveAnimation}
+                  disabled={isSaving}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded text-sm disabled:opacity-50"
+                >
+                  {isSaving ? 'Saving...' : 'Save to Cloud'}
+                </button>
+              </div>
             )}
           </div>
         </div>

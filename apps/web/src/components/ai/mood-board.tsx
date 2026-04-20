@@ -94,9 +94,11 @@ interface MoodBoardOutput {
   }>
 }
 
-export default function MoodBoardCreator() {
+export default function MoodBoardCreator({ initialData }: { initialData?: any }) {
   const [isGenerating, setIsGenerating] = useState(false)
-  const [generatedMoodBoard, setGeneratedMoodBoard] = useState<MoodBoardOutput | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [docId, setDocId] = useState<string | null>(initialData?.id || null)
+  const [generatedMoodBoard, setGeneratedMoodBoard] = useState<MoodBoardOutput | null>(initialData?.content || null)
   const { toast } = useToast()
 
   const [formData, setFormData] = useState<MoodBoardInput>({
@@ -165,6 +167,49 @@ export default function MoodBoardCreator() {
       })
     } finally {
       setIsGenerating(false)
+    }
+  }
+
+  const handleSave = async () => {
+    if (!generatedMoodBoard) return
+    
+    setIsSaving(true)
+    try {
+      const response = await fetch('/api/ai-docs/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id: docId || undefined,
+          title: generatedMoodBoard.title || 'Untitled Mood Board',
+          type: 'mood_board',
+          content: generatedMoodBoard
+        })
+      })
+
+      if (!response.ok) throw new Error('Save failed')
+      
+      const data = await response.json()
+      if (data.success) {
+        setDocId(data.id)
+        toast({
+          title: 'Mood Board Saved',
+          description: 'Your mood board has been securely saved to the cloud.'
+        })
+        // Update URL with ID without full refresh
+        const url = new URL(window.location.href)
+        url.searchParams.set('id', data.id)
+        window.history.replaceState({}, '', url.toString())
+      }
+    } catch (error) {
+      toast({
+        title: 'Save Failed',
+        description: 'Failed to save to cloud. Please try again.',
+        variant: 'destructive'
+      })
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -399,6 +444,20 @@ ${generatedMoodBoard.inspiration.map(insp => `- ${insp.source}: ${insp.descripti
                   <Button onClick={handleCopyMoodBoard} size="sm" variant="outline">
                     <Copy className="w-4 h-4 mr-2" />
                     Copy
+                  </Button>
+                  <Button 
+                    onClick={handleSave} 
+                    size="sm" 
+                    variant="default" 
+                    disabled={isSaving}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  >
+                    {isSaving ? 'Saving...' : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Save to Cloud
+                      </>
+                    )}
                   </Button>
                   <Button size="sm">
                     <Download className="w-4 h-4 mr-2" />

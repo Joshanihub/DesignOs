@@ -4,6 +4,9 @@ import React, { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { useProjectManagement, type Project, type Folder } from '@/hooks/use-project-management'
+import { CreateProjectModal } from './CreateProjectModal'
+import { RenameProjectModal } from './RenameProjectModal'
+import { CreateFolderModal } from './CreateFolderModal'
 import {
   Plus,
   Search,
@@ -42,6 +45,7 @@ export function ProjectGridWithFolders({
     folders,
     loading,
     error,
+    createProject,
     updateProject,
     deleteProject,
     duplicateProject,
@@ -61,6 +65,11 @@ export function ProjectGridWithFolders({
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set())
   const [draggedItem, setDraggedItem] = useState<{ type: 'project' | 'folder', id: string } | null>(null)
   const [dragOverFolder, setDragOverFolder] = useState<string | null>(null)
+  const [showCreateProjectModal, setShowCreateProjectModal] = useState(false)
+  const [showCreateFolderModal, setShowCreateFolderModal] = useState(false)
+  const [showRenameProjectModal, setShowRenameProjectModal] = useState(false)
+  const [selectedProjectForRename, setSelectedProjectForRename] = useState<Project | null>(null)
+  const [initialProjectName, setInitialProjectName] = useState("")
 
   const dragCounter = useRef(0)
 
@@ -174,6 +183,24 @@ export function ProjectGridWithFolders({
     setDraggedItem(null)
     setDragOverFolder(null)
     dragCounter.current = 0
+  }
+
+  const handleCreateProject = (name?: string) => {
+    if (name) {
+      setInitialProjectName(name)
+    } else {
+      setInitialProjectName("")
+    }
+    setShowCreateProjectModal(true)
+  }
+
+  const handleCreateFolder = () => {
+    setShowCreateFolderModal(true)
+  }
+
+  const handleRenameProject = (project: Project) => {
+    setSelectedProjectForRename(project)
+    setShowRenameProjectModal(true)
   }
 
   if (loading) {
@@ -314,10 +341,7 @@ export function ProjectGridWithFolders({
                 variant="ghost"
                 size="sm"
                 className="text-[var(--text-muted)] hover:text-[var(--text)]"
-                onClick={() => {
-                  const name = prompt('Folder name:')
-                  if (name) createFolder({ name })
-                }}
+                onClick={handleCreateFolder}
                 aria-label="Create new folder"
               >
                 <FolderPlus className="w-4 h-4" />
@@ -423,6 +447,9 @@ export function ProjectGridWithFolders({
                           case 'star':
                             starProject(project.id)
                             break
+                          case 'rename':
+                            handleRenameProject(project)
+                            break
                         }
                       }}
                       onDragStart={handleDragStart}
@@ -453,6 +480,9 @@ export function ProjectGridWithFolders({
                           case 'star':
                             starProject(project.id)
                             break
+                          case 'rename':
+                            handleRenameProject(project)
+                            break
                         }
                       }}
                       isLast={index === sortedProjects.length - 1}
@@ -466,6 +496,45 @@ export function ProjectGridWithFolders({
           )}
         </div>
       </div>
+
+      {/* Create Project Modal */}
+      <CreateProjectModal
+        isOpen={showCreateProjectModal}
+        onClose={() => setShowCreateProjectModal(false)}
+        onCreateProject={async (name, description) => {
+          const project = await createProject({ name, description })
+          if (project) {
+            // Navigate to editor with the new project
+            onProjectSelect(project)
+          }
+        }}
+        initialName={initialProjectName}
+      />
+
+      {/* Create Folder Modal */}
+      <CreateFolderModal
+        isOpen={showCreateFolderModal}
+        onClose={() => setShowCreateFolderModal(false)}
+        onCreateFolder={async (name) => {
+          await createFolder({ name })
+        }}
+      />
+
+      {/* Rename Project Modal */}
+      {selectedProjectForRename && (
+        <RenameProjectModal
+          isOpen={showRenameProjectModal}
+          onClose={() => {
+            setShowRenameProjectModal(false)
+            setSelectedProjectForRename(null)
+          }}
+          onRenameProject={async (newName, newDescription) => {
+            await updateProject(selectedProjectForRename.id, { name: newName, description: newDescription })
+          }}
+          currentName={selectedProjectForRename.name}
+          currentDescription={selectedProjectForRename.description}
+        />
+      )}
     </div>
   )
 }
@@ -696,7 +765,17 @@ function ProjectCard({
           {showActions && (
             <div className="absolute top-full left-0 mt-1 bg-[var(--dark)] border border-[var(--border)] rounded-lg shadow-lg z-10 min-w-40">
               <button
-                className="w-full text-left px-3 py-2 text-sm text-[var(--text)] hover:bg-[var(--mid)] rounded-t"
+                className="w-full text-left px-3 py-2 text-sm text-[var(--text)] hover:bg-[var(--mid)]"
+                onClick={() => {
+                  onAction('rename')
+                  setShowActions(false)
+                }}
+              >
+                <Edit className="w-3 h-3 inline mr-2" />
+                Rename
+              </button>
+              <button
+                className="w-full text-left px-3 py-2 text-sm text-[var(--text)] hover:bg-[var(--mid)]"
                 onClick={() => {
                   onAction('duplicate')
                   setShowActions(false)

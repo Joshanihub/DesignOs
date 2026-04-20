@@ -107,7 +107,7 @@ export default function TemplatesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="templates">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="templates">
       {/* Skip Navigation Link */}
       <SkipLink />
       <Navigation />

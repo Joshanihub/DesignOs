@@ -1,5 +1,7 @@
 import EnterpriseFeatures from '@/components/enterprise/enterprise-features'
 import { Metadata } from 'next'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
 
 export const metadata: Metadata = {
   title: 'Enterprise Features | DesignOS',
@@ -8,5 +10,13 @@ export const metadata: Metadata = {
 }
 
 export default function EnterprisePage() {
-  return <EnterpriseFeatures />
+  return (
+    <>
+      <SkipLink />
+      <Navigation />
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <EnterpriseFeatures />
+      </div>
+    </>
+  )
 }

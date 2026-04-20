@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
 
-export default function ResetPasswordPage() {
+function ResetPasswordPageContent() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -82,7 +82,7 @@ export default function ResetPasswordPage() {
 
   if (tokenValid === null) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
+      <div className="min-h-[80vh] pt-20 flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
         <SkipLink />
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--gold)] mx-auto"></div>
@@ -94,7 +94,7 @@ export default function ResetPasswordPage() {
 
   if (tokenValid === false) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
+      <div className="min-h-[80vh] pt-20 flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
         <SkipLink />
         <div className="max-w-md w-full space-y-8 mx-auto text-center">
           <div className="bg-red-900/50 border border-red-500 text-red-200 px-4 py-3 rounded-lg">
@@ -112,7 +112,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
+    <div className="min-h-[80vh] pt-20 flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
       <SkipLink />
       
       <div className="max-w-md w-full space-y-8 mx-auto">
@@ -220,5 +220,21 @@ export default function ResetPasswordPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-[80vh] pt-20 flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
+        <SkipLink />
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--gold)] mx-auto"></div>
+          <p className="mt-4 text-[var(--text)]">Loading...</p>
+        </div>
+      </div>
+    }>
+      <ResetPasswordPageContent />
+    </Suspense>
   )
 }

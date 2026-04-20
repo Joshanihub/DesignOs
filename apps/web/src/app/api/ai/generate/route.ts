@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { withAPI, createSuccessResponse, createErrorResponse } from '@/lib/api-wrapper'
 import { FlowType } from '@/lib/flow-config'
-import { NEXAFORGE_DESIGN_SYSTEM_PROMPT } from '@/lib/ai-prompts'
+import { DESIGNOS_DESIGN_SYSTEM_PROMPT } from '@/lib/ai-prompts'
 import { Anthropic } from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import AIProviderManager from '@/lib/ai-provider-manager'
+import { styleLearningEngine } from '@/lib/ai/style-learning-engine'
 
 // Initialize Anthropic client
 const anthropic = new Anthropic({
@@ -152,7 +153,7 @@ async function generateWithRetry(
         {
           maxTokens: options?.quality === 'ultra' ? 4000 : 2000,
           temperature: attempt === 0 ? 0.7 : 0.9, // Higher temperature for retries
-          system: NEXAFORGE_DESIGN_SYSTEM_PROMPT
+          system: `${DESIGNOS_DESIGN_SYSTEM_PROMPT}${await styleLearningEngine.getPersonalizedInstructions(user_id)}`
         }
       )
 
@@ -230,10 +231,18 @@ export const POST = withAPI(async (req: NextRequest, context) => {
   const result = await generateWithRetry(prompt, options, context.user.id)
   const generationTime = Date.now() - startTime
 
-  // Save generation to database (placeholder implementation)
+  // Save generation to database and learn from it
   try {
     // Database save would go here
     console.log('Saving generation to database for user:', context.user?.id)
+
+    // Trigger asynchronous style learning
+    styleLearningEngine.processLearningSignal(context.user.id, {
+      ...result,
+      prompt,
+      ...options
+    }).catch(err => console.error('Style learning failed:', err))
+    
   } catch (error) {
     // Continue with response even if database save fails
   }

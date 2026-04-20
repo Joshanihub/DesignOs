@@ -6,6 +6,8 @@ import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
 import { 
   Users, 
   DollarSign, 
@@ -145,38 +147,49 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] p-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="animate-pulse">
-            <div className="w-48 h-8 bg-[var(--mid)] rounded mb-8" />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[...Array(8)].map((_, i) => (
-                <div key={i} className="bg-[var(--mid)] rounded-lg h-32" />
-              ))}
+      <>
+        <SkipLink />
+        <Navigation />
+        <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)] p-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="animate-pulse">
+              <div className="w-48 h-8 bg-[var(--mid)] rounded mb-8" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[...Array(8)].map((_, i) => (
+                  <div key={i} className="bg-[var(--mid)] rounded-lg h-32" />
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </>
     )
   }
 
   if (!stats) {
     return (
-      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] p-8">
-        <div className="max-w-7xl mx-auto text-center">
-          <AlertTriangle className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
-          <p className="text-[var(--text-muted)]">
-            You don't have permission to access the admin dashboard.
-          </p>
+      <>
+        <SkipLink />
+        <Navigation />
+        <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)] p-8">
+          <div className="max-w-7xl mx-auto text-center">
+            <AlertTriangle className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
+            <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
+            <p className="text-[var(--text-muted)]">
+              You don't have permission to access the admin dashboard.
+            </p>
+          </div>
         </div>
-      </div>
+      </>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <>
+      <SkipLink />
+      <Navigation />
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)] p-8">
+        <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -431,7 +444,8 @@ export default function AdminDashboard() {
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

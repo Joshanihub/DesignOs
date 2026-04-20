@@ -153,7 +153,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/dashboard',
     icon: 'Layout',
     requiresAuth: true,
-    requiresOnboarding: true
+    requiresOnboarding: false
   },
   {
     id: 'ai-generator',
@@ -161,15 +161,15 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/ai-generator',
     icon: 'Sparkles',
     requiresAuth: true,
-    requiresOnboarding: true
+    requiresOnboarding: false
   },
   {
     id: 'projects',
-    label: 'Projects',
+    label: 'My Projects',
     href: '/projects',
     icon: 'Folder',
     requiresAuth: true,
-    requiresOnboarding: true
+    requiresOnboarding: false
   },
   {
     id: 'billing',
@@ -177,7 +177,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/billing',
     icon: 'CreditCard',
     requiresAuth: true,
-    requiresOnboarding: true
+    requiresOnboarding: false
   },
   {
     id: 'settings',
@@ -185,7 +185,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     href: '/settings',
     icon: 'Settings',
     requiresAuth: true,
-    requiresOnboarding: true
+    requiresOnboarding: false
   }
 ]
 
@@ -577,7 +577,7 @@ export const DEPLOYMENT_PLATFORMS = {
 // Main Flow Manager Hook
 export function useFlowManager() {
   const router = useRouter()
-  const { isSignedIn, user } = useUnifiedAuth()
+  const { isSignedIn, user, isLoading: authLoading } = useUnifiedAuth()
   const [onboardingStatus, setOnboardingStatus] = useState<boolean | null>(null)
   const [statusChecked, setStatusChecked] = useState(false)
 
@@ -590,18 +590,32 @@ export function useFlowManager() {
       console.log('Flow Manager: Using existing user data for onboarding status')
       
       // Use existing user data instead of making additional API calls
-      if (user?.hasCompletedOnboarding) {
-        setOnboardingStatus(true)
+      console.log('Flow Manager: User data received:', {
+        user: user,
+        hasCompletedOnboarding: user?.hasCompletedOnboarding,
+        userId: user?.id,
+        plan: user?.plan
+      })
+      
+      // Ensure onboarding status is set correctly based on user data
+      const onboardingCompleted = user?.hasCompletedOnboarding === true
+      setOnboardingStatus(onboardingCompleted)
+      
+      if (onboardingCompleted) {
         console.log('Flow Manager: Onboarding completed (from user data)')
       } else {
-        setOnboardingStatus(false)
         console.log('Flow Manager: Onboarding not completed (from user data)')
       }
-    } else if (!isSignedIn) {
+      
+    // DO NOT hard-reset onboardingStatus to false while auth is still loading!
+    // This previously caused premature false negatives across the application.
+    } else if (!authLoading && !isSignedIn) {
       setOnboardingStatus(false)
       setStatusChecked(false)
     }
-  }, [isSignedIn, statusChecked, user])
+  }, [isSignedIn, authLoading, statusChecked, user])
+
+  // Note: Custom event listeners removed - using direct API calls for more reliable refresh
 
   const getUserRole = (): UserRole => {
     // Default to 'free' if no user or role is specified
@@ -611,10 +625,17 @@ export function useFlowManager() {
   const hasCompletedOnboarding = (): boolean => {
     // Return true only if onboarding is confirmed completed
     // Return false if not completed or still loading
+    console.log('Flow Manager: hasCompletedOnboarding called, returning:', onboardingStatus === true, {
+      onboardingStatus,
+      isSignedIn,
+      userHasCompletedOnboarding: user?.hasCompletedOnboarding
+    })
     return onboardingStatus === true
   }
 
   const isOnboardingLoading = (): boolean => {
+    // If the auth framework itself is still loading, onboarding checks are blocked and must also be loading.
+    if (authLoading) return true;
     return onboardingStatus === null && isSignedIn === true
   }
 
@@ -719,220 +740,121 @@ export function useFlowManager() {
 // Getter functions for configuration data (to be used with database APIs)
 export const getFrameworks = async () => {
   try {
-    const response = await fetch('/api/config/frameworks', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch frameworks from API:', response.status)
-      return DESIGN_FRAMEWORKS // Return fallback array
-    }
-    
-    const { frameworks } = await response.json()
-    return frameworks || DESIGN_FRAMEWORKS
+    const response = await fetch('/api/config/frameworks', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return DESIGN_FRAMEWORKS
+    const data = await response.json()
+    return data.frameworks && data.frameworks.length > 0 ? data.frameworks : DESIGN_FRAMEWORKS
   } catch (error) {
-    console.error('Failed to fetch frameworks:', error)
     return DESIGN_FRAMEWORKS
   }
 }
 
 export const getDesignStyles = async () => {
   try {
-    const response = await fetch('/api/config/styles', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch design styles from API:', response.status)
-      return DESIGN_STYLES // Return fallback array
-    }
-    
-    const { styles } = await response.json()
-    return styles || DESIGN_STYLES
+    const response = await fetch('/api/config/styles', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return DESIGN_STYLES
+    const data = await response.json()
+    return data.styles && data.styles.length > 0 ? data.styles : DESIGN_STYLES
   } catch (error) {
-    console.error('Failed to fetch design styles:', error)
     return DESIGN_STYLES
   }
 }
 
 export const getDesignModes = async () => {
   try {
-    const response = await fetch('/api/config/modes', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch design modes from API:', response.status)
-      return DESIGN_MODES // Return fallback array
-    }
-    
-    const { modes } = await response.json()
-    return modes || DESIGN_MODES
+    const response = await fetch('/api/config/modes', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return DESIGN_MODES
+    const data = await response.json()
+    return data.modes && data.modes.length > 0 ? data.modes : DESIGN_MODES
   } catch (error) {
-    console.error('Failed to fetch design modes:', error)
     return DESIGN_MODES
   }
 }
 
 export const getIndustries = async () => {
   try {
-    const response = await fetch('/api/config/industries', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch industries from API:', response.status)
-      return INDUSTRIES // Return fallback array
-    }
-    
-    const { industries } = await response.json()
-    return industries || INDUSTRIES
+    const response = await fetch('/api/config/industries', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return INDUSTRIES
+    const data = await response.json()
+    return data.industries && data.industries.length > 0 ? data.industries : INDUSTRIES
   } catch (error) {
-    console.error('Failed to fetch industries:', error)
     return INDUSTRIES
   }
 }
 
 export const getColorThemes = async () => {
   try {
-    const response = await fetch('/api/config/color-themes', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch color themes from API:', response.status)
-      return COLOR_THEMES // Return fallback array
-    }
-    
-    const { themes } = await response.json()
-    return themes || COLOR_THEMES
+    const response = await fetch('/api/config/color-themes', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return COLOR_THEMES
+    const data = await response.json()
+    return data.colorThemes && data.colorThemes.length > 0 ? data.colorThemes : COLOR_THEMES
   } catch (error) {
-    console.error('Failed to fetch color themes:', error)
     return COLOR_THEMES
   }
 }
 
 export const getDevicePresets = async () => {
   try {
-    const response = await fetch('/api/config/device-presets', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch device presets from API:', response.status)
-      return DEVICE_PRESETS // Return fallback array
-    }
-    
-    const { presets } = await response.json()
-    return presets || DEVICE_PRESETS
+    const response = await fetch('/api/config/device-presets', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return DEVICE_PRESETS
+    const data = await response.json()
+    return data.devicePresets && data.devicePresets.length > 0 ? data.devicePresets : DEVICE_PRESETS
   } catch (error) {
-    console.error('Failed to fetch device presets:', error)
     return DEVICE_PRESETS
   }
 }
 
 export const getQuickPrompts = async () => {
   try {
-    const response = await fetch('/api/config/quick-prompts', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch quick prompts from API:', response.status)
-      return QUICK_PROMPTS // Return fallback array
-    }
-    
-    const { prompts } = await response.json()
-    return prompts || QUICK_PROMPTS
+    const response = await fetch('/api/config/quick-prompts', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return QUICK_PROMPTS
+    const data = await response.json()
+    return data.quickPrompts && data.quickPrompts.length > 0 ? data.quickPrompts.map((p: any) => p.prompt) : QUICK_PROMPTS
   } catch (error) {
-    console.error('Failed to fetch quick prompts:', error)
     return QUICK_PROMPTS
   }
 }
 
 export const getReplicateModels = async () => {
   try {
-    const response = await fetch('/api/config/replicate-models', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch replicate models from API:', response.status)
-      return REPLICATE_MODELS // Return fallback array
-    }
-    
-    const { models } = await response.json()
-    return models || REPLICATE_MODELS
+    const response = await fetch('/api/config/replicate-models', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return REPLICATE_MODELS
+    const data = await response.json()
+    return data.models && data.models.length > 0 ? data.models : REPLICATE_MODELS
   } catch (error) {
-    console.error('Failed to fetch replicate models:', error)
     return REPLICATE_MODELS
   }
 }
 
 export const getShuffleOptions = async () => {
   try {
-    const response = await fetch('/api/config/shuffle-options', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch shuffle options from API:', response.status)
-      return SHUFFLE_OPTIONS // Return fallback array
-    }
-    
-    const { options } = await response.json()
-    return options || SHUFFLE_OPTIONS
+    const response = await fetch('/api/config/shuffle-options', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return SHUFFLE_OPTIONS
+    const data = await response.json()
+    return data.options && data.options.length > 0 ? data.options : SHUFFLE_OPTIONS
   } catch (error) {
-    console.error('Failed to fetch shuffle options:', error)
     return SHUFFLE_OPTIONS
   }
 }
 
 export const getExportOptions = async () => {
   try {
-    const response = await fetch('/api/config/export-options', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch export options from API:', response.status)
-      return EXPORT_OPTIONS // Return fallback array
-    }
-    
-    const { options } = await response.json()
-    return options || EXPORT_OPTIONS
+    const response = await fetch('/api/config/export-options', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return EXPORT_OPTIONS
+    const data = await response.json()
+    return data.exportOptions && data.exportOptions.length > 0 ? data.exportOptions : EXPORT_OPTIONS
   } catch (error) {
-    console.error('Failed to fetch export options:', error)
     return EXPORT_OPTIONS
   }
 }
 
 export const getDeploymentPlatforms = async () => {
   try {
-    const response = await fetch('/api/config/deployment-platforms', {
-      cache: 'force-cache',
-      next: { revalidate: 3600 } // Cache for 1 hour
-    })
-    
-    if (!response.ok) {
-      console.warn('Failed to fetch deployment platforms from API:', response.status)
-      return DEPLOYMENT_PLATFORMS // Return fallback object
-    }
-    
-    const { platforms } = await response.json()
-    return platforms || DEPLOYMENT_PLATFORMS
+    const response = await fetch('/api/config/deployment-platforms', { cache: 'force-cache', next: { revalidate: 3600 } })
+    if (!response.ok) return DEPLOYMENT_PLATFORMS
+    const data = await response.json()
+    return data.platforms || DEPLOYMENT_PLATFORMS
   } catch (error) {
-    console.error('Failed to fetch deployment platforms:', error)
     return DEPLOYMENT_PLATFORMS
   }
 }

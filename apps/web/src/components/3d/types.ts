@@ -325,3 +325,29 @@ export interface SpringPhysicsProps {
   mass?: number
   restLength?: number
 }
+
+// Presets and configurations
+export const ParticlePresets = {
+  goldParticles: {},
+  fireflies: {},
+  starfield: {},
+  plasma: {},
+}
+
+export const ShaderPresets = {
+  aurora: {},
+  goldMesh: {},
+  waterLight: {},
+  plasmaGold: {},
+  galaxyGold: {},
+}
+
+export const GeometricPresets = {}
+export const MockupPresets = {}
+export const SplinePresets = {}
+export const CSS3DPresets = {}
+export const ParallaxPresets = {}
+export const PhysicsPresets = {}
+
+export const create3DScene = <T,>(config: T): T => config
+export const validate3DConfig = (config: unknown): boolean => Boolean(config)

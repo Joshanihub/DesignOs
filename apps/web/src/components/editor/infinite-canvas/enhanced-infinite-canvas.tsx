@@ -3,6 +3,10 @@
 import React, { useState, useRef, useCallback, useEffect, forwardRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { useToast } from '@/hooks/use-toast'
+import { Sparkles, Save, Download, Undo, Redo, Grid as GridIcon, Layers as LayersIcon, MousePointer2, Type, Image as ImageIcon, Box, Square, Move } from 'lucide-react'
+import { Navigation } from '@/components/navigation'
+import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface CanvasElement {
   id: string
@@ -60,9 +64,12 @@ interface MiniMapState {
 
 export type { CanvasElement, ViewportState, GridSettings, Layer, MiniMapState }
 
-export default forwardRef(function EnhancedInfiniteCanvas(_props: any, ref: React.Ref<any>) {
-  const [elements, setElements] = useState<CanvasElement[]>([])
-  const [viewport, setViewport] = useState<ViewportState>({ x: 0, y: 0, scale: 1, rotation: 0 })
+export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { initialData?: any }, ref: React.Ref<any>) {
+  const [elements, setElements] = useState<CanvasElement[]>(initialData?.content?.elements || [])
+  const [viewport, setViewport] = useState<ViewportState>(initialData?.content?.viewport || { x: 0, y: 0, scale: 1, rotation: 0 })
+  const [isSaving, setIsSaving] = useState(false)
+  const [docId, setDocId] = useState<string | null>(initialData?.id || null)
+  const { toast } = useToast()
   const [selectedElements, setSelectedElements] = useState<Set<string>>(new Set())
   const [isDragging, setIsDragging] = useState<string | null>(null)
   const [isPanning, setIsPanning] = useState(false)
@@ -114,22 +121,54 @@ export default forwardRef(function EnhancedInfiniteCanvas(_props: any, ref: Reac
       updatedat: Date.now()
     }
     
-    setElements(prev => {
-      const newElements = [...prev, newElement]
-      addToHistory(newElements)
-      return newElements
-    })
-    
-    // Add to active layer
-    setLayers(prev => prev.map(layer => 
-      layer.id === activeLayer 
-        ? { ...layer, elements: [...layer.elements, newElement.id] }
-        : layer
-    ))
-    
     announce(`Added new ${type} element to canvas`)
     return newElement.id
   }, [elements.length, gridSettings, activeLayer, announce])
+
+  const handleCloudSave = async () => {
+    setIsSaving(true)
+    try {
+      const response = await fetch('/api/ai-docs/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id: docId || undefined,
+          title: 'Infinite Canvas Design',
+          type: 'infinite_canvas',
+          content: {
+            elements,
+            viewport,
+            layers,
+            gridSettings
+          }
+        })
+      })
+
+      if (!response.ok) throw new Error('Save failed')
+      
+      const data = await response.json()
+      if (data.success) {
+        setDocId(data.id)
+        toast({
+          title: 'Canvas Saved',
+          description: 'Your infinite canvas has been securely saved to the cloud.'
+        })
+        const url = new URL(window.location.href)
+        url.searchParams.set('id', data.id)
+        window.history.replaceState({}, '', url.toString())
+      }
+    } catch (error) {
+      toast({
+        title: 'Save Failed',
+        description: 'Failed to save canvas state. Please try again.',
+        variant: 'destructive'
+      })
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   // History management
   const addToHistory = useCallback((newElements: CanvasElement[]) => {
@@ -486,11 +525,14 @@ export default forwardRef(function EnhancedInfiniteCanvas(_props: any, ref: Reac
 
   return (
     <div className="w-full h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden relative">
+      <SkipLink />
+      <Navigation />
+      
       {/* Toolbar */}
       <motion.div
         initial={{ opacity: 0, y: -50 }}
         animate={{ opacity: 1, y: 0 }}
-        className="absolute top-4 left-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4 space-y-3"
+        className="absolute top-20 left-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4 space-y-3"
       >
         <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
           Canvas Tools
@@ -563,6 +605,19 @@ export default forwardRef(function EnhancedInfiniteCanvas(_props: any, ref: Reac
             aria-label="Redo last action"
           >
             Redo (Ctrl+Y)
+          </button>
+
+          <button
+            onClick={handleCloudSave}
+            disabled={isSaving}
+            className="w-full px-3 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] transition-colors text-sm font-bold flex items-center justify-center gap-2"
+          >
+            {isSaving ? (
+              <div className="w-4 h-4 border-2 border-[var(--dark)] border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            {isSaving ? 'Saving...' : 'Save to Cloud'}
           </button>
         </div>
 

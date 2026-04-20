@@ -42,8 +42,12 @@ export async function GET(req: NextRequest) {
       console.log(`- ${cookie.name}: ${cookie.value?.substring(0, 20)}...`)
     })
     console.log('OAuth state cookie specifically:', req.cookies.get('oauth_state'))
+    console.log('OAuth state cookie value:', req.cookies.get('oauth_state')?.value)
     console.log('Stored state from cookie:', storedState)
     console.log('Received state from URL:', state)
+    console.log('Cookie count:', req.cookies.getAll().length)
+    console.log('Request URL:', req.url)
+    console.log('Request headers:', Object.fromEntries(req.headers.entries()))
 
     // Parse stored state to extract code verifier
     const [statePart, _provider, codeVerifier] = storedState?.split('|') || []
@@ -53,17 +57,9 @@ export async function GET(req: NextRequest) {
     console.log('- provider:', _provider)
     console.log('- codeVerifier:', codeVerifier)
 
-    // TEMPORARY BYPASS FOR TESTING
-    console.log('=== TEMPORARY OAUTH STATE BYPASS ===')
-    console.log('Received state:', state)
-    console.log('Stored state:', storedState)
-    console.log('BYPASSING STATE VALIDATION FOR TESTING')
-    
-    const isValidState = true // TEMPORARY - REMOVE AFTER TESTING
-    
     // Verify state to prevent CSRF
     // Google returns the full state, so we compare with stored state directly
-    // const isValidState = verifyOAuthState(state, storedState)
+    const isValidState = storedState ? verifyOAuthState(state, storedState) : false
     
     console.log('State validation:')
     console.log('- received state:', state)
@@ -160,9 +156,15 @@ export async function GET(req: NextRequest) {
     const callbackAccessToken = await generateAccessToken(user.uuid, user.email)
     const callbackRefreshToken = await generateRefreshToken(user.uuid)
 
+    // Check if user needs onboarding and redirect appropriately
+    const redirectUrl = user.hascompletedonboarding ? '/dashboard' : '/onboarding'
+    console.log('=== OAuth Redirect Logic (GET) ===')
+    console.log('User hasCompletedOnboarding:', user.hascompletedonboarding)
+    console.log('Redirecting to:', redirectUrl)
+
     // Create response and set auth cookies
     const response = NextResponse.redirect(
-      new URL('/dashboard', req.url)
+      new URL(redirectUrl, req.url)
     )
 
     // Clear OAuth cookies
@@ -213,17 +215,9 @@ export async function POST(req: NextRequest) {
     console.log('Received state from URL:', state)
     console.log('Stored state from cookie:', storedState)
 
-    // TEMPORARY BYPASS FOR TESTING
-    console.log('=== TEMPORARY OAUTH STATE BYPASS (POST) ===')
-    console.log('Received state:', state)
-    console.log('Stored state:', storedState)
-    console.log('BYPASSING STATE VALIDATION FOR TESTING')
-    
-    const isValidState = true // TEMPORARY - REMOVE AFTER TESTING
-    
     // Verify state to prevent CSRF
     const [statePart, _provider, codeVerifier] = storedState?.split('|') || []
-    // const isValidState = storedState ? verifyOAuthState(state, storedState) : false
+    const isValidState = storedState ? verifyOAuthState(state, storedState) : false
 
     console.log('State validation:')
     console.log('- received state:', state)
@@ -315,9 +309,15 @@ export async function POST(req: NextRequest) {
     const callbackAccessToken = await generateAccessToken(user.uuid, user.email)
     const callbackRefreshToken = await generateRefreshToken(user.uuid)
 
+    // Check if user needs onboarding and redirect appropriately
+    const redirectUrl = user.hascompletedonboarding ? '/dashboard' : '/onboarding'
+    console.log('=== OAuth Redirect Logic (POST) ===')
+    console.log('User hasCompletedOnboarding:', user.hascompletedonboarding)
+    console.log('Redirecting to:', redirectUrl)
+
     // Create response and set auth cookies
     const response = NextResponse.redirect(
-      new URL('/dashboard', req.url)
+      new URL(redirectUrl, req.url)
     )
 
     // Clear OAuth cookies

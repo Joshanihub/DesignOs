@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
 import { 
   Settings, 
   Shield, 
@@ -118,13 +120,13 @@ export default function AIProvidersPage() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'healthy':
-        return <CheckCircle className="h-4 w-4 text-green-500" />
+        return <CheckCircle className="h-4 w-4 text-[var(--success)]" />
       case 'degraded':
-        return <AlertTriangle className="h-4 w-4 text-yellow-500" />
+        return <AlertTriangle className="h-4 w-4 text-[var(--warning)]" />
       case 'failed':
-        return <XCircle className="h-4 w-4 text-red-500" />
+        return <XCircle className="h-4 w-4 text-[var(--error)]" />
       default:
-        return <RefreshCw className="h-4 w-4 text-gray-500" />
+        return <RefreshCw className="h-4 w-4 text-[var(--border)]" />
     }
   }
 
@@ -135,7 +137,7 @@ export default function AIProvidersPage() {
       case 'degraded':
         return 'bg-yellow-100 text-yellow-800 border-yellow-200'
       case 'failed':
-        return 'bg-red-100 text-red-800 border-red-200'
+        return 'bg-red-100 text-[var(--error)] border-red-200'
       default:
         return 'bg-gray-100 text-gray-800 border-gray-200'
     }
@@ -166,12 +168,15 @@ export default function AIProvidersPage() {
   }
 
   return (
-    <div className="container mx-auto py-8 space-y-8">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <Navigation />
+      <div className="container mx-auto py-8 space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">AI Providers</h1>
-          <p className="text-gray-600 mt-2">
+          <h1 className="text-3xl font-bold text-[var(--text)]">AI Providers</h1>
+          <p className="text-[var(--text-muted)] mt-2">
             Manage AI provider connections, health status, and failover settings
           </p>
         </div>
@@ -201,11 +206,11 @@ export default function AIProvidersPage() {
         <CardContent>
           {userKeys.length === 0 ? (
             <div className="text-center py-8">
-              <Key className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <Key className="h-12 w-12 text-[var(--text-muted)] mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-[var(--text)] mb-2">
                 No personal API keys
               </h3>
-              <p className="text-gray-600 mb-4">
+              <p className="text-[var(--text-muted)] mb-4">
                 Add your own API keys to ensure AI generation always works
               </p>
               <Button>
@@ -221,10 +226,10 @@ export default function AIProvidersPage() {
                   className="flex items-center justify-between p-4 border rounded-lg"
                 >
                   <div className="flex items-center gap-3">
-                    <Shield className="h-5 w-5 text-blue-500" />
+                    <Shield className="h-5 w-5 text-[var(--gold)]" />
                     <div>
                       <div className="font-medium">{key.name}</div>
-                      <div className="text-sm text-gray-600">{key.providerType}</div>
+                      <div className="text-sm text-[var(--text-muted)]">{key.providerType}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -251,13 +256,13 @@ export default function AIProvidersPage() {
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-green-100 rounded-lg">
-                <CheckCircle className="h-6 w-6 text-green-600" />
+                <CheckCircle className="h-6 w-6 text-[var(--success)]" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-2xl font-bold text-[var(--text)]">
                   {providers.filter(p => p.healthStatus.status === 'healthy').length}
                 </div>
-                <div className="text-sm text-gray-600">Healthy</div>
+                <div className="text-sm text-[var(--text-muted)]">Healthy</div>
               </div>
             </div>
           </CardContent>
@@ -267,13 +272,13 @@ export default function AIProvidersPage() {
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-yellow-100 rounded-lg">
-                <AlertTriangle className="h-6 w-6 text-yellow-600" />
+                <AlertTriangle className="h-6 w-6 text-[var(--warning)]" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-2xl font-bold text-[var(--text)]">
                   {providers.filter(p => p.healthStatus.status === 'degraded').length}
                 </div>
-                <div className="text-sm text-gray-600">Degraded</div>
+                <div className="text-sm text-[var(--text-muted)]">Degraded</div>
               </div>
             </div>
           </CardContent>
@@ -283,13 +288,13 @@ export default function AIProvidersPage() {
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-red-100 rounded-lg">
-                <XCircle className="h-6 w-6 text-red-600" />
+                <XCircle className="h-6 w-6 text-[var(--error)]" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-2xl font-bold text-[var(--text)]">
                   {providers.filter(p => p.healthStatus.status === 'failed').length}
                 </div>
-                <div className="text-sm text-gray-600">Failed</div>
+                <div className="text-sm text-[var(--text-muted)]">Failed</div>
               </div>
             </div>
           </CardContent>
@@ -298,16 +303,16 @@ export default function AIProvidersPage() {
 
       {/* Provider List */}
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-gray-900">Provider Details</h2>
+        <h2 className="text-xl font-semibold text-[var(--text)]">Provider Details</h2>
         
         {providers.length === 0 ? (
           <Card>
             <CardContent className="text-center py-12">
-              <Settings className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <Settings className="h-12 w-12 text-[var(--text-muted)] mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-[var(--text)] mb-2">
                 No AI providers configured
               </h3>
-              <p className="text-gray-600">
+              <p className="text-[var(--text-muted)]">
                 Add AI providers to enable AI generation features
               </p>
             </CardContent>
@@ -319,7 +324,7 @@ export default function AIProvidersPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-4">
-                      <h3 className="text-lg font-semibold text-gray-900">
+                      <h3 className="text-lg font-semibold text-[var(--text)]">
                         {provider.name}
                       </h3>
                       <Badge className={getStatusColor(provider.healthStatus.status)}>
@@ -333,25 +338,25 @@ export default function AIProvidersPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                       <div>
-                        <div className="text-gray-600">Response Time</div>
+                        <div className="text-[var(--text-muted)]">Response Time</div>
                         <div className="font-medium">
                           {formatResponseTime(provider.healthStatus.averageResponseTime)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-gray-600">Error Rate</div>
+                        <div className="text-[var(--text-muted)]">Error Rate</div>
                         <div className="font-medium">
                           {(provider.healthStatus.errorRate * 100).toFixed(1)}%
                         </div>
                       </div>
                       <div>
-                        <div className="text-gray-600">Last Success</div>
+                        <div className="text-[var(--text-muted)]">Last Success</div>
                         <div className="font-medium">
                           {formatDate(provider.healthStatus.lastSuccess)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-gray-600">Last Failure</div>
+                        <div className="text-[var(--text-muted)]">Last Failure</div>
                         <div className="font-medium">
                           {formatDate(provider.healthStatus.lastFailure)}
                         </div>
@@ -398,6 +403,7 @@ export default function AIProvidersPage() {
             </Card>
           ))
         )}
+      </div>
       </div>
     </div>
   )

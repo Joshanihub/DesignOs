@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { Navigation } from '@/components/navigation'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -47,8 +48,10 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
+    <>
       <SkipLink />
+      <Navigation />
+      <div className="pt-20 min-h-[80vh] flex items-center justify-center bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] px-4">
       
       <div className="max-w-md w-full space-y-8 mx-auto">
         <div className="text-center">
@@ -136,7 +139,8 @@ export default function ForgotPasswordPage() {
             If you don't receive an email within a few minutes, check your spam folder.
           </p>
         </div>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

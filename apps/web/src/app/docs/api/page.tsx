@@ -3,6 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Navigation } from '@/components/navigation';
+import { SkipLink } from '@/components/accessibility/skip-link';
 import { 
   BookOpen, 
   Code, 
@@ -135,7 +137,9 @@ curl -X POST https://api.designos.app/v1/ai/generate \\
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <Navigation />
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-12">

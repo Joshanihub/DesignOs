@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { SupportNavigation } from '@/components/navigation'
+import { Navigation } from '@/components/navigation'
 import { Footer } from '@/components/layout/footer'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import {
@@ -224,7 +224,7 @@ export default function SupportPage() {
     <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="support">
       {/* Skip Navigation Link */}
       <SkipLink />
-      <SupportNavigation />
+      <Navigation />
       {/* Hero Section */}
       <section className="pt-24 bg-gradient-to-br from-[var(--dark2)] to-[var(--mid)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">

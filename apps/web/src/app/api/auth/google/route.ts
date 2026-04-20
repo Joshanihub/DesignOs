@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
     console.log('Combined full state:', fullState)
 
     // Generate authorization URL with PKCE
-    const authUrl = generateAuthUrl('google', state, codeChallenge)
+    // Pass the full state (including provider and code verifier) to Google
+    const authUrl = generateAuthUrl('google', fullState, codeChallenge)
     console.log('Generated auth URL:', authUrl)
 
     // Create response and set cookies
@@ -36,8 +37,19 @@ export async function GET(req: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 600 // 10 minutes
+      maxAge: 600, // 10 minutes
+      path: '/', // Explicit path for development
       // NO DOMAIN - let browser handle automatically
+    })
+
+    console.log('=== Cookie Debug ===')
+    console.log('Setting oauth_state cookie with value:', fullState)
+    console.log('Cookie options:', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 600,
+      path: '/'
     })
 
     console.log('Set oauth_state cookie:', fullState)

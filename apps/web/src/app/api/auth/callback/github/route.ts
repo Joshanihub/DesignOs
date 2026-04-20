@@ -151,9 +151,15 @@ export async function GET(req: NextRequest) {
       console.error('Error creating session:', sessionError)
     }
 
+    // Check if user needs onboarding and redirect appropriately
+    const redirectUrl = user.hascompletedonboarding ? '/dashboard' : '/onboarding'
+    console.log('=== GitHub OAuth Redirect Logic ===')
+    console.log('User hasCompletedOnboarding:', user.hascompletedonboarding)
+    console.log('Redirecting to:', redirectUrl)
+
     // Clear OAuth cookies
     const response = NextResponse.redirect(
-      new URL('/dashboard', req.url)
+      new URL(redirectUrl, req.url)
     )
 
     response.cookies.delete('oauth_state')

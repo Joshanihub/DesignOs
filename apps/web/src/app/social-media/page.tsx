@@ -2,6 +2,9 @@ import { Metadata } from 'next'
 import SocialMediaDesigner from '@/components/social-media/designer'
 import { Suspense } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
+import { headers } from 'next/headers'
 
 export const metadata: Metadata = {
   title: 'Social Media Designer | DesignOS',
@@ -19,12 +22,43 @@ export const metadata: Metadata = {
   },
 }
 
-export default function SocialMediaPage() {
+export default async function SocialMediaPage({
+  searchParams
+}: {
+  searchParams: { id?: string }
+}) {
+  const resolvedParams = searchParams;
+  let initialData = null;
+
+  if (resolvedParams.id) {
+    try {
+      const host = headers().get('host') || 'localhost:3000';
+      const protocol = host.includes('localhost') ? 'http' : 'https';
+      const res = await fetch(`${protocol}://${host}/api/ai-docs/load?id=${resolvedParams.id}`, { 
+        cache: 'no-store',
+        headers: {
+          'x-user-id': 'dev-local-user' // Auth stub
+        }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          initialData = data.document;
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load social design Server Side", e);
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50/50 via-background to-purple-50/50">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <Navigation />
       <div className="container mx-auto py-8">
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <SocialMediaDesigner />
+          <SocialMediaDesigner initialData={initialData} />
         </Suspense>
       </div>
     </div>

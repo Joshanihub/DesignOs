@@ -40,11 +40,6 @@ export const verifyPassword = async (password: string, hash: string): Promise<bo
 export const generateAccessToken = async (userId: string, email: string): Promise<string> => {
   const { jwt } = await getAuthModules()
   
-  // DEBUG: Check if JWT_SECRET is available
-  console.log('=== JWT DEBUG ===')
-  console.log('JWT_SECRET exists:', !!process.env.JWT_SECRET)
-  console.log('JWT_SECRET length:', process.env.JWT_SECRET?.length || 0)
-  
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not set')
   }
@@ -68,11 +63,6 @@ export const generateAccessToken = async (userId: string, email: string): Promis
 
 export const generateRefreshToken = async (userId: string): Promise<string> => {
   const { jwt } = await getAuthModules()
-  
-  // DEBUG: Check if JWT_REFRESH_SECRET is available
-  console.log('=== JWT REFRESH DEBUG ===')
-  console.log('JWT_REFRESH_SECRET exists:', !!process.env.JWT_REFRESH_SECRET)
-  console.log('JWT_REFRESH_SECRET length:', process.env.JWT_REFRESH_SECRET?.length || 0)
   
   if (!process.env.JWT_REFRESH_SECRET) {
     throw new Error('JWT_REFRESH_SECRET environment variable is not set')

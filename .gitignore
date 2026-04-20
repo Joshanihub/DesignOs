@@ -123,3 +123,27 @@ temp/
 # Backup and schema files
 **/schema-backup.prisma
 **/schema-clean.prisma
+
+# Additional debug and test files
+**/debug-*.md
+**/debug-*.html
+**/cookies.txt
+
+# Database scripts and migration files (sensitive)
+**/add-*.js
+**/check-*.js
+**/complete-*.js
+**/diagnose-*.js
+**/direct-*.js
+**/execute-*.js
+**/fix-*.js
+**/test-*.js
+**/test-*.html
+**/simple-*.js
+
+# Temporary analysis files
+**/HARDCODED_DATA_*.md
+
+# Additional security reports
+**/audit-report.json
+**/security-audit-report.json

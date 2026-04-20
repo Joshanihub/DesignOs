@@ -193,7 +193,7 @@ export default function SubscriptionsPage() {
   const currentPlan = user?.plan || 'free'
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
       <Navigation />
       

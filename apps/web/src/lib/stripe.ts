@@ -1,9 +1,15 @@
 import Stripe from 'stripe';
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+// Only initialize Stripe if properly configured
+const stripeKey = process.env.STRIPE_SECRET_KEY;
+const isConfigured = stripeKey && stripeKey.startsWith('sk_');
+
+export const stripe = isConfigured ? new Stripe(stripeKey, {
   apiVersion: '2024-04-10',
   typescript: true,
-});
+}) : null;
+
+export const isStripeConfigured = isConfigured;
 
 export const getStripePlans = () => {
   // In production, these should be fetched from Stripe products API
@@ -12,6 +18,9 @@ export const getStripePlans = () => {
 }
 
 export const createCustomer = async (email: string, name?: string) => {
+  if (!stripe) {
+    throw new Error('Stripe not configured');
+  }
   return await stripe.customers.create({
     email,
     name,
@@ -27,6 +36,9 @@ export const createCheckoutSession = async (
   successUrl: string,
   cancelUrl: string
 ) => {
+  if (!stripe) {
+    throw new Error('Stripe not configured');
+  }
   return await stripe.checkout.sessions.create({
     customer: customerId,
     payment_method_types: ['card'],
@@ -52,6 +64,9 @@ export const createBillingPortalSession = async (
   customerId: string,
   returnUrl: string
 ) => {
+  if (!stripe) {
+    throw new Error('Stripe not configured');
+  }
   return await stripe.billingPortal.sessions.create({
     customer: customerId,
     return_url: returnUrl,
@@ -59,6 +74,10 @@ export const createBillingPortalSession = async (
 };
 
 export const handleWebhook = async (body: string, sig: string) => {
+  if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) {
+    throw new Error('Stripe not configured for webhooks');
+  }
+  
   let event: Stripe.Event;
 
   try {

@@ -1,4 +1,5 @@
-import SpatialWorkspace from '@/components/3d/spatial-workspace'
+import SpatialWorkspaceClient from './spatial-workspace-client'
+import { headers } from 'next/headers'
 
 export const metadata = {
   title: '3D Spatial Workspace | DesignOS',
@@ -6,6 +7,35 @@ export const metadata = {
   keywords: ['3d', 'spatial design', 'three.js', 'webgl', '3d modeling', 'spatial workspace'],
 }
 
-export default function SpatialWorkspacePage() {
-  return <SpatialWorkspace />
+export default async function SpatialWorkspacePage({
+  searchParams
+}: {
+  searchParams: { id?: string }
+}) {
+  const resolvedParams = searchParams;
+  let initialData = null;
+
+  if (resolvedParams.id) {
+    try {
+      const host = headers().get('host') || 'localhost:3000';
+      const protocol = host.includes('localhost') ? 'http' : 'https';
+      const res = await fetch(`${protocol}://${host}/api/ai-docs/load?id=${resolvedParams.id}`, { 
+        cache: 'no-store',
+        headers: {
+          'x-user-id': 'dev-local-user' // Auth stub
+        }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          initialData = data.document;
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load 3D scene Server Side", e);
+    }
+  }
+
+  return <SpatialWorkspaceClient initialData={initialData} />
 }

@@ -1,75 +1,269 @@
+// DesignOS Clean Schema - Matches current project implementation
+// Custom JWT authentication with OAuth providers
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
+  // Note: DesignOS uses Supabase SSR framework - DATABASE_URL is constructed from framework variables
+  // See prisma.config.ts for dynamic connection string construction
 }
 
+// Core User Model
 model User {
-  uuid              String    @id @default(cuid())
-  email             String    @unique
-  name              String?
-  avatar            String?
-  plan              Plan      @default(FREE)
-  aiGenerationsUsed Int       @default(0)
-  aiGenerationsLimit Int      @default(10)
-  stripeCustomerId  String?   @unique
-  styleProfile      Json?     // AI-learned design preferences
-  customSkills      Json?     // User-defined agent skills
-  brandKit          Json?     // Saved brand colors, fonts, logo
-  
-  // Authentication fields
-  authProvider      String    @default("local") // "local", "google", "github", "apple"
-  passwordHash      String?   // For local authentication
-  emailVerified     Boolean   @default(false)
-  lastLoginAt       DateTime?
-  loginAttempts     Int       @default(0)
-  lockedUntil       DateTime?
-  
-  // Password reset fields
-  passwordResetToken String?   @unique
-  passwordResetExpires DateTime?
-  
-  organizationMembers OrganizationMember[]
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  uuid              String    @unique @map("uuid")
+  email             String    @unique @map("email")
+  name              String?   @map("name")
+  avatar            String?   @map("avatar")
+  plan              Plan      @default(FREE) @map("plan")
+  aiGenerationsUsed Int       @default(0) @map("aigenerationsused")
+  aiGenerationsLimit Int      @default(10) @map("aigenerationslimit")
+  projectLimit     Int       @default(3) @map("projectlimit")
+  stripeCustomerId  String?   @unique @map("stripecustomerid")
+  styleProfile      Json?     @map("styleprofile")
+  customSkills      Json?     @map("customskills")
+  brandKit          Json?     @map("brandkit")
+  passwordHash      String?   @map("passwordhash")
+  authProvider      String    @default("local") @map("authprovider")
+  emailVerified     Boolean   @default(false) @map("emailverified")
+  hasCompletedOnboarding Boolean @default(false) @map("hascompletedonboarding")
+  loginAttempts     Int       @default(0) @map("loginattempts")
+  lockedUntil      DateTime?  @map("lockeduntil")
+  lastLoginAt       DateTime?  @map("lastloginat")
+  createdAt         DateTime  @default(now()) @map("createdat")
+  updatedAt         DateTime  @updatedAt @map("updatedat")
+
+  // Relations
   projects          Project[]
+  folders           Folder[]
   userSessions      UserSession[]
+  passwordResetTokens PasswordResetToken[]
+  apiKeys           UserAPIKey[]
+  requestLogs       RequestLog[]
+  auditLogs         AuditLog[]
+  aiGenerations     AIGeneration[]
+  comments          Comment[]
+  projectVersions   ProjectVersion[]
+  userConsent       UserConsent?
+  dataRequests      DataRequest[]
   socialAccounts    SocialAccount[]
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  
-  // AI Provider System Relations
-  apiKeys             UserAPIKey[]
-  requestLogs         RequestLog[]
-  auditLogs           AuditLog[]
-  aiGenerations       AIGeneration[]
-  comments            Comment[]
-  ownedOrganizations  Organization[]       @relation("OrganizationOwner")
-  projectVersions     ProjectVersion[]
-  
-  // GDPR Compliance Relations
-  userConsent         UserConsent[]
-  dataRequests        DataRequest[]
+  organizations     OrganizationMember[]
+  ownedOrganizations Organization[] @relation("OrganizationOwner")
+  subscriptions     Subscription[]
+  notifications     Notification[]
 
   @@map("users")
 }
 
-// AI Provider System Models
-model AIProvider {
-  id          String   @id @default(cuid())
-  name        String
-  type        String   // "anthropic", "openai", "google", etc.
-  isActive    Boolean  @default(true)
-  priority    Int      @default(1) // Lower number = higher priority
-  models      Json     // Available models and their capabilities
-  config      Json     // Provider-specific config
-  healthStatus Json     // Current health status
-  lastHealthCheck DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+// User Sessions for JWT authentication
+model UserSession {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId           String    @map("user_id")
+  tokenHash        String    @map("token_hash")
+  refreshTokenHash String    @map("refresh_token_hash")
+  deviceFingerprint String   @map("device_fingerprint")
+  ipAddress        String    @map("ip_address")
+  userAgent        String    @map("user_agent")
+  expiresAt        DateTime  @map("expires_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
 
-  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_sessions")
+}
+
+// Email Verification Tokens
+model EmailVerificationToken {
+  id        String   @id @map("id")
+  userId    String   @map("user_id")
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("email_verification_tokens")
+}
+
+// Password Reset Tokens
+model PasswordResetToken {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+}
+
+// Project Folders
+model Folder {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  name      String   @map("name")
+  color     String   @default("#3B82F6") @map("color")
+  parentId  String?  @map("parent_id")
+  sortOrder Int      @default(0) @map("sort_order")
+  slug      String   @map("slug")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Folder[] @relation("FolderHierarchy")
+
+  @@map("folders")
+}
+
+// OAuth Social Accounts
+model SocialAccount {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId         String   @map("user_id")
+  provider       String   @map("provider") // "google", "github", "apple"
+  providerUserId String   @unique @map("provider_user_id")
+  providerEmail  String?  @map("provider_email")
+  providerData   Json?    @map("provider_data")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@map("social_accounts")
+}
+
+// Organizations (Multi-tenancy)
+model Organization {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  name                String    @map("name")
+  slug                String    @unique @map("slug")
+  plan                Plan      @default(FREE) @map("plan")
+  ownerId             String    @map("owner_id")
+  brandKit            Json?     @map("brand_kit")
+  stripeSubscriptionId String?   @map("stripe_subscription_id")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  owner             User                 @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  members           OrganizationMember[]
+  projects          Project[]
+  subscriptions     Subscription[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  organizationId String   @map("organization_id")
+  userId         String   @map("user_id")
+  role           Role     @default(VIEWER) @map("role")
+  joinedAt       DateTime @default(now()) @map("joined_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+// Projects
+model Project {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  name            String    @map("name")
+  slug            String    @unique @map("slug")
+  description     String?   @map("description")
+  thumbnail       String?   @map("thumbnail")
+  htmlContent     String?   @db.Text @map("html_content")
+  cssContent      String?   @db.Text @map("css_content")
+  jsContent       String?   @db.Text @map("js_content")
+  componentTree   Json?     @map("component_tree")
+  designTokens    Json?     @map("design_tokens")
+  metadata        Json?     @map("metadata")
+  framework       Framework @default(HTML) @map("framework")
+  isPublished     Boolean   @default(false) @map("is_published")
+  publishedSlug   String?   @unique @map("published_slug")
+  publishedAt     DateTime? @map("published_at")
+  isPasswordProtected Boolean @default(false) @map("is_password_protected")
+  publishPassword String?   @map("publish_password")
+  sortOrder       Int       @default(0) @map("sort_order")
+  userId          String    @map("user_id")
+  organizationId  String?   @map("organization_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization?       @relation(fields: [organizationId], references: [id])
+  versions     ProjectVersion[]
+  comments     Comment[]
+  analytics    ProjectAnalytics?
+  collaborators ProjectCollaborator[]
+  aiGenerations AIGeneration[]
+  galleryDesign GalleryDesign?
+  shuffleHistory ShuffleHistory[]
+
+  @@map("projects")
+}
+
+model ProjectVersion {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  projectId   String   @map("project_id")
+  name        String   @default("Auto-save") @map("name")
+  description String?  @map("description")
+  htmlContent String   @db.Text @map("html_content")
+  cssContent  String?  @db.Text @map("css_content")
+  jsContent   String?  @db.Text @map("js_content")
+  componentTree Json?  @map("component_tree")
+  designTokens Json?   @map("design_tokens")
+  thumbnail   String?  @map("thumbnail")
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator User   @relation(fields: [createdById], references: [id])
+
+  @@map("project_versions")
+}
+
+// AI Generation System
+model AIGeneration {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId         String   @map("user_id")
+  projectId      String?  @map("project_id")
+  prompt         String   @db.Text @map("prompt")
+  enrichedPrompt String   @db.Text @map("enriched_prompt")
+  model          String   @map("model")
+  tokensInput    Int      @map("tokens_input")
+  tokensOutput   Int      @map("tokens_output")
+  generationMs   Int      @map("generation_ms")
+  qualityScore   Float?   @map("quality_score")
+  retryCount     Int      @default(0) @map("retry_count")
+  rating         Int?     @map("rating")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("ai_generations")
+}
+
+// AI Provider System
+model AIProvider {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  name          String   @map("name")
+  type          String   @unique @map("type") // "anthropic", "openai", "google", etc.
+  isActive      Boolean  @default(true) @map("is_active")
+  priority      Int      @default(1) @map("priority")
+  models        Json?    @map("models")
+  config        Json?    @map("config")
+  healthStatus  Json?    @map("health_status")
+  lastHealthCheck DateTime? @map("last_health_check")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
   keys        AIProviderKey[]
   healthLogs  ProviderHealthLog[]
   requestLogs RequestLog[]
@@ -78,322 +272,318 @@ model AIProvider {
 }
 
 model AIProviderKey {
-  id          String   @id @default(cuid())
-  providerId  String
-  name        String   // Human-readable name for the key
-  keyHash     String   // Hashed version of the key
-  encryptedKey String  // Encrypted key at rest
-  isActive    Boolean  @default(true)
-  tier        String   // "primary", "secondary", "fallback"
-  limits      Json?    // Usage limits, quotas, etc.
-  metadata    Json?    // Additional provider-specific data
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  providerId   String   @map("provider_id")
+  name         String   @map("name")
+  keyHash      String   @map("key_hash")
+  encryptedKey String   @map("encrypted_key")
+  isActive     Boolean  @default(true) @map("is_active")
+  tier         String?  @map("tier")
+  limits       Json?    @map("limits")
+  metadata     Json?    @map("metadata")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
-  // Relations
-  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  usageLogs   UsageLog[]
+  provider   AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  usageLogs UsageLog[]
 
   @@map("ai_provider_keys")
 }
 
 model UserAPIKey {
-  id          String   @id @default(cuid())
-  userId      String
-  providerId  String
-  providerType String  // "anthropic", "openai", etc.
-  name        String   // User-defined label
-  keyHash     String   // Hashed version for lookup
-  encryptedKey String  // Encrypted key at rest
-  isActive    Boolean  @default(true)
-  permissions Json?    // What this key can be used for
-  metadata    Json?    // Usage stats, preferences, etc.
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  lastUsedAt  DateTime?
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId       String   @map("user_id")
+  providerId   String   @map("provider_id")
+  providerType String   @map("provider_type")
+  name         String   @map("name")
+  keyHash      String   @map("key_hash")
+  encryptedKey String   @map("encrypted_key")
+  isActive     Boolean  @default(true) @map("is_active")
+  permissions  Json?    @map("permissions")
+  metadata     Json?    @map("metadata")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  lastUsedAt   DateTime? @map("last_used_at")
 
-  // Relations
-  user        User @relation(fields: [userId], references: [uuid], onDelete: Cascade)
-  usageLogs   UsageLog[]
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageLogs  UsageLog[]
 
   @@map("user_api_keys")
 }
 
-model ProviderHealthLog {
-  id          String   @id @default(cuid())
-  providerId  String
-  keyId       String?  // Which key was tested
-  status      String   // "healthy", "degraded", "failed"
-  responseTimeMs Int?
-  errorType   String?  // "rate_limit", "quota_exceeded", "network_error", etc.
-  errorMessage String?
-  metadata    Json?    // Additional context
-  createdAt   DateTime @default(now())
-
-  // Relations
-  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
-
-  @@map("provider_health_logs")
-}
-
-model RequestLog {
-  id          String   @id @default(cuid())
-  userId      String?
-  providerId  String
-  keyId       String?  // Which key was used
-  keyType     String   // "app_managed", "user_owned"
-  requestId   String   // Unique request identifier
-  model       String   // AI model used
-  tokensUsed  Int?
-  responseTimeMs Int?
-  status      String   // "success", "failed", "fallback"
-  errorType   String?
-  errorMessage String?
-  metadata    Json?    // Request context, retry attempts, etc.
-  createdAt   DateTime @default(now())
-
-  // Relations
-  provider    AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  user        User? @relation(fields: [userId], references: [uuid], onDelete: SetNull)
-
-  @@map("request_logs")
-}
-
-model UsageLog {
-  id          String   @id @default(cuid())
-  userId      String?
-  providerKeyId String? // App-managed key
-  userKeyId   String?  // User-owned key
-  tokensUsed  Int
-  cost        Float?   // Estimated cost in USD
-  model       String
-  metadata    Json?    // Additional usage context
-  createdAt   DateTime @default(now())
-
-  // Relations
-  providerKey AIProviderKey? @relation(fields: [providerKeyId], references: [id], onDelete: SetNull)
-  userKey     UserAPIKey? @relation(fields: [userKeyId], references: [id], onDelete: SetNull)
-
-  @@map("usage_logs")
-}
-
-model AuditLog {
-  id          String   @id @default(cuid())
-  userId      String?
-  action      String   // "key_created", "key_deleted", "provider_switched", etc.
-  resourceType String  // "api_key", "provider", "user"
-  resourceId  String?
-  details     Json     // Action details
-  ipAddress   String?
-  userAgent   String?
-  createdAt   DateTime @default(now())
-
-  // Relations
-  user        User? @relation(fields: [userId], references: [uuid], onDelete: SetNull)
-
-  @@map("audit_logs")
-}
-
-model Organization {
-  id                  String    @id @default(cuid())
-  name                String
-  slug                String    @unique
-  plan                Plan      @default(FREE)
-  ownerId             String
-  brandKit            Json?
-  stripeSubscriptionId String?
-  members             OrganizationMember[]
-  projects            Project[]
-  createdAt           DateTime  @default(now())
-  
-  owner                User                 @relation("OrganizationOwner", fields: [ownerId], references: [uuid])
-
-  @@map("organizations")
-}
-
-model OrganizationMember {
-  id             String       @id @default(cuid())
-  organizationId String
-  userId         String
-  role           Role         @default(VIEWER)
-  joinedAt       DateTime     @default(now())
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [uuid], onDelete: Cascade)
-
-  @@unique([organizationId, userId])
-  @@map("organization_members")
-}
-
-model Project {
-  id              String    @id @default(cuid())
-  name            String
-  slug            String    @unique
-  description     String?
-  thumbnail       String?
-  htmlContent     String?   @db.Text
-  cssContent      String?   @db.Text
-  jsContent       String?   @db.Text
-  componentTree   Json?
-  designTokens    Json?
-  metadata        Json?     // mode, styles, industry, etc
-  framework       Framework @default(HTML)
-  isPublished     Boolean   @default(false)
-  publishedSlug   String?   @unique
-  publishedAt     DateTime?
-  isPasswordProtected Boolean @default(false)
-  publishPassword String?
-  userId          String
-  organizationId  String?
-  user            User      @relation(fields: [userId], references: [uuid], onDelete: Cascade)
-  organization    Organization? @relation(fields: [organizationId], references: [id])
-  versions        ProjectVersion[]
-  comments        Comment[]
-  shuffleHistory  ShuffleHistory[]
-  analytics       ProjectAnalytics?
-  collaborators   ProjectCollaborator[]
-  aiGenerations   AIGeneration[]
-  galleryDesigns  GalleryDesign[]
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  @@map("projects")
-}
-
-model ProjectVersion {
-  id          String    @id @default(cuid())
-  projectId   String
-  name        String    @default("Auto-save")
-  description String?
-  htmlContent String    @db.Text
-  cssContent  String?   @db.Text
-  jsContent   String?   @db.Text
-  componentTree Json?
-  designTokens  Json?
-  thumbnail   String?
-  createdById String
-  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  creator     User      @relation(fields: [createdById], references: [uuid])
-  createdAt   DateTime  @default(now())
-
-  @@map("project_versions")
-}
-
-model Component {
-  id          String   @id @default(cuid())
-  name        String
-  category    String
-  description String?
-  thumbnail   String?
-  htmlCode    String
-  cssCode     String?
-  jsCode      String?
-  reactCode   String?
-  tags        String[]
-  isPremium   Boolean  @default(false)
-  usageCount  Int      @default(0)
-  createdAt   DateTime @default(now())
-
-  @@map("components")
-}
-
 model ShuffleHistory {
-  id             String      @id @default(cuid())
-  projectId      String
-  mode           ShuffleMode
-  resultSnapshot Json
-  wasKept        Boolean     @default(false)
-  createdAt      DateTime    @default(now())
-  project        Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  projectId      String      @map("project_id")
+  mode           ShuffleMode @map("mode")
+  resultSnapshot Json        @map("result_snapshot")
+  wasKept        Boolean     @default(false) @map("was_kept")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("shuffle_history")
 }
 
+// Comments and Collaboration
 model Comment {
-  id         String   @id @default(cuid())
-  projectId  String
-  elementId  String?
-  content    String
-  authorId   String
-  isResolved Boolean  @default(false)
-  parentId   String?
-  createdAt  DateTime @default(now())
-  author     User     @relation(fields: [authorId], references: [uuid])
-  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  projectId  String   @map("project_id")
+  elementId  String?  @map("element_id")
+  content    String   @map("content")
+  authorId   String   @map("author_id")
+  isResolved Boolean  @default(false) @map("is_resolved")
+  parentId   String?  @map("parent_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("comments")
 }
 
-model AIGeneration {
-  id             String   @id @default(cuid())
-  userId         String
-  projectId      String?
-  prompt         String   @db.Text
-  enrichedPrompt String   @db.Text
-  model          String
-  tokensInput    Int
-  tokensOutput   Int
-  generationMs   Int
-  qualityScore   Float?
-  retryCount     Int      @default(0)
-  rating         Int?     // 1-5, user feedback
-  createdAt      DateTime @default(now())
-  project        Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user           User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
-
-  @@map("ai_generations")
-}
-
-model ProjectAnalytics {
-  id               String   @id @default(cuid())
-  projectId        String   @unique
-  viewCount        Int      @default(0)
-  deviceBreakdown  Json     @default("{}")
-  geographicData   Json     @default("{}")
-  clickHeatmap     Json     @default("{}")
-  conversionEvents Json     @default("{}")
-  timeOnPage       Float    @default(0)
-  lastUpdated      DateTime @default(now())
-  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  @@map("project_analytics")
-}
-
-model GalleryDesign {
-  id          String   @id @default(cuid())
-  projectId   String   @unique
-  title       String
-  description String?
-  thumbnail   String
-  htmlContent String   @db.Text
-  style       String[]
-  industry    String?
-  mode        String
-  colors      String[]
-  fonts       String[]
-  authorId    String
-  likes       Int      @default(0)
-  views       Int      @default(0)
-  isFeatured  Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  @@map("gallery_designs")
-}
-
 model ProjectCollaborator {
-  id           String   @id @default(cuid())
-  projectId    String
-  userId       String
-  role         String   @default("viewer")
-  permissions  Json     @default("{}")
-  invitedAt    DateTime @default(now())
-  joinedAt     DateTime?
-  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  projectId   String   @map("project_id")
+  userId      String   @map("user_id")
+  role        String   @default("viewer") @map("role")
+  permissions Json     @default("{}") @map("permissions")
+  invitedAt   DateTime @default(now()) @map("invited_at")
+  joinedAt    DateTime? @map("joined_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, userId])
   @@map("project_collaborators")
 }
 
+// Analytics and Gallery
+model ProjectAnalytics {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  projectId        String   @unique @map("project_id")
+  viewCount        Int      @default(0) @map("view_count")
+  deviceBreakdown  Json     @default("{}") @map("device_breakdown")
+  geographicData   Json     @default("{}") @map("geographic_data")
+  clickHeatmap     Json     @default("{}") @map("click_heatmap")
+  conversionEvents Json     @default("{}") @map("conversion_events")
+  timeOnPage       Float    @default(0) @map("time_on_page")
+  lastUpdated      DateTime @default(now()) @map("last_updated")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_analytics")
+}
+
+model GalleryDesign {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  projectId   String   @unique @map("project_id")
+  title       String   @map("title")
+  description String?  @map("description")
+  thumbnail   String   @map("thumbnail")
+  htmlContent String   @db.Text @map("html_content")
+  style       String[] @map("style")
+  industry    String?  @map("industry")
+  mode        String   @map("mode")
+  colors      String[] @map("colors")
+  fonts       String[] @map("fonts")
+  authorId    String   @map("author_id")
+  likes       Int      @default(0) @map("likes")
+  views       Int      @default(0) @map("views")
+  isFeatured  Boolean  @default(false) @map("is_featured")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("gallery_designs")
+}
+
+// Components Library
+model Component {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  name        String   @map("name")
+  category    String   @map("category")
+  description String?  @map("description")
+  thumbnail   String?  @map("thumbnail")
+  htmlCode    String   @map("html_code")
+  cssCode     String?  @map("css_code")
+  jsCode      String?  @map("js_code")
+  reactCode   String?  @map("react_code")
+  tags        String[] @map("tags")
+  isPremium   Boolean  @default(false) @map("is_premium")
+  usageCount  Int      @default(0) @map("usage_count")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("components")
+}
+
+// Audit and Logging
+model AuditLog {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId       String?  @map("user_id")
+  action       String   @map("action")
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  details      Json     @map("details")
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+model RequestLog {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId         String?  @map("user_id")
+  providerId     String   @map("provider_id")
+  keyId          String?  @map("key_id")
+  keyType        String?  @map("key_type")
+  requestId      String   @map("request_id")
+  model          String?  @map("model")
+  tokensUsed     Int?     @map("tokens_used")
+  responseTimeMs Int?     @map("response_time_ms")
+  status         String?  @map("status")
+  errorType      String?  @map("error_type")
+  errorMessage   String?  @map("error_message")
+  metadata       Json?    @map("metadata")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  provider AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("request_logs")
+}
+
+model UsageLog {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId         String?  @map("user_id")
+  providerKeyId  String?  @map("provider_key_id")
+  userKeyId      String?  @map("user_key_id")
+  tokensUsed     Int      @map("tokens_used")
+  cost           Float?   @map("cost")
+  model          String   @map("model")
+  metadata       Json?    @map("metadata")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  providerKey AIProviderKey? @relation(fields: [providerKeyId], references: [id], onDelete: SetNull)
+  userKey     UserAPIKey?    @relation(fields: [userKeyId], references: [id], onDelete: SetNull)
+
+  @@map("usage_logs")
+}
+
+model ProviderHealthLog {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  providerId     String   @map("provider_id")
+  keyId          String?  @map("key_id")
+  status         String?  @map("status")
+  responseTimeMs Int?     @map("response_time_ms")
+  errorType      String?  @map("error_type")
+  errorMessage   String?  @map("error_message")
+  metadata       Json?    @map("metadata")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  provider AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_health_logs")
+}
+
+// GDPR Compliance
+model UserConsent {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId      String   @unique @map("user_id")
+  analytics   Boolean  @default(false) @map("analytics")
+  marketing   Boolean  @default(false) @map("marketing")
+  functional  Boolean  @default(true) @map("functional")
+  cookies     Boolean  @default(false) @map("cookies")
+  consented   Boolean  @default(false) @map("consented")
+  consentedAt DateTime? @map("consented_at")
+  withdrawnAt DateTime? @map("withdrawn_at")
+  ipAddress   String   @default("") @map("ip_address")
+  userAgent   String   @default("") @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_consent")
+}
+
+model DataRequest {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId      String   @map("user_id")
+  type        String   @map("type") // "EXPORT" or "DELETION"
+  status      String   @default("PENDING") @map("status") // "PENDING", "PROCESSING", "COMPLETED", "FAILED"
+  requestedAt DateTime @default(now()) @map("requested_at")
+  processedAt DateTime? @map("processed_at")
+  completedAt DateTime? @map("completed_at")
+  result      String?  @map("result")
+  error       String?  @map("error")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("data_requests")
+}
+
+// Subscription and Billing Models
+model Subscription {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId              String?  @map("user_id")
+  organizationId     String?  @map("organization_id")
+  stripeSubscriptionId String   @unique @map("stripe_subscription_id")
+  stripePriceId       String   @map("stripe_price_id")
+  status              String   @default("active") @map("status") // active, canceled, past_due, incomplete
+  currentPeriodStart  DateTime @map("current_period_start")
+  currentPeriodEnd    DateTime @map("current_period_end")
+  cancelAtPeriodEnd  Boolean  @default(false) @map("cancel_at_period_end")
+  trialEnd            DateTime? @map("trial_end")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoices     Invoice[]
+
+  @@map("subscriptions")
+}
+
+model Invoice {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  subscriptionId      String?  @map("subscription_id")
+  stripeInvoiceId    String   @unique @map("stripe_invoice_id")
+  status             String   @map("status") // draft, open, paid, uncollectible, void
+  amount             Int       @map("amount")
+  currency           String   @default("usd") @map("currency")
+  hostedInvoiceUrl   String?  @map("hosted_invoice_url")
+  invoicePdfUrl      String?  @map("invoice_pdf_url")
+  dueDate            DateTime? @map("due_date")
+  paidAt             DateTime? @map("paid_at")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@map("invoices")
+}
+
+model UsageRecord {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId            String?  @map("user_id")
+  organizationId    String?  @map("organization_id")
+  subscriptionId    String?  @map("subscription_id")
+  metricType        String   @map("metric_type") // ai_generations, projects, storage, api_calls
+  metricValue       Int      @map("metric_value")
+  period            String   @map("period") // monthly, yearly
+  periodStart       DateTime @map("period_start")
+  periodEnd         DateTime @map("period_end")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, organizationId, metricType, period])
+  @@map("usage_records")
+}
+
+// Enums
 enum Plan {
   FREE
   PRO
@@ -424,76 +614,134 @@ enum ShuffleMode {
   SUBTLE
 }
 
-// Authentication Models
-model UserSession {
-  id            String   @id @default(cuid())
-  userId        String
-  tokenHash     String   @unique
-  refreshTokenHash String?
-  deviceFingerprint String?
-  ipAddress     String?
-  userAgent     String?
-  isActive      Boolean  @default(true)
-  expiresAt     DateTime
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+// Notifications Model
+model Notification {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Text
+  title       String
+  message     String
+  type        NotificationType
+  read        Boolean  @default(false)
+  actionUrl   String?  @map("action_url") @db.VarChar(500)
+  actionText  String?  @map("action_text") @db.VarChar(100)
+  metadata    Json?
+  expiresAt   DateTime? @map("expires_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  user          User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("user_sessions")
+  @@map("notifications")
 }
 
-model SocialAccount {
-  id            String   @id @default(cuid())
-  userId        String
-  provider      String   // "google", "github", "apple"
-  providerUserId String
-  providerEmail String?
-  providerData  Json?    // Store additional provider-specific data
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  user          User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
-
-  @@unique([provider, providerUserId])
-  @@map("social_accounts")
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+  SYSTEM
+  BILLING
+  PROJECT
+  AI_GENERATION
+  COLLABORATION
+  SECURITY
 }
 
-// GDPR Compliance Models
-model UserConsent {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  analytics   Boolean  @default(false)
-  marketing   Boolean  @default(false)
-  functional  Boolean  @default(true)
-  cookies     Boolean  @default(false)
-  consented   Boolean  @default(false)
-  consentedAt DateTime?
-  withdrawnAt DateTime?
-  ipAddress   String   @default("")
-  userAgent   String   @default("")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+// --- Configuration Tables (Data-Driven System) ---
 
-  user        User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
+model DesignFramework {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  value       String   @unique @map("value")
+  label       String   @map("label")
+  description String?  @map("description")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  @@map("user_consent")
+  @@map("design_frameworks")
 }
 
-model DataRequest {
-  id          String   @id @default(cuid())
-  userId      String
-  type        String   // "EXPORT" or "DELETION"
-  status      String   @default("PENDING") // "PENDING", "PROCESSING", "COMPLETED", "FAILED"
-  requestedAt DateTime @default(now())
-  processedAt DateTime?
-  completedAt DateTime?
-  result      String?  // JSON string for export results
-  error       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model DesignStyle {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  value       String   @unique @map("value")
+  label       String   @map("label")
+  description String?  @map("description")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  user        User     @relation(fields: [userId], references: [uuid], onDelete: Cascade)
+  @@map("design_styles")
+}
 
-  @@map("data_requests")
+model DesignMode {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  value       String   @unique @map("value")
+  label       String   @map("label")
+  description String?  @map("description")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("design_modes")
+}
+
+model Industry {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  value       String   @unique @map("value")
+  label       String   @map("label")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("industries")
+}
+
+model ColorTheme {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  value       String   @unique @map("value")
+  label       String   @map("label")
+  description String?  @map("description")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("color_themes")
+}
+
+model DevicePreset {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  name        String   @unique @map("name")
+  width       String   @map("width")
+  height      String   @map("height")
+  scale       Float    @default(1.0) @map("scale")
+  category    String   @map("category")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("device_presets")
+}
+
+model QuickPrompt {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  prompt      String   @unique @map("prompt")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("quick_prompts")
+}
+
+model ExportOption {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  value       String   @unique @map("value")
+  label       String   @map("label")
+  description String?  @map("description")
+  extension   String   @map("extension")
+  mimeType    String   @map("mime_type")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("export_options")
 }

@@ -1,26 +1,22 @@
 import './globals.css'
-import { Inter } from 'next/font/google'
+// import { Inter, Montserrat, Playfair_Display } from 'next/font/google'
 import { Toaster } from '@/components/ui/toaster'
+import { ChunkErrorHandler } from '@/components/chunk-error-handler'
 import { NavigationRequestCanceller } from '@/components/navigation-request-canceller'
-import { NavigationLoadingBar } from '@/components/loading/global-loading-indicator'
+import { GlobalLoadingIndicator } from '@/components/loading/global-loading-indicator'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import { AuthProvider } from '@/components/providers/auth-provider'
 
-const inter = Inter({ subsets: ['latin'] })
+// Fallback font stack to handle offline environment and stop DNS hangs
+const systemFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
 
 export const runtime = 'nodejs'
-export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'DesignOS - AI-Powered Design Studio',
   description: 'Create stunning designs with AI. Generate, edit, and export production-ready websites and applications.',
-  icons: {
-    icon: [
-      { url: '/icons/app-image.png', sizes: 'any', type: 'image/png' },
-      { url: '/favicon.ico', sizes: 'any' }
-    ],
-    apple: { url: '/icons/app-image.png', sizes: 'any', type: 'image/png' },
-  },
+  // Metadata icons removed temporarily to fix internal Next.js 15 metadata generation crash with React 18
 }
 
 export default function RootLayout({
@@ -30,13 +26,17 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
-      <body className={inter.className} suppressHydrationWarning>
-        <NavigationRequestCanceller />
-        <NavigationLoadingBar />
-        {children}
-        <Toaster />
-        <Analytics />
-        <SpeedInsights />
+      <body className="bg-background text-foreground" suppressHydrationWarning style={{ fontFamily: systemFontStack }}>
+        <ChunkErrorHandler>
+          <AuthProvider>
+            <NavigationRequestCanceller />
+            <GlobalLoadingIndicator />
+            {children}
+            <Toaster />
+          </AuthProvider>
+          <Analytics />
+          <SpeedInsights />
+        </ChunkErrorHandler>
       </body>
     </html>
   )

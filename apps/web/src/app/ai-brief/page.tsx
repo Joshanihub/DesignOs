@@ -2,6 +2,9 @@ import { Metadata } from 'next'
 import BriefGenerator from '@/components/ai/brief-generator'
 import { Suspense } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
+import { headers } from 'next/headers'
 
 export const metadata: Metadata = {
   title: 'AI Design Brief Generator | DesignOS',
@@ -19,14 +22,47 @@ export const metadata: Metadata = {
   },
 }
 
-export default function AIBriefPage() {
+export default async function AIBriefPage({
+  searchParams
+}: {
+  searchParams: { id?: string }
+}) {
+  const resolvedParams = searchParams;
+  let initialData = null;
+
+  if (resolvedParams.id) {
+    try {
+      const host = headers().get('host') || 'localhost:3000';
+      const protocol = host.includes('localhost') ? 'http' : 'https';
+      const res = await fetch(`${protocol}://${host}/api/ai-docs/load?id=${resolvedParams.id}`, { 
+        cache: 'no-store',
+        headers: {
+          'x-user-id': 'dev-local-user' // Auth stub
+        }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          initialData = data.document;
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load brief Server Side", e);
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
-      <div className="container mx-auto py-8">
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <BriefGenerator />
-        </Suspense>
+    <>
+      <SkipLink />
+      <Navigation />
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <div className="container mx-auto py-8">
+          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+            <BriefGenerator initialData={initialData} />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

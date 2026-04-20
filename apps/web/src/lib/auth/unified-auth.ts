@@ -82,10 +82,15 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<{ user
 
     return { user: normalizedUser }
   } catch (error) {
-    console.error('Unified authentication error:', error)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error(`[Unified Auth] Authentication failed: ${errorMessage}`, {
+      error,
+      timestamp: new Date().toISOString()
+    })
+    
     return {
       user: null,
-      error: 'Authentication failed',
+      error: errorMessage === 'Invalid access token' ? 'Session expired or invalid' : 'Authentication failed',
       statusCode: 401
     }
   }

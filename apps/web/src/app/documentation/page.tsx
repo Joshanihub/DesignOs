@@ -1,5 +1,7 @@
 import DocumentationAndSupport from '@/components/documentation/documentation-and-support'
 import { Metadata } from 'next'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
 
 export const metadata: Metadata = {
   title: 'Documentation & Support | DesignOS',
@@ -8,5 +10,13 @@ export const metadata: Metadata = {
 }
 
 export default function DocumentationPage() {
-  return <DocumentationAndSupport />
+  return (
+    <>
+      <SkipLink />
+      <Navigation />
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <DocumentationAndSupport />
+      </div>
+    </>
+  )
 }

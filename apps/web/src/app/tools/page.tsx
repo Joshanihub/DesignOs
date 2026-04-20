@@ -142,7 +142,7 @@ export default function ToolsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="tools">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" data-page="tools">
       {/* Skip Navigation Link */}
       <SkipLink />
       <Navigation />

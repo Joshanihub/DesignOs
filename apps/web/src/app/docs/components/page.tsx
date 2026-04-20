@@ -1,7 +1,9 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import ComponentDocumentation from '@/components/docs/component-documentation'
+import ComponentDocumentation from '@/components/documentation/component-documentation'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation';
 
 export const metadata: Metadata = {
   title: 'Component Documentation | DesignOS',
@@ -16,7 +18,9 @@ export const metadata: Metadata = {
 
 export default function ComponentDocsPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <SkipLink />
+      <Navigation />
       <div className="container mx-auto py-8">
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
           <ComponentDocumentation />

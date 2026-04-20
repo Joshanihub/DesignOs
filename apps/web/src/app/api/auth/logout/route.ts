@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { validateAccessToken } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
 
-export async function POST(req: NextRequest) {
+async function handleLogout(req: NextRequest) {
   try {
     // Get token from cookie
     const token = req.cookies.get(COOKIE_CONFIG.accessToken.name)?.value
@@ -18,11 +18,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Clear cookies
-    const response = NextResponse.json({
-      message: 'Logout successful'
-    })
-
+    // Clear cookies and redirect to sign-out page
+    const response = NextResponse.redirect(new URL('/sign-out', req.url))
+    
     response.cookies.delete(COOKIE_CONFIG.accessToken.name)
     response.cookies.delete(COOKIE_CONFIG.refreshToken.name)
 
@@ -30,13 +28,19 @@ export async function POST(req: NextRequest) {
 
   } catch (error) {
     // Still clear cookies even if there's an error
-    const response = NextResponse.json({
-      message: 'Logout successful'
-    })
+    const response = NextResponse.redirect(new URL('/sign-out', req.url))
 
     response.cookies.delete(COOKIE_CONFIG.accessToken.name)
     response.cookies.delete(COOKIE_CONFIG.refreshToken.name)
 
     return response
   }
+}
+
+export async function POST(req: NextRequest) {
+  return handleLogout(req)
+}
+
+export async function GET(req: NextRequest) {
+  return handleLogout(req)
 }

@@ -10,16 +10,16 @@ import {
   User, 
   Settings, 
   LogOut, 
-  CreditCard
+  CreditCard,
+  Brain
 } from 'lucide-react'
 import { useFlowManager } from '@/lib/flow-system'
+import { RouteGuard } from '@/components/auth/route-guard'
 import { 
   ScrollArea 
 } from '@/components/ui/scroll-area'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { 
-  AIGeneratorNavigation 
-} from '@/components/navigation'
+import { Navigation } from '@/components/navigation'
 import { useScreenReader, useReducedMotion, useKeyboardNavigation } from '@/hooks/use-accessibility'
 import { 
   Download, 
@@ -72,7 +72,11 @@ import {
   FolderOpen,
   Layout,
   Sparkles,
-  ChevronDown
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen
 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import { SkeletonAIGenerator, SkeletonDesignPreview, SkeletonGenerationProgress, SkeletonShuffleOptions } from '@/components/loading'
@@ -80,6 +84,8 @@ import { FallbackDialog } from '@/components/ai/fallback-dialog'
 import ProviderSwitcher from '@/components/ai/provider-switcher'
 import ReplicateImageGenerator from '@/components/ai/replicate-image-generator'
 import { useDataProvider } from '@/hooks/use-data-provider'
+import { StyleDNAMeter } from '@/components/ai/style-dna-meter'
+import { StyleDNACloner } from '@/components/ai/style-dna-cloner'
 import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
 import { 
   Tabs,
@@ -227,6 +233,8 @@ export default function AIGeneratorPage() {
   
   // All state hooks must be declared before any conditional returns
   const [prompt, setPrompt] = useState('')
+  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(true)
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true)
   const [framework, setFramework] = useState('html')
   const [style, setStyle] = useState('modern')
   const [generatedCode, setGeneratedCode] = useState('')
@@ -338,6 +346,7 @@ export default function AIGeneratorPage() {
     }
   }, [galleryLoaded, loadDesigns])
 
+  
   const handleShuffle = (instruction: string) => {
     if (!generatedCode) {
       announce('Please generate a design first before shuffling')
@@ -349,7 +358,7 @@ export default function AIGeneratorPage() {
       return
     }
     announce(`Shuffling design with ${instruction}`)
-    handleGenerate(`Based on my current design, ${instruction}. Keep all the same content, sections, and purpose but dramatically change the visual treatment.`)
+    handleGenerate(`Based on my current design, ${instruction}. Keep all of the same content, sections, and purpose but dramatically change the visual treatment.`)
   }
 
   // All useEffect hooks must be declared before any conditional returns
@@ -385,31 +394,7 @@ export default function AIGeneratorPage() {
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [generatedCode, handleCopy, handleDownload, fitScreen, handleShuffle])
-
-  // TEMPORARILY DISABLED: Authentication check to isolate redirect issue
-  // useEffect(() => {
-  //   console.log('🔍 Authentication state check:', {
-  //     isSignedIn,
-  //     isOnboardingLoading: isOnboardingLoading(),
-  //     hasCompletedOnboarding: hasCompletedOnboarding()
-  //   })
-  //   
-  //   // Don't do anything while onboarding status is loading
-  //   if (isOnboardingLoading()) {
-  //     console.log('⏳ Still loading onboarding status...')
-  //     return
-  //   }
-  //   
-  //   // SIMPLIFIED: If signed in, allow access (no redirects)
-  //   if (isSignedIn) {
-  //     console.log('✅ User is signed in - allowing access to AI Generator')
-  //     return
-  //   }
-  //   
-  //   console.log('❌ User not signed in - redirecting to sign-in...')
-  //   router.push('/sign-in')
-  // }, [isSignedIn, hasCompletedOnboarding, isOnboardingLoading, router])
-
+  
   // Scroll-based navigation hiding/revealing
   useEffect(() => {
     const handleScroll = () => {
@@ -427,13 +412,13 @@ export default function AIGeneratorPage() {
   // Load saved designs when gallery tab is opened (only once per session)
   // Reset galleryLoaded flag when switching away from gallery
   useEffect(() => {
-    if (activeTab === 'gallery' && isSignedIn && hasCompletedOnboarding()) {
+    if (activeTab === 'gallery' && isSignedIn) {
       loadSavedDesigns()
     } else if (activeTab !== 'gallery') {
       // Reset the flag when switching away from gallery
       setGalleryLoaded(false)
     }
-  }, [activeTab, isSignedIn, hasCompletedOnboarding, loadSavedDesigns])
+  }, [activeTab, isSignedIn, loadSavedDesigns])
 
   // Load async data on component mount
   useEffect(() => {
@@ -606,6 +591,12 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
         operationId: 'ai-generation',
         timeout: 120000, // 2 minute timeout
         onChunk: (data) => {
+          if (data.cached) {
+            toast({
+              title: "⚡ Cache Hit!",
+              description: "Retrieved an identical recent design, saving time and tokens.",
+            })
+          }
           if (data.content) {
             result += data.content
             setGeneratedCode(result)
@@ -615,7 +606,6 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
             setTotalTokens(data.usage.output_tokens || 0)
           }
           
-          // Update progress
           progress = Math.min(progress + Math.random() * 3, 88)
           setStreamProgress(progress)
         }
@@ -624,14 +614,14 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
       setStreamProgress(100)
       announce('Design generation completed!')
       
-      // Clean the response
+      // Clean response
       const cleaned = cleanHtml(result)
       setGeneratedCode(cleaned)
       
       // Add AI response to conversation
       setConversationHistory(prev => [...prev, {
         role: 'assistant',
-        content: "I've created the design as requested. You can see it in the canvas. Let me know if you'd like any changes!"
+        content: "I've created design as requested. You can see it in the canvas. Let me know if you'd like any changes!"
       }])
 
       setShowPreview(true)
@@ -1013,28 +1003,19 @@ export default {
     }
   }
 
-  // Show loading skeleton while checking onboarding status
-  if (isOnboardingLoading()) {
-    console.log('🔄 Showing loading skeleton - onboarding status is loading')
-    return (
-      <>
-        <SkipLink />
-        <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]" role="main" id="main-content">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <SkeletonAIGenerator />
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  console.log('✅ Authentication passed - rendering AI Generator')
-
   return (
-    <div className="pt-24 min-h-screen bg-gradient-to-br from-[var(--dark)] via-[var(--dark2)] to-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
+    <RouteGuard>
+      <div className="pt-24 min-h-screen relative overflow-hidden bg-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
+      {/* Design OS Theme Animated Glows */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-50 z-0">
+        <div className="absolute -top-[20%] -left-[10%] w-[60%] h-[60%] rounded-full bg-[var(--gold)]/10 blur-[130px] mix-blend-screen animate-pulse duration-[4000ms]"></div>
+        <div className="absolute top-[20%] -right-[10%] w-[50%] h-[50%] rounded-full bg-[var(--dark2)]/50 blur-[120px] mix-blend-screen animate-pulse duration-[5000ms] delay-700"></div>
+        <div className="absolute -bottom-[20%] left-[20%] w-[60%] h-[60%] rounded-full bg-[var(--gold-light)]/5 blur-[140px] mix-blend-screen animate-pulse duration-[6000ms] delay-300"></div>
+      </div>
+      
       {/* Skip Navigation Link */}
       <SkipLink />
-      <AIGeneratorNavigation isScrolled={isScrolled} />
+      <Navigation isScrolled={isScrolled} />
       
       {/* Screen reader announcements */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -1150,15 +1131,18 @@ export default {
       </header>
 
       {/* Main Layout */}
-      <div className="flex h-[calc(100vh-120px)]">
+      <div className="flex h-[calc(100vh-120px)] relative z-10">
             {/* Main Content Area */}
-            <main className="flex-1 flex" role="main" id="main-content">
-              <div className="w-96 border-r border-[var(--border)] flex flex-col" role="complementary">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-                  <TabsList className="grid w-full grid-cols-4 bg-[var(--dark2)]/30 border-b border-[var(--border)]" role="tablist">
+            <main className="flex-1 flex gap-5 p-5 max-w-[2000px] mx-auto w-full" role="main" id="main-content">
+              <div 
+                className={`transition-all duration-300 ease-in-out flex flex-col overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.5)] rounded-2xl bg-[var(--dark2)]/40 backdrop-blur-3xl border border-white/5 ${isLeftSidebarOpen ? 'w-[420px] opacity-100 min-w-[420px]' : 'w-0 opacity-0 min-w-0 border-0'}`} 
+                role="complementary"
+              >
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full overflow-hidden">
+                   <TabsList className="grid w-full grid-cols-5 bg-[var(--dark2)]/30 border-b border-[var(--border)]" role="tablist">
                     <TabsTrigger value="ai" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
                       <Sparkles className="w-4 h-4 mr-2" aria-hidden="true" />
-                      AI Studio
+                      Studio
                     </TabsTrigger>
                     <TabsTrigger value="images" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
                       <ImageIcon className="w-4 h-4 mr-2" aria-hidden="true" />
@@ -1168,6 +1152,10 @@ export default {
                       <Shuffle className="w-4 h-4 mr-2" aria-hidden="true" />
                       Shuffle
                     </TabsTrigger>
+                    <TabsTrigger value="intelligence" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
+                      <Brain className="w-4 h-4 mr-2" aria-hidden="true" />
+                      DNA
+                    </TabsTrigger>
                     <TabsTrigger value="gallery" className="data-[state=active]:bg-[var(--gold)]/30" role="tab" aria-selected="false">
                       <FolderOpen className="w-4 h-4 mr-2" aria-hidden="true" />
                       Gallery
@@ -1175,7 +1163,7 @@ export default {
                   </TabsList>
 
                   {/* AI Studio Tab */}
-                  <TabsContent value="ai" className="flex-1 flex flex-col p-4 space-y-4 overflow-hidden" role="tabpanel">
+                  <TabsContent value="ai" className="flex-1 flex flex-col p-4 space-y-4 overflow-y-auto" role="tabpanel">
                     {/* Provider Switcher */}
                     <ProviderSwitcher
                       selectedProvider={selectedProvider}
@@ -1322,23 +1310,28 @@ export default {
               </div>
 
               {/* Generate Button */}
-              <Button
-                onClick={() => handleGenerate()}
-                disabled={isGenerating}
-                className="w-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] hover:from-[var(--gold-light)] hover:to-[var(--gold)] text-[var(--dark)]"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    Generate Design
-                  </>
-                )}
-              </Button>
+              <div className="relative group mt-4 mb-4">
+                <div className="absolute -inset-0.5 bg-gradient-to-r from-[var(--gold)] via-[var(--gold-light)] to-[var(--gold)] rounded-lg blur opacity-40 group-hover:opacity-80 transition duration-1000 group-hover:duration-200"></div>
+                <Button
+                  onClick={() => handleGenerate()}
+                  disabled={isGenerating}
+                  className="relative w-full h-12 bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] hover:from-[var(--gold-light)] hover:to-[var(--gold)] text-[var(--dark)] border border-white/20 shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all overflow-hidden"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-3 animate-spin text-[var(--dark)]" />
+                      <span className="text-sm font-bold tracking-wide">Forging Design...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5 mr-3 text-[var(--dark)]" />
+                      <span className="text-sm font-bold tracking-wide">Generate Magic</span>
+                    </>
+                  )}
+                  {/* Glass shimmer overlay */}
+                  <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:animate-shimmer"></div>
+                </Button>
+              </div>
 
               {/* Generation Progress */}
               {isGenerating && (
@@ -1442,6 +1435,26 @@ export default {
               </div>
             </TabsContent>
 
+            {/* Intelligence Tab */}
+            <TabsContent value="intelligence" className="flex-1 p-4 overflow-hidden">
+              <ScrollArea className="h-full pr-4">
+                <div className="space-y-6">
+                  <StyleDNAMeter />
+                  <StyleDNACloner />
+                  
+                  <div className="p-4 rounded-xl bg-gold/5 border border-gold/10">
+                    <h4 className="text-[10px] font-bold text-gold uppercase tracking-widest mb-2 flex items-center gap-2">
+                       <Zap className="w-3 h-3" />
+                       Design Tip
+                    </h4>
+                    <p className="text-[11px] text-white/50 leading-relaxed">
+                      DesignOS learn's from every generation. Give high ratings to designs you love to accelerate the refinement of your Style DNA.
+                    </p>
+                  </div>
+                </div>
+              </ScrollArea>
+            </TabsContent>
+
             {/* Gallery Tab */}
             <TabsContent value="gallery" className="flex-1 p-4 overflow-hidden">
               <div className="space-y-4">
@@ -1504,13 +1517,26 @@ export default {
         </div>
 
         {/* Center - Canvas */}
-        <div className="flex-1 flex flex-col bg-black/20">
+        <div className="flex-1 flex flex-col bg-[#050505]/60 backdrop-blur-2xl rounded-2xl border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.6)] overflow-hidden relative">
+          {/* Canvas Sub-grid Background */}
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"></div>
+          
           {/* Canvas Header */}
-          <div className="border-b border-white/10 p-3">
+          <div className="border-b border-white/10 p-3 bg-black/20">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}
+                  className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/10 w-8 h-8 rounded-lg bg-[var(--dark2)]/50 border border-white/5"
+                  title={isLeftSidebarOpen ? "Collapse Left Panel" : "Expand Left Panel"}
+                >
+                  {isLeftSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+                </Button>
+                
                 {/* View Tabs */}
-                <div className="flex items-center gap-1 bg-black/30 rounded-lg p-1">
+                <div className="flex items-center gap-1 bg-black/30 rounded-lg p-1 ml-2">
                   <Button
                     variant={currentView === 'design' ? 'default' : 'ghost'}
                     size="sm"
@@ -1579,6 +1605,16 @@ export default {
               <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
+                  size="icon"
+                  onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+                  className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/10 w-8 h-8 rounded-lg mr-2 bg-[var(--dark2)]/50 border border-white/5"
+                  title={isRightSidebarOpen ? "Collapse Right Panel" : "Expand Right Panel"}
+                >
+                  {isRightSidebarOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+                </Button>
+                <div className="w-px h-4 bg-white/10 mr-1 block"></div>
+                <Button
+                  variant="ghost"
                   size="sm"
                   onClick={cycleZoom}
                   className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
@@ -1606,73 +1642,72 @@ export default {
                 </div>
               </div>
             ) : !showPreview ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center max-w-lg">
-                  <div className="relative mb-8">
-                    <div className="w-20 h-20 bg-gradient-to-br from-[var(--gold)]/20 to-[var(--gold-light)]/20 rounded-3xl flex items-center justify-center mx-auto animate-pulse">
-                      <Sparkles className="w-10 h-10 text-[var(--gold)]" />
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
+                <div className="text-center max-w-2xl px-6 relative z-10">
+                  {/* Floating AI Orb */}
+                  <div className="relative mb-8 mx-auto w-32 h-32">
+                    <div className="absolute inset-0 w-32 h-32 bg-[var(--gold)]/20 rounded-full blur-[40px] animate-pulse"></div>
+                    <div className="absolute inset-2 w-28 h-28 bg-gradient-to-tr from-[var(--gold-light)]/30 via-[var(--gold)]/20 to-transparent rounded-full blur-[20px] animate-spin duration-[3000ms]"></div>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-20 h-20 bg-gradient-to-br from-[var(--gold-light)] via-[var(--gold)] to-[var(--gold)] rounded-3xl shadow-[0_0_30px_rgba(212,175,55,0.4)] flex items-center justify-center relative overflow-hidden group">
+                        <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-500 rounded-3xl"></div>
+                        <Sparkles className="w-10 h-10 text-[var(--dark)] drop-shadow-md z-10 relative animate-pulse" />
+                      </div>
                     </div>
-                    <div className="absolute inset-0 w-20 h-20 bg-gradient-to-br from-[var(--gold)]/10 to-[var(--gold-light)]/10 rounded-3xl animate-ping mx-auto"></div>
                   </div>
                   
-                  <h3 className="text-2xl font-bold mb-3 bg-gradient-to-r from-[var(--text)] to-[var(--text-muted)] bg-clip-text text-transparent">
-                    Ready to create amazing designs
+                  <h3 className="text-3xl font-extrabold mb-4 text-[var(--text)] tracking-tight drop-shadow-lg">
+                    Forge Your Vision
                   </h3>
-                  <p className="text-gray-400 text-sm mb-8 max-w-md mx-auto">
-                    Start by describing your vision in the AI Studio panel. Our AI will generate production-ready code with modern design patterns.
+                  <p className="text-[var(--text-muted)] text-base mb-10 max-w-lg mx-auto leading-relaxed">
+                    Describe your perfect interface in the studio panel. Our intelligence engine will synthesize a world-class, responsive reality in seconds.
                   </p>
                   
-                  {/* Quick Stats */}
-                  <div className="grid grid-cols-3 gap-4 mb-8">
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-[var(--gold)]">10s</div>
-                      <div className="text-xs text-[var(--text-muted)]">Generation Time</div>
+                  {/* Quick Stats Grid */}
+                  <div className="grid grid-cols-3 gap-6 mb-12">
+                    <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-4 backdrop-blur-sm shadow-xl">
+                      <div className="text-3xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">lt;10s</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mt-1">Generation</div>
                     </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-[var(--gold)]">100%</div>
-                      <div className="text-xs text-[var(--text-muted)]">Responsive</div>
+                    <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-4 backdrop-blur-sm shadow-xl">
+                      <div className="text-3xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">100%</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mt-1">Responsive</div>
                     </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-[var(--gold)]">0</div>
-                      <div className="text-xs text-[var(--text-muted)]">Dependencies</div>
+                    <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-4 backdrop-blur-sm shadow-xl">
+                      <div className="text-3xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">Zero</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mt-1">Dependencies</div>
                     </div>
                   </div>
                   
                   {/* Example Templates */}
-                  <div className="space-y-4">
-                    <h4 className="text-sm font-medium text-[var(--text-muted)]">Popular Templates</h4>
-                    <div className="grid grid-cols-2 gap-3">
+                  <div className="text-left w-full">
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">Popular Templates</h4>
+                      <div className="h-px bg-gradient-to-r from-transparent via-[var(--gold)]/20 to-transparent flex-1 ml-4"></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
                       <div
-                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
+                        className="relative overflow-hidden p-5 bg-[var(--dark2)]/60 rounded-2xl border border-white/5 cursor-pointer hover:border-[var(--gold)]/50 hover:bg-[var(--dark2)]/80 hover:shadow-[0_0_20px_rgba(212,175,55,0.15)] transition-all duration-300 group"
                         onClick={() => useTemplate('Create a modern SaaS landing page with hero section, features, pricing, and testimonials')}
                       >
-                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
-                        <div className="text-sm font-medium mb-1">SaaS Landing</div>
-                        <div className="text-xs text-gray-400">Hero, features, pricing</div>
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--gold)]/10 blur-[30px] rounded-full translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        <div className="w-12 h-12 bg-gradient-to-br from-[var(--dark2)] to-[var(--dark)] border border-white/10 rounded-xl mb-4 flex items-center justify-center group-hover:scale-110 transition-transform relative z-10">
+                          <Rocket className="w-6 h-6 text-[var(--gold)]" />
+                        </div>
+                        <div className="text-sm font-bold text-[var(--text)] mb-2 relative z-10">SaaS Landing</div>
+                        <div className="text-xs text-[var(--text-muted)] relative z-10 line-clamp-2">Hero, features, pricing, testimonials with modern aesthetics</div>
                       </div>
+                      
                       <div
-                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
+                        className="relative overflow-hidden p-5 bg-[var(--dark2)]/60 rounded-2xl border border-white/5 cursor-pointer hover:border-[var(--gold)]/50 hover:bg-[var(--dark2)]/80 hover:shadow-[0_0_20px_rgba(212,175,55,0.15)] transition-all duration-300 group"
                         onClick={() => useTemplate('Design a dark-themed dashboard with sidebar navigation, charts, and KPI cards')}
                       >
-                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
-                        <div className="text-sm font-medium mb-1">Analytics Dashboard</div>
-                        <div className="text-xs text-gray-400">Charts, KPI, sidebar</div>
-                      </div>
-                      <div
-                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
-                        onClick={() => useTemplate('Create an elegant portfolio website with project gallery and contact form')}
-                      >
-                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
-                        <div className="text-sm font-medium mb-1">Portfolio</div>
-                        <div className="text-xs text-gray-400">Gallery, contact, about</div>
-                      </div>
-                      <div
-                        className="p-4 bg-gradient-to-br from-white/5 to-white/[0.02] rounded-xl border border-white/10 cursor-pointer hover:from-white/10 hover:to-white/5 hover:border-[var(--gold)]/30 transition-all duration-300 group"
-                        onClick={() => useTemplate('Build a modern e-commerce product page with image gallery and purchase options')}
-                      >
-                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded-lg mb-3 group-hover:scale-110 transition-transform"></div>
-                        <div className="text-sm font-medium mb-1">E-commerce</div>
-                        <div className="text-xs text-gray-400">Product gallery, cart</div>
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--gold-light)]/10 blur-[30px] rounded-full translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        <div className="w-12 h-12 bg-gradient-to-br from-[var(--dark2)] to-[var(--dark)] border border-white/10 rounded-xl mb-4 flex items-center justify-center group-hover:scale-110 transition-transform relative z-10">
+                          <Layout className="w-6 h-6 text-[var(--gold-light)]" />
+                        </div>
+                        <div className="text-sm font-bold text-[var(--text)] mb-2 relative z-10">Analytics Dashboard</div>
+                        <div className="text-xs text-[var(--text-muted)] relative z-10 line-clamp-2">Data visualization, charts, KPI summary, and side navigation</div>
                       </div>
                     </div>
                   </div>
@@ -1744,13 +1779,15 @@ export default {
         </div>
 
         {/* Right Panel - Export & Settings */}
-        <div className="w-80 border-l border-white/10 flex flex-col">
-          <div className="p-4 border-b border-white/10">
+        <div 
+          className={`transition-all duration-300 ease-in-out flex flex-col overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.5)] rounded-2xl bg-[var(--dark2)]/40 backdrop-blur-3xl border border-white/5 ${isRightSidebarOpen ? 'w-80 opacity-100 min-w-[20rem]' : 'w-0 opacity-0 min-w-0 border-0'}`} 
+        >
+          <div className="p-4 border-b border-white/5 bg-white/[0.02] shrink-0">
             <h3 className="text-sm font-medium mb-1">Export Options</h3>
             <p className="text-xs text-gray-400">Deploy or share your design</p>
           </div>
           
-          <div className="p-4 space-y-3">
+          <div className="p-4 space-y-3 flex-1 overflow-y-auto">
             {/* Quick Actions */}
             <div className="space-y-2">
               <Button
@@ -2008,5 +2045,6 @@ export default {
       </main>
       </div>
     </div>
+    </RouteGuard>
   )
 }

@@ -37,8 +37,15 @@ export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
   const currentPlan = user?.plan || 'FREE'
 
   const navigationItems = getAccessibleNavigation()
+  console.log('[Sidebar] Auth state:', { 
+    isSignedIn: user ? true : false, 
+    user: user?.email,
+    hasCompletedOnboarding: user?.hasCompletedOnboarding 
+  })
+  console.log('[Sidebar] Navigation items:', navigationItems)
 
   const handleNavigation = (path: string, label: string) => {
+    console.log(`[Sidebar] Navigating to: ${label} (${path})`)
     announce(`Navigating to ${label}`)
     router.push(path)
   }
@@ -130,7 +137,17 @@ export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
               </div>
             </div>
             
-            <button onClick={() => window.location.href = '/api/auth/logout'}>Sign Out</button>
+            <Button 
+              variant="ghost" 
+              className="w-full text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]"
+              onClick={() => {
+                announce('Signing out')
+                router.push('/api/auth/logout')
+              }}
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              Sign Out
+            </Button>
           </div>
 
           {/* Organization Switcher */}

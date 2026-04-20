@@ -325,7 +325,7 @@ export default function CookieSettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
       <Navigation />
       

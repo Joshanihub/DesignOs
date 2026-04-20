@@ -164,32 +164,34 @@ class DatabaseClient {
   }
   
   private setupEventListeners() {
-    // Event listeners temporarily disabled due to TypeScript issues
-    // TODO: Fix Prisma event listener types
-    /*
-    this.prisma.$on('query' as any, (e: any) => {
+    const prismaEvents = this.prisma as any;
+
+    prismaEvents.$on('query', (e: any) => {
       const duration = e.duration
-      this.queryTracker.add(e.query, duration)
-      
-      // Log slow queries
-      if (duration > DATABASE_CONFIG.slowQueryThreshold) {
-        console.warn('Slow query detected:', {
-          query: this.queryTracker['sanitizeQuery'](e.query),
-          duration,
-          threshold: DATABASE_CONFIG.slowQueryThreshold
-        })
+      if (this.queryTracker) {
+        this.queryTracker.add(e.query, duration)
+        
+        // Log slow queries
+        if (duration > DATABASE_CONFIG.slowQueryThreshold) {
+          console.warn('Slow query detected:', {
+            query: this.queryTracker['sanitizeQuery'](e.query),
+            duration,
+            threshold: DATABASE_CONFIG.slowQueryThreshold
+          })
+        }
       }
     })
     
-    this.prisma.$on('error' as any, (e: any) => {
-      this.queryTracker.add(e.message, 0, e.target)
+    prismaEvents.$on('error', (e: any) => {
+      if (this.queryTracker) {
+        this.queryTracker.add(e.message, 0, e.target)
+      }
       console.error('Database error:', e)
     })
     
-    this.prisma.$on('info' as any, (e: any) => {
+    prismaEvents.$on('info', (e: any) => {
       console.info('Database info:', e.message)
     })
-    */
   }
   
   private setupGracefulShutdown() {

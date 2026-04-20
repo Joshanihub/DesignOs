@@ -6,9 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { BillingNavigation } from '@/components/navigation'
+import { Navigation } from '@/components/navigation'
 import { useToast } from '@/components/ui/use-toast'
 import { SubscriptionManager } from '@/components/billing/subscription-manager'
+import { useBillingData } from '@/hooks/use-billing-data'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
+import { RouteGuard } from '@/components/auth/route-guard'
 import { 
   Crown,
   Check,
@@ -18,242 +21,28 @@ import {
   Star,
   TrendingUp,
   Calendar,
-  Settings
+  Settings,
+  AlertTriangle
 } from 'lucide-react'
 
-const plans = [
-  {
-    id: 'unlimited',
-    name: 'Unlimited',
-    price: 0,
-    priceId: null,
-    interval: 'month',
-    popular: true,
-    features: [
-      '∞ Unlimited AI generations',
-      'All design templates',
-      'Export to HTML/CSS/React/Vue',
-      'Community support',
-      'Unlimited projects',
-      'Advanced analytics',
-      'Custom domain publishing',
-      'Component library access',
-      'Multiple AI providers',
-      'API key management'
-    ],
-    limitations: [
-      'Add your own API keys for best performance',
-      'Provider rate limits may apply'
-    ]
-  },
-  {
-    id: 'pro',
-    name: 'Pro (Coming Soon)',
-    price: 29,
-    priceId: null, // Will be populated from Stripe
-    interval: 'month',
-    popular: false,
-    savings: 'Enhanced features & support',
-    features: [
-      '∞ Unlimited AI generations',
-      'Everything in Unlimited',
-      'Priority email support',
-      'Advanced collaboration',
-      'Custom branding',
-      'White-label options',
-      'Dedicated support',
-      'Advanced integrations'
-    ],
-    limitations: []
-  },
-  {
-    id: 'team',
-    name: 'Team (Coming Soon)',
-    price: 49,
-    priceId: null, // Will be populated from Stripe
-    interval: 'month',
-    popular: false,
-    savings: 'Perfect for growing teams',
-    features: [
-      '∞ Unlimited AI generations',
-      'Everything in Pro',
-      'Team collaboration workspace',
-      'Real-time editing',
-      'Comments & annotations',
-      'Unlimited team members',
-      'Team project sharing',
-      'Version control',
-      'Advanced admin controls'
-    ],
-    limitations: []
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise (Coming Soon)',
-    price: 99,
-    priceId: null, // Will be populated from Stripe
-    interval: 'month',
-    popular: false,
-    savings: 'Custom solutions for large teams',
-    features: [
-      '∞ Unlimited AI generations',
-      'Everything in Team',
-      'Unlimited team members',
-      'Advanced security (SSO)',
-      'Custom integrations',
-      'Dedicated account manager',
-      'SLA guarantee',
-      'Custom training',
-      'API access',
-      'On-premise option'
-    ],
-    limitations: []
-  }
-]
 
 function BillingPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [displayPlans, setDisplayPlans] = useState(plans)
+  const { plans, loading: plansLoading, error, config, faq, usage, currentPlan } = useBillingData()
   
-  // Manual auth state (working approach from dashboard and settings)
-  const [authState, setAuthState] = useState<{
-    isLoading: boolean;
-    isSignedIn: boolean;
-    user: any | null;
-    hasCompletedOnboarding: boolean;
-  }>({
-    isLoading: true,
-    isSignedIn: false,
-    user: null,
-    hasCompletedOnboarding: false
-  })
+  // Use unified auth system
+  const { user, isSignedIn, isLoading, needsOnboarding } = useUnifiedAuth()
 
   const success = searchParams.get('success')
   const canceled = searchParams.get('canceled')
 
-  // Manual auth check (working approach from dashboard and settings)
   useEffect(() => {
-    // Prevent multiple calls if already loaded
-    if (!authState.isLoading) {
+    if (isLoading || !isSignedIn) {
       return
     }
-    
-    const checkAuth = async () => {
-      try {
-        const response = await fetch('/api/auth/me', {
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          }
-        })
-        
-        if (response.ok) {
-          const data = await response.json()
-          if (data.user) {
-            setAuthState({
-              isLoading: false,
-              isSignedIn: true,
-              user: data.user,
-              hasCompletedOnboarding: data.user.hasCompletedOnboarding || false
-            })
-          } else {
-            setAuthState({
-              isLoading: false,
-              isSignedIn: false,
-              user: null,
-              hasCompletedOnboarding: false
-            })
-            router.push('/sign-in')
-          }
-        } else {
-          setAuthState({
-            isLoading: false,
-            isSignedIn: false,
-            user: null,
-            hasCompletedOnboarding: false
-          })
-          router.push('/sign-in')
-        }
-      } catch (error) {
-        setAuthState({
-          isLoading: false,
-          isSignedIn: false,
-          user: null,
-          hasCompletedOnboarding: false
-        })
-        router.push('/sign-in')
-      }
-    }
-    
-    checkAuth()
-  }, []) // Empty dependency array - only run once
-
-  useEffect(() => {
-    if (authState.isLoading || !authState.isSignedIn) {
-      return
-    }
-
-    // Fetch Stripe products
-    fetch('/api/stripe/products', {
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      }
-    })
-      .then(res => {
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`)
-        }
-        return res.json()
-      })
-      .then(data => {
-        // Update plans with real pricing data
-        const updatedPlans = plans.map(plan => {
-          if (plan.id === 'pro') {
-            const proProduct = data.products.find((p: any) => 
-              p.name?.toLowerCase().includes('pro') || p.prices?.[0]?.amount === 2900
-            )
-            if (proProduct?.prices?.[0]) {
-              return {
-                ...plan,
-                priceId: proProduct.prices[0].id,
-                price: proProduct.prices[0].amount / 100
-              }
-            }
-          } else if (plan.id === 'team') {
-            const teamProduct = data.products.find((p: any) => 
-              p.name?.toLowerCase().includes('team') || p.prices?.[0]?.amount === 4900
-            )
-            if (teamProduct?.prices?.[0]) {
-              return {
-                ...plan,
-                priceId: teamProduct.prices[0].id,
-                price: teamProduct.prices[0].amount / 100
-              }
-            }
-          } else if (plan.id === 'enterprise') {
-            const enterpriseProduct = data.products.find((p: any) => 
-              p.name?.toLowerCase().includes('enterprise') || p.prices?.[0]?.amount === 9900
-            )
-            if (enterpriseProduct?.prices?.[0]) {
-              return {
-                ...plan,
-                priceId: enterpriseProduct.prices[0].id,
-                price: enterpriseProduct.prices[0].amount / 100
-              }
-            }
-          }
-          return plan
-        })
-        setDisplayPlans(updatedPlans)
-      })
-      .catch(error => {
-        console.error('Error fetching Stripe products:', error)
-        // Keep using default plans if Stripe API fails
-      })
 
     // Show notifications based on URL params
     if (success === 'true') {
@@ -268,97 +57,95 @@ function BillingPageContent() {
         variant: "destructive",
       })
     }
-  }, [success, canceled, authState.isSignedIn, router, toast])
-
-  // Check authentication and loading state
-  if (authState.isLoading) {
-    return (
-      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
-        <SkipLink />
-        <div className="flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
-            <p>Loading authentication...</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (!authState.isSignedIn) {
-    return (
-      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
-        <SkipLink />
-        <div className="flex items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
-            <p className="mb-4">Please sign in to access billing.</p>
-            <button 
-              onClick={() => router.push('/sign-in')}
-              className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
-            >
-              Go to Sign-in
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
+  }, [success, canceled, isSignedIn, isLoading, toast])
 
   const handleSubscribe = async (priceId: string) => {
-    if (!authState.user) return
-
+    if (!user) return
+    
     setLoading(true)
+    
     try {
+      // Call our production checkout API
       const response = await fetch('/api/stripe/checkout', {
         method: 'POST',
-        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': authState.user.id
+          'Authorization': `Bearer ${localStorage.getItem('auth-token')}`,
         },
-        body: JSON.stringify({
-          priceId,
-          user_id: authState.user.id
-        })
+        body: JSON.stringify({ priceId }),
       })
-
-      const data = await response.json()
       
-      if (data.sessionId) {
-        // Redirect to Stripe Checkout
-        const { loadStripe } = await import('@stripe/stripe-js')
-        const stripe = await loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
-        if (stripe) {
-          await stripe.redirectToCheckout({ sessionId: data.sessionId })
-        } else {
-          throw new Error('Failed to load Stripe')
-        }
-      } else {
-        throw new Error(data.error || 'Failed to create checkout session')
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || 'Failed to create checkout session')
       }
+      
+      const { sessionId, url } = await response.json()
+      
+      // Redirect to Stripe Checkout
+      window.location.href = url
+      
     } catch (error) {
-      console.error('Subscription error:', error)
+      toast({
+        title: "Checkout Error",
+        description: error instanceof Error ? error.message : "Failed to start checkout",
+        variant: "destructive",
+      })
+    } finally {
       setLoading(false)
     }
   }
 
-  const currentPlan = authState.user?.publicMetadata?.plan ?? 'free'
 
   return (
-    <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+    <RouteGuard>
+      <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
-      <BillingNavigation />
+      <Navigation />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-[var(--text)] mb-4">
-            Choose Your Plan
+            Choose Your Design Plan
           </h1>
-          <p className="text-xl text-[var(--text-muted)]">
-            Unlock unlimited design possibilities with DesignOS Pro
+          <p className="text-xl text-[var(--text-muted)] mb-6">
+            Professional design tools for every scale
           </p>
+          <div className="flex items-center justify-center space-x-8 text-sm text-[var(--text-muted)]">
+            <div className="flex items-center">
+              <Check className="w-4 h-4 text-green-400 mr-2" />
+              No credit card required for Free plan
+            </div>
+            <div className="flex items-center">
+              <Check className="w-4 h-4 text-green-400 mr-2" />
+              Cancel anytime
+            </div>
+            <div className="flex items-center">
+              <Check className="w-4 h-4 text-green-400 mr-2" />
+              30-day money-back guarantee
+            </div>
+          </div>
         </div>
+
+        {/* Billing Configuration Notice - Only show if Stripe is not configured */}
+        {!config.stripeConfigured && (
+          <Card className="mb-8 border-yellow-800/50 bg-yellow-900/20">
+            <CardContent className="p-6">
+              <div className="flex items-start space-x-3">
+                <AlertTriangle className="w-6 h-6 text-yellow-400 flex-shrink-0 mt-1" />
+                <div>
+                  <h3 className="text-lg font-semibold text-yellow-300">Payment Processing Unavailable</h3>
+                  <p className="text-yellow-400 mt-1">
+                    Online payment processing is currently disabled. You can still use all free features of DesignOS without any limitations.
+                  </p>
+                  <p className="text-yellow-200 text-sm mt-2">
+                    To enable paid plans, please configure Stripe payment processing.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Status Messages */}
         {success === 'true' && (
@@ -394,14 +181,14 @@ function BillingPageContent() {
 
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-          {displayPlans.map((plan) => (
+          {plans.map((plan) => (
             <Card 
               key={plan.id} 
               className={`relative ${
-                (plan as any).popular ? 'border-[var(--gold)] ring-2 ring-[var(--gold)]/50 bg-[var(--dark2)]' : 'border-[var(--border)] bg-[var(--dark2)]'
-              } ${currentPlan === plan.id ? 'ring-2 ring-[var(--gold)]/30' : ''}`}
+                plan.popular ? 'border-[var(--gold)] ring-2 ring-[var(--gold)]/50 bg-[var(--dark2)]' : 'border-[var(--border)] bg-[var(--dark2)]'
+              } ${currentPlan?.id === plan.id ? 'ring-2 ring-[var(--gold)]/30' : ''}`}
             >
-              {(plan as any).popular && (
+              {plan.popular && (
                 <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
                   <Badge className="bg-[var(--gold)] text-[var(--dark)]">
                     <Crown className="w-3 h-3 mr-1" />
@@ -411,13 +198,18 @@ function BillingPageContent() {
               )}
               
               <CardHeader className="text-center pb-4">
+                {plan.description && (
+                  <div className="text-sm text-[var(--text-muted)] mb-2">
+                    {plan.description}
+                  </div>
+                )}
                 {plan.price > 0 ? (
                   <div>
                     <div className="text-4xl font-bold text-[var(--text)]">
                       ${plan.price}
                     </div>
                     <div className="text-sm text-[var(--text-muted)]">
-                      per {(plan as any).interval || 'month'}
+                      per {plan.interval || 'month'}
                     </div>
                   </div>
                 ) : (
@@ -426,9 +218,9 @@ function BillingPageContent() {
                   </div>
                 )}
                 
-                {(plan as any).savings && (
+                {plan.savings && (
                   <div className="text-sm text-green-400 font-medium">
-                    {(plan as any).savings}
+                    {plan.savings}
                   </div>
                 )}
               </CardHeader>
@@ -459,23 +251,23 @@ function BillingPageContent() {
                 {/* CTA Button */}
                 <Button 
                   className={`w-full ${
-                    currentPlan === plan.id 
+                    currentPlan?.id === plan.id 
                       ? 'bg-[var(--mid)] cursor-not-allowed border-[var(--border)]' 
                       : plan.price > 0 
-                        ? 'bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0' 
+                        ? 'bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)]' 
                         : 'bg-[var(--mid)] text-[var(--text)] border-[var(--border)]'
                   }`}
-                  disabled={currentPlan === plan.id || loading}
-                  onClick={() => plan.priceId && handleSubscribe(plan.priceId)}
+                  disabled={currentPlan?.id === plan.id || loading}
+                  onClick={() => plan.price > 0 && plan.priceId && handleSubscribe(plan.priceId)}
                 >
                   {loading ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : currentPlan === plan.id ? (
+                  ) : currentPlan?.id === plan.id ? (
                     'Current Plan'
                   ) : plan.price > 0 ? (
                     <>
                       <CreditCard className="w-4 h-4 mr-2" />
-                      Subscribe Now
+                      Upgrade Now
                     </>
                   ) : (
                     'Current Plan'
@@ -487,7 +279,7 @@ function BillingPageContent() {
         </div>
 
         {/* Usage Stats */}
-        {authState.user && (
+        {user && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
@@ -499,19 +291,19 @@ function BillingPageContent() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
                   <div className="text-2xl font-bold text-[var(--gold)]">
-                    {authState.user?.publicMetadata?.aiGenerationsUsed ?? 0}
+                    {usage.aiGenerationsUsed}
                   </div>
                   <div className="text-sm text-[var(--text-muted)]">Generations Used</div>
                 </div>
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
                   <div className="text-2xl font-bold text-blue-400">
-                    {authState.user?.publicMetadata?.aiGenerationsLimit ?? 10}
+                    {usage.aiGenerationsLimit === Infinity ? 'Unlimited' : usage.aiGenerationsLimit}
                   </div>
                   <div className="text-sm text-[var(--text-muted)]">Generations Limit</div>
                 </div>
                 <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
                   <div className="text-2xl font-bold text-green-400">
-                    {Math.max(0, (authState.user?.publicMetadata?.aiGenerationsLimit ?? 10) - (authState.user?.publicMetadata?.aiGenerationsUsed ?? 0))}
+                    {usage.aiGenerationsLimit === Infinity ? 'Unlimited' : Math.max(0, usage.aiGenerationsLimit - usage.aiGenerationsUsed)}
                   </div>
                   <div className="text-sm text-[var(--text-muted)]">Generations Left</div>
                 </div>
@@ -533,28 +325,17 @@ function BillingPageContent() {
             <CardTitle>Frequently Asked Questions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div>
-              <h4 className="font-medium mb-2 text-[var(--text)]">Can I change plans anytime?</h4>
-              <p className="text-sm text-[var(--text-muted)]">
-                Yes, you can upgrade or downgrade your plan at any time. Changes take effect immediately.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-medium mb-2 text-[var(--text)]">What happens if I exceed my AI generation limit?</h4>
-              <p className="text-sm text-[var(--text-muted)]">
-                Free plan users will need to wait until the next month or upgrade to Pro for unlimited generations.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-medium mb-2 text-[var(--text)]">Do you offer refunds?</h4>
-              <p className="text-sm text-[var(--text-muted)]">
-                Yes, we offer a 30-day money-back guarantee for all paid plans.
-              </p>
-            </div>
+            {faq.map((item, index) => (
+              <div key={index}>
+                <h4 className="font-medium mb-2 text-[var(--text)]">{item.question}</h4>
+                <p className="text-sm text-[var(--text-muted)]">{item.answer}</p>
+              </div>
+            ))}
           </CardContent>
         </Card>
       </div>
     </div>
+    </RouteGuard>
   )
 }
 

@@ -9,7 +9,7 @@
 - In production, use proper environment variable management
 
 ### 2. Authentication Security
-- Use Clerk for authentication with proper session management
+- Use custom JWT authentication with proper session management
 - Implement rate limiting on auth endpoints
 - Validate all user inputs
 - Use HTTPS in production
@@ -58,10 +58,11 @@
 - CSRF protection with Next.js
 
 ### Authentication
-- Clerk authentication
-- Session management
-- Protected routes
-- Role-based access
+- Custom JWT with bcrypt password hashing
+- Session management via httpOnly cookies
+- OAuth (Google, GitHub) with PKCE + state verification
+- Protected routes via middleware
+- Role-based access via organizations
 
 ### API Security
 - Rate limiting

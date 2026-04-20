@@ -2,4 +2,8 @@
 export { default as AnimationStudio } from './animation-studio'
 export { default as TimelineEditor } from './timeline-editor'
 
-// Types - TODO: Add type definitions when components are fully implemented
+// Animation Domain Interfaces
+export interface AnimationStudioProps {
+  initialConfig?: any
+  onSave?: (config: any) => void
+}

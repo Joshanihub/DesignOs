@@ -1,4 +1,5 @@
 import { APIKeyManager } from './api-key-manager';
+import { APIKeyCrypto } from './api-key-crypto';
 import APIKeyStatusManager from './api-key-status';
 // Supabase server import removed - using database directly
 import { cookies } from 'next/headers';
@@ -68,7 +69,7 @@ export class AIProviderManager {
       
       // Decrypt the key
       const metadata = selectedKey.metadata as any;
-      const decryptedKey = APIKeyManager.decryptKey(
+      const decryptedKey = APIKeyCrypto.decryptKey(
         selectedKey.encryptedKey,
         metadata.iv,
         metadata.tag
@@ -136,7 +137,7 @@ export class AIProviderManager {
             
             // Decrypt the key
             const metadata = userKey.metadata as any;
-            apiKey = APIKeyManager.decryptKey(
+            apiKey = APIKeyCrypto.decryptKey(
               userKey.encryptedKey,
               metadata.iv,
               metadata.tag
@@ -237,7 +238,7 @@ export class AIProviderManager {
         
         // Decrypt the key
         const metadata = selectedKey.metadata as any;
-        const decryptedKey = APIKeyManager.decryptKey(
+        const decryptedKey = APIKeyCrypto.decryptKey(
           selectedKey.encryptedKey,
           metadata.iv,
           metadata.tag

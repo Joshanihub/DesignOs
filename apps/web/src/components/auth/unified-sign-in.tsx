@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { SkipLink } from '@/components/accessibility/skip-link'
@@ -31,6 +31,8 @@ export default function UnifiedSignIn() {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -72,22 +74,81 @@ export default function UnifiedSignIn() {
     }
   ]
 
-  // If already signed in, redirect to onboarding (unless already completed)
-  if (isSignedIn && user) {
-    // Check if user has completed onboarding
-    if (!user.hasCompletedOnboarding) {
-      router.push('/onboarding')
-      return null
+  // Handle redirect in useEffect to avoid state update during render
+  useEffect(() => {
+    if (isSignedIn && user) {
+      try {
+        // Check if user has completed onboarding
+        if (!user.hasCompletedOnboarding) {
+          router.push('/onboarding')
+        } else {
+          // If already completed onboarding, go to dashboard
+          router.push('/dashboard')
+        }
+      } catch (err) {
+        console.error('[UnifiedSignIn] Navigation error:', err)
+        // Fallback to direct location if router fails
+        if (typeof window !== 'undefined') {
+          window.location.href = user.hasCompletedOnboarding ? '/dashboard' : '/onboarding'
+        }
+      }
     }
-    // If already completed onboarding, go to dashboard
-    router.push('/dashboard')
-    return null
+  }, [isSignedIn, user, router])
+
+  // If already signed in, show loading state while redirecting
+  if (isSignedIn && user) {
+    return (
+      <div className="min-h-screen bg-[var(--dark)] flex items-center justify-center p-4">
+        <SkipLink />
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+          <p className="text-[var(--text)]">Redirecting...</p>
+        </div>
+      </div>
+    )
   }
 
-  const handleEmailSignIn = () => {
-    setSelectedMethod('email')
-    // TODO: Implement email sign-in form or redirect to existing auth flow
-    announce('Email sign-in form coming soon')
+  const handleEmailSignIn = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    
+    if (selectedMethod !== 'email') {
+      setSelectedMethod('email')
+      return
+    }
+
+    if (!email || !password) {
+      setError('Please enter both email and password')
+      return
+    }
+
+    setIsLoading(true)
+    setError(null)
+    
+    try {
+      announce('Signing in with email')
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+        credentials: 'include'
+      })
+
+      if (response.ok) {
+        // Will trigger a re-render from auth context or we can force redirect
+        window.location.href = '/dashboard'
+      } else {
+        try {
+          const data = await response.json()
+          throw new Error(data.error || 'Failed to sign in')
+        } catch (parseError) {
+          throw new Error('Failed to parse response from server')
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed')
+      announce('Sign in failed')
+      setIsLoading(false)
+    }
   }
 
   const handleOAuthSignIn = async (provider: string) => {
@@ -102,7 +163,8 @@ export default function UnifiedSignIn() {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json'
-        }
+        },
+        credentials: 'include'
       })
 
       if (response.ok) {
@@ -180,22 +242,69 @@ export default function UnifiedSignIn() {
         <div className="space-y-4">
           {/* Primary Method - Email */}
           <div className="bg-[var(--mid)] p-6 rounded-lg border border-[var(--border)]">
-            <button
-              onClick={handleEmailSignIn}
-              disabled={isLoading}
-              className="w-full flex items-center justify-between p-4 hover:bg-[var(--gold)]/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              aria-label="Sign in with email and password"
-            >
-              <div className="flex items-center space-x-3">
-                <Mail className="w-5 h-5 text-[var(--text)]" />
-                <div className="text-left">
-                  <div className="font-semibold text-[var(--text)]">Email & Password</div>
-                  <div className="text-sm text-[var(--text-muted)]">Traditional sign in method</div>
+            {selectedMethod === 'email' ? (
+              <form onSubmit={handleEmailSignIn} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text)] mb-1" htmlFor="email">Email</label>
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-4 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                    required
+                  />
                 </div>
-              </div>
-              
-              <ArrowRight className="w-5 h-5 text-[var(--text)]" />
-            </button>
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text)] mb-1" htmlFor="password">Password</label>
+                  <input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-4 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                    required
+                  />
+                </div>
+                <div className="flex space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedMethod(null)
+                      setError(null)
+                    }}
+                    disabled={isLoading}
+                    className="flex-1 py-2 px-4 border border-[var(--border)] rounded-md text-[var(--text)] hover:bg-[var(--gold)]/10 transition-colors disabled:opacity-50"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="flex-1 py-2 px-4 bg-[var(--gold)] text-black rounded-md hover:bg-[var(--gold)]/90 transition-colors font-medium disabled:opacity-50"
+                  >
+                    {isLoading ? 'Signing In...' : 'Sign In'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                onClick={() => handleEmailSignIn()}
+                disabled={isLoading}
+                className="w-full flex items-center justify-between p-4 hover:bg-[var(--gold)]/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Sign in with email and password"
+              >
+                <div className="flex items-center space-x-3">
+                  <Mail className="w-5 h-5 text-[var(--text)]" />
+                  <div className="text-left">
+                    <div className="font-semibold text-[var(--text)]">Email & Password</div>
+                    <div className="text-sm text-[var(--text-muted)]">Traditional sign in method</div>
+                  </div>
+                </div>
+                
+                <ArrowRight className="w-5 h-5 text-[var(--text)]" />
+              </button>
+            )}
           </div>
 
           {/* Divider */}
@@ -261,8 +370,8 @@ export default function UnifiedSignIn() {
             
             <button
               onClick={() => {
-                announce('Help documentation coming soon')
-                // TODO: Create help page or redirect to documentation
+                announce('Redirecting to help documentation')
+                router.push('/support')
               }}
               className="hover:text-[var(--text)] transition-colors"
               aria-label="Get help with sign in"

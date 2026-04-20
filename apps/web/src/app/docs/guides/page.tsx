@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import UserGuides from '@/components/docs/user-guides'
+import UserGuides from '@/components/documentation/user-guides'
 
 export const metadata: Metadata = {
   title: 'User Guides | DesignOS',

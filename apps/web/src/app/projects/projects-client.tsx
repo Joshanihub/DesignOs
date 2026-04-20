@@ -2,9 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { RouteGuard } from '@/components/auth/route-guard'
 import { Button } from '@/components/ui/button'
 import { SkipLink } from '@/components/accessibility/skip-link'
-import { ProjectsNavigation } from '@/components/navigation'
+import { Navigation } from '@/components/navigation'
+import { Footer } from '@/components/footer'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { ProjectGridWithFolders } from '@/components/dashboard/ProjectGridWithFolders'
 import type { Project } from '@/hooks/use-project-management'
@@ -16,8 +18,8 @@ export function ProjectsClient() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
   const handleCreateProject = () => {
-    announce('Opening AI Generator to create a new project')
-    router.push('/ai-generator')
+    announce('Opening create project modal')
+    // This will be handled by the ProjectGridWithFolders component
   }
 
   const handleProjectSelect = (project: Project) => {
@@ -26,9 +28,9 @@ export function ProjectsClient() {
   }
 
   return (
-    <>
+    <RouteGuard>
       <SkipLink />
-      <ProjectsNavigation />
+      <Navigation />
 
       <div aria-live="polite" aria-atomic="true" className="sr-only" />
 
@@ -92,6 +94,7 @@ export function ProjectsClient() {
           />
         </div>
       </div>
-    </>
+      <Footer />
+    </RouteGuard>
   )
 }

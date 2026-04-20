@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { requestUtils } from '@/lib/request-cancellation'
 
@@ -38,27 +38,40 @@ export function NavigationRequestCanceller() {
       console.debug(`🛣️ Route change initiated: ${cancelled} requests cancelled`)
     }
 
-    // Wrap router methods
-    router.push = (...args) => {
+    // Create wrapped router methods
+    const wrappedPush = (href: string, options?: any) => {
       handleRouteChange()
-      return originalPush(...args)
+      return originalPush(href, options)
     }
 
-    router.replace = (...args) => {
+    const wrappedReplace = (href: string, options?: any) => {
       handleRouteChange()
-      return originalReplace(...args)
+      return originalReplace(href, options)
     }
 
-    router.back = () => {
+    const wrappedBack = () => {
       handleRouteChange()
       return originalBack()
     }
 
+    // Only wrap if not already wrapped to avoid infinite loops
+    if ((router.push as any).__wrapped) {
+      return
+    }
+
+    // Assign wrapped methods
+    ;(router.push as any) = wrappedPush
+    ;(router.replace as any) = wrappedReplace
+    ;(router.back as any) = wrappedBack
+
+    // Mark as wrapped
+    ;(router.push as any).__wrapped = true
+
     return () => {
       // Restore original methods
-      router.push = originalPush
-      router.replace = originalReplace
-      router.back = originalBack
+      ;(router.push as any) = originalPush
+      ;(router.replace as any) = originalReplace
+      ;(router.back as any) = originalBack
     }
   }, [router])
 
@@ -116,6 +129,3 @@ export function usePageRequestCleanup(pageId: string) {
 
   return { cancelPageRequests }
 }
-
-// Import useRef
-import { useRef } from 'react'

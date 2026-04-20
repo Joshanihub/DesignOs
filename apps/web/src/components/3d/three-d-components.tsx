@@ -297,4 +297,9 @@ export function ThreeDComponentLibrary({ onComponentSelect }: ThreeDComponentLib
     </div>
   )
 }
+
+export default function ThreeDComponents() {
+  return <div>ThreeD Components Library</div>
+}
+
 // @ts-nocheck

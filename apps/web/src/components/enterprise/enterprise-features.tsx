@@ -282,32 +282,34 @@ export default function EnterpriseFeatures({
   }, [])
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
       <Navigation />
+      
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark-lighter)] border-b border-white/5 pt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-24">
             <div>
-              <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Enterprise Features
+              <h1 className="text-3xl font-bold text-[var(--gold)]">
+                Enterprise Studio
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Manage white-labeling, analytics, and enterprise settings
+              <p className="text-sm text-[var(--text-muted)] mt-1">
+                Advanced governance, analytics, and brand orchestration.
               </p>
             </div>
 
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600 dark:text-gray-400">
-                Plan: <span className="font-medium text-gold">{currentSettings.plan}</span>
-              </span>
+            <div className="flex items-center space-x-6">
+              <div className="flex flex-col items-end">
+                <span className="text-xs text-[var(--text-muted)] uppercase tracking-widest">Active Plan</span>
+                <span className="text-lg font-bold text-[var(--gold)] drop-shadow-sm">{currentSettings.plan.toUpperCase()}</span>
+              </div>
               
               <button
                 onClick={exportAnalytics}
-                className="px-4 py-2 bg-gold text-black rounded-md hover:bg-gold/90 font-medium"
+                className="px-6 py-2.5 bg-[var(--gold)] text-[var(--dark)] rounded-lg hover:bg-[var(--gold-light)] font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-gold/20"
               >
-                Export Analytics
+                Snapshot Export
               </button>
             </div>
           </div>
@@ -315,27 +317,33 @@ export default function EnterpriseFeatures({
       </div>
 
       {/* Tab Navigation */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark-lighter)] border-b border-white/5 sticky top-20 z-40 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex space-x-8" aria-label="Enterprise Tabs">
+          <nav className="flex space-x-12" aria-label="Enterprise Tabs">
             {[
-              { id: 'overview', name: 'Overview', icon: '📊' },
-              { id: 'whitelabel', name: 'White Label', icon: '🎨' },
-              { id: 'analytics', name: 'Analytics', icon: '📈' },
-              { id: 'settings', name: 'Settings', icon: '⚙️' },
-              { id: 'sso', name: 'SSO', icon: '🔐' }
+              { id: 'overview', name: 'Dashboard', icon: '📊' },
+              { id: 'whitelabel', name: 'Orchestrator', icon: '🎨' },
+              { id: 'analytics', name: 'Intelligence', icon: '📈' },
+              { id: 'settings', name: 'Governance', icon: '⚙️' },
+              { id: 'sso', name: 'Security', icon: '🔐' }
             ].map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                className={`py-5 px-1 border-b-2 font-bold text-sm transition-all relative ${
                   activeTab === tab.id
-                    ? 'border-gold text-gold'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                    ? 'border-[var(--gold)] text-[var(--gold)]'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
               >
-                <span className="mr-2">{tab.icon}</span>
+                {activeTab === tab.id && (
+                  <motion.div 
+                    layoutId="activeTab"
+                    className="absolute inset-0 bg-[var(--gold)]/5 rounded-t-lg -z-10"
+                  />
+                )}
+                <span className="mr-2 text-lg">{tab.icon}</span>
                 {tab.name}
               </button>
             ))}
@@ -344,7 +352,7 @@ export default function EnterpriseFeatures({
       </div>
 
       {/* Tab Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -356,51 +364,51 @@ export default function EnterpriseFeatures({
             {activeTab === 'overview' && (
               <div className="space-y-6">
                 {/* Key Metrics */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                  <div className="bg-[var(--dark-lighter)] border border-white/5 rounded-2xl shadow-2xl p-8 transform transition-all hover:scale-[1.02]">
                     <div className="flex items-center">
-                      <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
-                        <span className="text-2xl">👥</span>
+                      <div className="p-4 bg-[var(--gold)]/10 rounded-2xl">
+                        <span className="text-3xl">👥</span>
                       </div>
-                      <div className="ml-4">
-                        <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Users</h3>
-                        <p className="text-2xl font-semibold text-gray-900 dark:text-white">{formatNumber(analyticsData.totalUsers)}</p>
+                      <div className="ml-6">
+                        <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Active Users</h3>
+                        <p className="text-3xl font-bold text-[var(--text)] mt-1">{formatNumber(analyticsData.totalUsers)}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                  <div className="bg-[var(--dark-lighter)] border border-white/5 rounded-2xl shadow-2xl p-8 transform transition-all hover:scale-[1.02]">
                     <div className="flex items-center">
-                      <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
-                        <span className="text-2xl">📁</span>
+                      <div className="p-4 bg-[var(--gold)]/10 rounded-2xl">
+                        <span className="text-3xl">📁</span>
                       </div>
-                      <div className="ml-4">
-                        <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Projects</h3>
-                        <p className="text-2xl font-semibold text-gray-900 dark:text-white">{formatNumber(analyticsData.totalProjects)}</p>
+                      <div className="ml-6">
+                        <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Cloud Projects</h3>
+                        <p className="text-3xl font-bold text-[var(--text)] mt-1">{formatNumber(analyticsData.totalProjects)}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                  <div className="bg-[var(--dark-lighter)] border border-white/5 rounded-2xl shadow-2xl p-8 transform transition-all hover:scale-[1.02]">
                     <div className="flex items-center">
-                      <div className="p-3 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
-                        <span className="text-2xl">💰</span>
+                      <div className="p-4 bg-[var(--gold)]/10 rounded-2xl">
+                        <span className="text-3xl">💰</span>
                       </div>
-                      <div className="ml-4">
-                        <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Revenue</h3>
-                        <p className="text-2xl font-semibold text-gray-900 dark:text-white">{formatCurrency(analyticsData.totalRevenue)}</p>
+                      <div className="ml-6">
+                        <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Revenue</h3>
+                        <p className="text-3xl font-bold text-[var(--gold)] mt-1">{formatCurrency(analyticsData.totalRevenue)}</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                  <div className="bg-[var(--dark-lighter)] border border-white/5 rounded-2xl shadow-2xl p-8 transform transition-all hover:scale-[1.02]">
                     <div className="flex items-center">
-                      <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-lg">
-                        <span className="text-2xl">⏱️</span>
+                      <div className="p-4 bg-[var(--gold)]/10 rounded-2xl">
+                        <span className="text-3xl">⏱️</span>
                       </div>
-                      <div className="ml-4">
-                        <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Avg Session</h3>
-                        <p className="text-2xl font-semibold text-gray-900 dark:text-white">{Math.round(analyticsData.averageSessionDuration / 60)}m</p>
+                      <div className="ml-6">
+                        <h3 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Avg Session</h3>
+                        <p className="text-3xl font-bold text-[var(--text)] mt-1">{Math.round(analyticsData.averageSessionDuration / 60)}m</p>
                       </div>
                     </div>
                   </div>

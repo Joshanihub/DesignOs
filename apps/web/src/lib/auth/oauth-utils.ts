@@ -245,57 +245,63 @@ export const generatePKCE = async () => {
 
 // Verify OAuth state to prevent CSRF
 export const verifyOAuthState = (state: string, storedState: string): boolean => {
-  console.log('=== verifyOAuthState Debug ===')
-  console.log('Input state:', state)
-  console.log('Input storedState:', storedState)
-  console.log('State length:', state?.length)
-  console.log('StoredState length:', storedState?.length)
-  
   if (!state || !storedState) {
-    console.error('State verification failed: Missing state or storedState')
-    console.error('- state is null/undefined:', !state)
-    console.error('- storedState is null/undefined:', !storedState)
     return false
   }
   
-  // Handle OAuth callback where Google returns full state
+  // Handle OAuth callback where provider returns full state
   // Extract just the state part if it contains provider info
   const receivedStatePart = state.split('|')[0]
   const storedStatePart = storedState.split('|')[0]
-  
-  console.log('Extracted state parts:')
-  console.log('- receivedStatePart:', receivedStatePart)
-  console.log('- storedStatePart:', storedStatePart)
   
   try {
     // Use constant-time comparison to prevent timing attacks
     const stateBuffer = Buffer.from(receivedStatePart, 'utf8')
     const storedStateBuffer = Buffer.from(storedStatePart, 'utf8')
     
-    console.log('State buffer length:', stateBuffer.length)
-    console.log('StoredState buffer length:', storedStateBuffer.length)
-    console.log('Buffers equal:', crypto.timingSafeEqual(stateBuffer, storedStateBuffer))
-    
     return crypto.timingSafeEqual(stateBuffer, storedStateBuffer)
   } catch (error) {
-    console.error('Error during state verification:', error)
     return false
   }
 }
 
-// Store OAuth state in session/database (implementation depends on your session management)
-export const storeOAuthState = (state: string, provider: string): void => {
-  // This should be implemented based on your session storage
-  // Could be Redis, database, or memory store for development
-  console.log(`Storing OAuth state ${state} for provider ${provider}`)
+// OAuth state storage (in-memory with TTL for development; use Redis in production)
+const oauthStateStore = new Map<string, { provider: string; expiresAt: number }>()
+const OAUTH_STATE_TTL = 10 * 60 * 1000 // 10 minutes
+
+// Clean up expired states periodically
+const cleanupExpiredStates = () => {
+  const now = Date.now()
+  for (const [key, value] of oauthStateStore.entries()) {
+    if (now > value.expiresAt) {
+      oauthStateStore.delete(key)
+    }
+  }
 }
 
-// Retrieve and remove OAuth state
+// Store OAuth state for CSRF verification
+export const storeOAuthState = (state: string, provider: string): void => {
+  cleanupExpiredStates()
+  oauthStateStore.set(state, {
+    provider,
+    expiresAt: Date.now() + OAUTH_STATE_TTL
+  })
+}
+
+// Retrieve and remove OAuth state (one-time use)
 export const consumeOAuthState = (state: string): { provider: string } | null => {
-  // This should be implemented based on your session storage
-  // Should return the provider and remove the state
-  console.log(`Consuming OAuth state ${state}`)
-  return { provider: 'google' } // Placeholder
+  cleanupExpiredStates()
+  const record = oauthStateStore.get(state)
+  if (!record) {
+    return null
+  }
+  // Delete after consuming to prevent replay attacks
+  oauthStateStore.delete(state)
+
+  if (Date.now() > record.expiresAt) {
+    return null
+  }
+  return { provider: record.provider }
 }
 
 // Validate OAuth configuration

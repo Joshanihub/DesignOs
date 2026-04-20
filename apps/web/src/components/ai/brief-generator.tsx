@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Lightbulb, Target, Users, Palette, Code, Calendar, AlertTriangle, TrendingUp, Download, Copy } from 'lucide-react'
+import { Lightbulb, Target, Users, Palette, Code, Calendar, AlertTriangle, TrendingUp, Download, Copy, Sparkles } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -88,9 +88,11 @@ interface BriefOutput {
   }>
 }
 
-export default function BriefGenerator() {
+export default function BriefGenerator({ initialData }: { initialData?: any }) {
   const [isGenerating, setIsGenerating] = useState(false)
-  const [generatedBrief, setGeneratedBrief] = useState<BriefOutput | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [docId, setDocId] = useState<string | null>(initialData?.id || null)
+  const [generatedBrief, setGeneratedBrief] = useState<BriefOutput | null>(initialData?.content || null)
   const { toast } = useToast()
 
   const [formData, setFormData] = useState<BriefInput>({
@@ -199,6 +201,48 @@ export default function BriefGenerator() {
       })
     } finally {
       setIsGenerating(false)
+    }
+  }
+
+  const handleSave = async () => {
+    if (!generatedBrief) return
+    
+    setIsSaving(true)
+    try {
+      const response = await fetch('/api/ai-docs/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id: docId || undefined,
+          title: 'Design Brief: ' + (formData.context.industry || 'New Idea'),
+          type: 'brief',
+          content: generatedBrief
+        })
+      })
+
+      if (!response.ok) throw new Error('Save failed')
+      
+      const data = await response.json()
+      if (data.success) {
+        setDocId(data.id)
+        toast({
+          title: 'Brief Saved',
+          description: 'Your design brief has been securely saved to the cloud.'
+        })
+        const url = new URL(window.location.href)
+        url.searchParams.set('id', data.id)
+        window.history.replaceState({}, '', url.toString())
+      }
+    } catch (error) {
+      toast({
+        title: 'Save Failed',
+        description: 'Failed to save brief. Please try again.',
+        variant: 'destructive'
+      })
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -566,6 +610,20 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
                   <Button onClick={handleCopyBrief} size="sm" variant="outline">
                     <Copy className="w-4 h-4 mr-2" />
                     Copy
+                  </Button>
+                  <Button 
+                    onClick={handleSave} 
+                    size="sm" 
+                    variant="default" 
+                    disabled={isSaving}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  >
+                    {isSaving ? 'Saving...' : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Save to Cloud
+                      </>
+                    )}
                   </Button>
                   <Button size="sm">
                     <Download className="w-4 h-4 mr-2" />

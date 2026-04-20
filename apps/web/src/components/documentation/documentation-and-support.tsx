@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
-import { DocumentationNavigation } from '@/components/navigation'
+import { Navigation } from '@/components/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 
 interface DocumentationSection {
@@ -587,7 +587,7 @@ If you've forgotten your password, you can easily reset it using the following s
   return (
     <div className="pt-24 min-h-screen bg-[var(--dark)] text-[var(--text)]">
       <SkipLink />
-      <DocumentationNavigation />
+      <Navigation />
       {/* Header */}
       <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

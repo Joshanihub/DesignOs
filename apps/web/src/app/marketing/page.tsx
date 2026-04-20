@@ -1,5 +1,7 @@
 import MarketingInfrastructure from '@/components/marketing/marketing-infrastructure'
 import { Metadata } from 'next'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
 
 export const metadata: Metadata = {
   title: 'Marketing Infrastructure | DesignOS',
@@ -8,5 +10,13 @@ export const metadata: Metadata = {
 }
 
 export default function MarketingPage() {
-  return <MarketingInfrastructure />
+  return (
+    <>
+      <SkipLink />
+      <Navigation />
+      <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
+        <MarketingInfrastructure />
+      </div>
+    </>
+  )
 }

@@ -5,16 +5,16 @@ import { RenderProject } from '@/components/project/render-project';
 import { createClient } from '@supabase/supabase-js';
 
 interface PageProps {
-  params: Promise<{
+  params: {
     slug: string;
-  }>;
-  searchParams: Promise<{
+  };
+  searchParams: {
     password?: string;
-  }>;
+  };
 }
 
-export async function generateMetadata({ params }: PageProps) {
-  const { slug } = await params;
+export function generateMetadata({ params }: PageProps) {
+  const { slug } = params;
   // Mock implementation - remove Supabase dependency
   const project = {
     name: 'Mock Project',
@@ -33,12 +33,12 @@ export async function generateMetadata({ params }: PageProps) {
   };
 }
 
-export default async function PublishedProjectPage({
+export default function PublishedProjectPage({
   params,
   searchParams,
 }: PageProps) {
-  const { slug } = await params;
-  const { password } = await searchParams;
+  const { slug } = params;
+  const { password } = searchParams;
   
   // Mock implementation - remove Supabase dependency
   const project = {

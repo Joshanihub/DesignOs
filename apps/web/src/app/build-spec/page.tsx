@@ -44,7 +44,7 @@ import {
   type BuildMetric
 } from '@/lib/build-spec-data'
 import { useScreenReader, useReducedMotion, useFocusManagement } from '@/hooks/use-accessibility'
-import { BuildSpecNavigation } from '@/components/navigation/BuildSpecNavigation'
+import { Navigation } from '@/components/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import {
   SkeletonBuildSpecOverview,
@@ -191,7 +191,7 @@ export default function BuildSpecPage() {
     return (
       <main className="pt-24 min-h-screen bg-[radial-gradient(circle_at_top,rgba(201,169,110,0.18),transparent_28%),linear-gradient(180deg,#050402_0%,#0b0907_100%)] text-[var(--text)]">
         <SkipLink />
-        <BuildSpecNavigation />
+        <Navigation />
         <div className="mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
           <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-10">
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--gold)]/25 bg-[var(--gold)]/10 px-4 py-2 text-xs uppercase tracking-[0.3em] text-[var(--gold)]">
@@ -227,7 +227,7 @@ export default function BuildSpecPage() {
   return (
     <main className="pt-24 min-h-screen bg-[radial-gradient(circle_at_top,rgba(201,169,110,0.18),transparent_28%),linear-gradient(180deg,#050402_0%,#0b0907_100%)] text-[var(--text)]">
       <SkipLink />
-      <BuildSpecNavigation />
+      <Navigation />
       <div className="mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
         <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-10">
           <header className="space-y-6">

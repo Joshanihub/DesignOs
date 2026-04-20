@@ -1,7 +1,8 @@
-import { PrismaClient } from '@prisma/client';
+import { db as prisma } from '../packages/db/src/index';
+// import { PrismaClient } from '@prisma/client';
 import type { Prisma } from '@prisma/client';
 
-const prisma = new PrismaClient();
+// const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Starting database seeding...');
@@ -23,25 +24,28 @@ async function main() {
   // Create test users
   const testUsers = [
     {
+      uuid: 'user-john-doe-uuid',
       email: 'john.doe@example.com',
       name: 'John Doe',
       avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=John',
       plan: 'PRO' as const,
-      aigenerationslimit: 100,
+      aiGenerationsLimit: 100,
     },
     {
+      uuid: 'user-jane-smith-uuid',
       email: 'jane.smith@example.com',
       name: 'Jane Smith',
       avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jane',
       plan: 'FREE' as const,
-      aigenerationslimit: 10,
+      aiGenerationsLimit: 10,
     },
     {
+      uuid: 'user-alex-johnson-uuid',
       email: 'alex.johnson@example.com',
       name: 'Alex Johnson',
       avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex',
       plan: 'TEAM' as const,
-      aigenerationslimit: 500,
+      aiGenerationsLimit: 500,
     },
   ];
 
@@ -62,7 +66,6 @@ async function main() {
       slug: 'designos-team',
       plan: 'TEAM',
       ownerId: users[2].id, // Alex Johnson
-      seats: 5,
       brandKit: {
         primaryColor: '#FFD700',
         secondaryColor: '#1a1a1a',
@@ -76,18 +79,18 @@ async function main() {
   await prisma.organizationMember.createMany({
     data: [
       {
-        organizationid: organization.id,
-        user_id: users[2].id, // Alex - Owner
+        organizationId: organization.id,
+        userId: users[2].id, // Alex - Owner
         role: 'OWNER',
       },
       {
-        organizationid: organization.id,
-        user_id: users[0].id, // John - Admin
+        organizationId: organization.id,
+        userId: users[0].id, // John - Admin
         role: 'ADMIN',
       },
       {
-        organizationid: organization.id,
-        user_id: users[1].id, // Jane - Editor
+        organizationId: organization.id,
+        userId: users[1].id, // Jane - Editor
         role: 'EDITOR',
       },
     ],
@@ -143,7 +146,7 @@ async function main() {
       slug: 'modern-saas-landing',
       description: 'A beautiful landing page for a modern SaaS product with hero section, features, and pricing',
       thumbnail: 'https://picsum.photos/seed/saas-landing/400/300.jpg',
-      htmlcontent: `<!DOCTYPE html>
+      htmlContent: `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -186,7 +189,7 @@ async function main() {
     </section>
 </body>
 </html>`,
-      csscontent: `:root {
+      cssContent: `:root {
     --primary: #6366f1;
     --primary-dark: #4f46e5;
     --secondary: #8b5cf6;
@@ -342,7 +345,7 @@ body {
         grid-template-columns: 1fr;
     }
 }`,
-      jscontent: `// Interactive features for the landing page
+      jsContent: `// Interactive features for the landing page
 document.addEventListener('DOMContentLoaded', function() {
     // Smooth scrolling for navigation links
     const navLinks = document.querySelectorAll('a[href^="#"]');
@@ -388,7 +391,7 @@ document.addEventListener('DOMContentLoaded', function() {
         observer.observe(card);
     });
 });`,
-      componenttree: {
+      componentTree: {
         type: 'page',
         children: [
           { type: 'navbar', props: { logo: 'SaaSApp', links: ['Features', 'Pricing', 'Contact'] } },
@@ -396,7 +399,7 @@ document.addEventListener('DOMContentLoaded', function() {
           { type: 'features', props: { title: 'Powerful Features', features: ['Lightning Fast', 'Secure by Default', 'Scalable Architecture'] } }
         ]
       } as Prisma.JsonObject,
-      designtokens: {
+      designTokens: {
         colors: {
           primary: '#6366f1',
           primaryDark: '#4f46e5',
@@ -420,18 +423,18 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       } as Prisma.JsonObject,
       framework: 'HTML' as const,
-      ispublished: true,
+      isPublished: true,
       publishedUrl: 'https://designos.app/p/modern-saas-landing',
       publishedAt: new Date(),
-      user_id: users[0].id,
-      organizationid: organization.id,
+      userId: users[0].id,
+      organizationId: organization.id,
     },
     {
       name: 'E-commerce Product Page',
       slug: 'ecommerce-product-page',
       description: 'Beautiful product page with image gallery, specifications, and purchase options',
       thumbnail: 'https://picsum.photos/seed/ecommerce-product/400/300.jpg',
-      htmlcontent: `<!DOCTYPE html>
+      htmlContent: `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -532,7 +535,7 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
 </body>
 </html>`,
-      csscontent: `:root {
+      cssContent: `:root {
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
     --secondary: #64748b;
@@ -816,7 +819,7 @@ body {
         grid-template-columns: 1fr;
     }
 }`,
-      componenttree: {
+      componentTree: {
         type: 'product-page',
         children: [
           { type: 'breadcrumb', props: { path: ['Home', 'Products', 'Premium Headphones'] } },
@@ -824,7 +827,7 @@ body {
           { type: 'product-info', props: { title: 'Premium Wireless Headphones', price: 299.99, rating: 5 } }
         ]
       } as Prisma.JsonObject,
-      designtokens: {
+      designTokens: {
         colors: {
           primary: '#2563eb',
           primaryHover: '#1d4ed8',
@@ -850,10 +853,10 @@ body {
         }
       } as Prisma.JsonObject,
       framework: 'HTML' as const,
-      ispublished: true,
+      isPublished: true,
       publishedUrl: 'https://designos.app/p/ecommerce-product-page',
       publishedAt: new Date(),
-      user_id: users[1].id,
+      userId: users[1].id,
     },
   ];
 
@@ -874,12 +877,12 @@ body {
         projectId: project.id,
         name: `v1.0 - Initial Version`,
         description: 'Initial version of the project',
-        htmlcontent: project.htmlcontent,
-        csscontent: project.csscontent,
-        jscontent: project.jscontent,
-        componenttree: project.componenttree,
-        designtokens: project.designtokens,
-        createdBy: project.user_id,
+        htmlContent: project.htmlContent || '',
+        cssContent: project.cssContent || '',
+        jsContent: project.jsContent || '',
+        componentTree: project.componentTree || {},
+        designTokens: project.designTokens || {},
+        createdById: project.userId,
       },
     });
   }
@@ -889,21 +892,25 @@ body {
   // Create AI generations
   const aiGenerations = [
     {
-      user_id: users[0].id,
+      userId: users[0].id,
       projectId: createdProjects[0].id,
       prompt: 'Create a modern SaaS landing page with hero section, features, and pricing',
+      enrichedPrompt: 'Create a modern SaaS landing page with hero section, features, and pricing. Use a clean, professional aesthetic with a blue and white color palette.',
       model: 'claude-3-sonnet-20240229',
-      tokensUsed: 2500,
-      generationTime: 4500,
+      tokensInput: 1000,
+      tokensOutput: 1500,
+      generationMs: 4500,
       rating: 5,
     },
     {
-      user_id: users[1].id,
+      userId: users[1].id,
       projectId: createdProjects[1].id,
       prompt: 'Design an e-commerce product page with image gallery and purchase options',
+      enrichedPrompt: 'Design an e-commerce product page with image gallery and purchase options. Include a ratings bar, price, and description section.',
       model: 'claude-3-sonnet-20240229',
-      tokensUsed: 3200,
-      generationTime: 6200,
+      tokensInput: 1200,
+      tokensOutput: 2000,
+      generationMs: 6200,
       rating: 4,
     },
   ];

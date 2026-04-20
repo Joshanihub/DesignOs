@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion, useAnimation, AnimatePresence } from 'framer-motion'
+import { useRouter } from 'next/navigation'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { useReducedMotion } from '@/hooks/use-accessibility'
 import { Navigation } from '@/components/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 
 interface CanvasElement {
   id: string
@@ -26,6 +28,8 @@ interface ViewportState {
 }
 
 export default function InfiniteCanvas() {
+  const router = useRouter()
+  const { isSignedIn, isLoading } = useUnifiedAuth()
   const [elements, setElements] = useState<CanvasElement[]>([])
   const [viewport, setViewport] = useState<ViewportState>({ x: 0, y: 0, scale: 1 })
   const [isDragging, setIsDragging] = useState<string | null>(null)
@@ -37,6 +41,43 @@ export default function InfiniteCanvas() {
   const prefersReducedMotion = useReducedMotion()
   
   const controlsAnimation = useAnimation()
+
+  // Redirect if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isSignedIn) {
+      router.push('/sign-in')
+    }
+  }, [isLoading, isSignedIn, router])
+
+  // Show loading while checking authentication
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--gold)] mx-auto mb-4"></div>
+          <p>Loading infinite canvas...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show authentication required if not signed in
+  if (!isSignedIn) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[var(--gold)] mb-4">Authentication Required</h1>
+          <p className="mb-4">Please sign in to access the infinite canvas.</p>
+          <button 
+            onClick={() => router.push('/sign-in')}
+            className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded hover:bg-[var(--gold-light)]"
+          >
+            Go to Sign-in
+          </button>
+        </div>
+      </div>
+    )
+  }
   
   // Handle canvas viewport transformations
   const handleWheel = useCallback((e: React.WheelEvent) => {

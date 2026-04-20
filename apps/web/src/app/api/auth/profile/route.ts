@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validateAccessToken } from '@/lib/auth/auth-utils'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/utils/supabase/server'
 
 export async function PUT(req: NextRequest) {
   try {
@@ -30,36 +30,52 @@ export async function PUT(req: NextRequest) {
       )
     }
 
-    // Create Supabase client
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+    // Create Supabase admin client
+    const supabase = createAdminClient()
 
-    // Update user profile
+    // Update user profile using correct field names
     const { data: user, error: updateError } = await supabase
       .from('users')
       .update({ 
         name: name.trim(),
-        updated_at: new Date().toISOString()
+        updatedat: new Date().toISOString()
       })
       .eq('uuid', decoded.user_id)
       .select()
       .single()
 
-    if (updateError || !user) {
+    if (updateError) {
+      console.error('Database update error:', updateError)
       return NextResponse.json(
-        { error: 'Failed to update profile' },
+        { error: 'Failed to update profile', details: updateError.message },
         { status: 500 }
+      )
+    }
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
       )
     }
 
     return NextResponse.json({
       message: 'Profile updated successfully',
       user: {
-        id: user.uuid,
+        id: user.id,
+        uuid: user.uuid,
         name: user.name,
         email: user.email,
+        avatar: user.avatar,
+        plan: user.plan,
+        emailVerified: user.emailverified,
+        authProvider: user.authprovider,
+        hasCompletedOnboarding: user.hascompletedonboarding,
+        aiGenerationsUsed: user.aigenerationsused,
+        aiGenerationsLimit: user.aigenerationslimit,
+        projectLimit: user.projectlimit,
+        createdAt: user.createdat,
+        updatedAt: user.updatedat
       }
     })
 
@@ -74,7 +90,7 @@ export async function PUT(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Internal server error', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     )
   }
