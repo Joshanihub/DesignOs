@@ -599,7 +599,7 @@ export class Component3DLibrary {
 
 // React hook for 3D library
 export function use3DLibrary() {
-  const libraryRef = useRef<Component3DLibrary>()
+  const libraryRef = useRef<Component3DLibrary | undefined>(undefined)
   const [components, setComponents] = useState<Component3D[]>([])
   const [selectedComponent, setSelectedComponent] = useState<Component3D | null>(null)
   const [searchQuery, setSearchQuery] = useState('')

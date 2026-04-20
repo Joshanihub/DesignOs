@@ -13,8 +13,8 @@ interface PageProps {
   };
 }
 
-export function generateMetadata({ params }: PageProps) {
-  const { slug } = params;
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   // Mock implementation - remove Supabase dependency
   const project = {
     name: 'Mock Project',
@@ -33,12 +33,15 @@ export function generateMetadata({ params }: PageProps) {
   };
 }
 
-export default function PublishedProjectPage({
+export default async function PublishedProjectPage({
   params,
   searchParams,
-}: PageProps) {
-  const { slug } = params;
-  const { password } = searchParams;
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ password?: string }>;
+}) {
+  const { slug } = await params;
+  const { password } = await searchParams;
   
   // Mock implementation - remove Supabase dependency
   const project = {

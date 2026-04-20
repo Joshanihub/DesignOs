@@ -40,10 +40,8 @@ function AnimatedBox({ position = [0, 0, 0], color = '#3b82f6' }: { position?: [
       onClick={() => setClicked(!clicked)}
       onPointerOver={() => setHovered(true)}
       onPointerOut={() => setHovered(false)}
-      attachArray={undefined}
-      attachObject={undefined}
     >
-      <meshStandardMaterial color={hovered ? '#f59e0b' : color} />
+      <meshStandardMaterial color={hovered ? '#d4b57f' : color} />
     </Box>
   );
 }
@@ -63,11 +61,9 @@ function FloatingText({ text, position = [0, 2, 0] }: { text: string; position?:
       ref={textRef}
       position={position}
       fontSize={0.5}
-      color="white"
+      color="#f5f5f5"
       anchorX="center"
       anchorY="middle"
-      attachArray={undefined}
-      attachObject={undefined}
     >
       {text}
     </Text>
@@ -97,13 +93,13 @@ function ParticleField({ count = 100 }: { count?: number }) {
 
   return (
     <points ref={particlesRef}>
-      <bufferGeometry>
+      <bufferGeometry attach="geometry">
         <bufferAttribute
           attach="attributes-position"
           args={[particles, 3]}
         />
       </bufferGeometry>
-      <pointsMaterial size={0.05} color="#3b82f6" />
+      <pointsMaterial attach="material" size={0.05} color="#c9a96e" transparent opacity={0.6} />
     </points>
   );
 }
@@ -145,7 +141,7 @@ export const ThreeCanvas: React.FC<ThreeCanvasProps> = ({
   className,
   width = 800,
   height = 600,
-  background = '#1a1a1a',
+  background = '#040302',
   cameraPosition = [0, 0, 5],
   controls = true,
   lighting = 'ambient',
@@ -160,10 +156,10 @@ export const ThreeCanvas: React.FC<ThreeCanvasProps> = ({
         
         {children || (
           <>
-            <AnimatedBox position={[-2, 0, 0]} color="#3b82f6" />
-            <AnimatedBox position={[0, 0, 0]} color="#10b981" />
-            <AnimatedBox position={[2, 0, 0]} color="#f59e0b" />
-            <FloatingText text="3D Components" />
+            <AnimatedBox position={[-2, 0, 0]} color="#c9a96e" />
+            <AnimatedBox position={[0, 0, 0]} color="#d4b57f" />
+            <AnimatedBox position={[2, 0, 0]} color="#c9a96e" />
+            <FloatingText text="DesignOS Spatial" />
             <ParticleField count={50} />
             
             {/* Ground Plane */}
@@ -171,10 +167,8 @@ export const ThreeCanvas: React.FC<ThreeCanvasProps> = ({
               args={[20, 20]}
               rotation={[-Math.PI / 2, 0, 0]}
               position={[0, -2, 0]}
-              attachArray={undefined}
-              attachObject={undefined}
             >
-              <meshStandardMaterial color="#2d2d2d" />
+              <meshStandardMaterial color="#0a0806" />
             </Plane>
           </>
         )}
@@ -193,14 +187,14 @@ export const Hero3D = () => (
     cameraPosition={[0, 2, 8]}
   >
     <group>
-      <Torus args={[1, 0.4, 16, 100]} position={[-3, 0, 0]} attachArray={undefined} attachObject={undefined}>
-        <meshStandardMaterial color="#3b82f6" metalness={0.8} roughness={0.2} />
+      <Torus args={[1, 0.4, 16, 100]} position={[-3, 0, 0]}>
+        <meshStandardMaterial color="#c9a96e" metalness={0.8} roughness={0.2} />
       </Torus>
-      <Sphere args={[1, 32, 32]} position={[0, 0, 0]} attachArray={undefined} attachObject={undefined}>
-        <meshStandardMaterial color="#10b981" metalness={0.8} roughness={0.2} />
+      <Sphere args={[1, 32, 32]} position={[0, 0, 0]}>
+        <meshStandardMaterial color="#d4b57f" metalness={0.8} roughness={0.2} />
       </Sphere>
-      <Box args={[1.5, 1.5, 1.5]} position={[3, 0, 0]} attachArray={undefined} attachObject={undefined}>
-        <meshStandardMaterial color="#f59e0b" metalness={0.8} roughness={0.2} />
+      <Box args={[1.5, 1.5, 1.5]} position={[3, 0, 0]}>
+        <meshStandardMaterial color="#c9a96e" metalness={0.8} roughness={0.2} />
       </Box>
     </group>
     <ParticleField count={100} />

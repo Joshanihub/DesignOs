@@ -188,7 +188,7 @@ Create compelling, conversion-focused copy that drives action while maintaining 
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input format', details: error.errors },
+        { error: 'Invalid input format', details: error.issues },
         { status: 400 }
       )
     }

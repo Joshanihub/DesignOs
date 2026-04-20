@@ -9,8 +9,8 @@ import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { 
   Mail, 
   Lock, 
-  Chrome, 
-  Github, 
+  Globe, 
+  Code2, 
   Apple,
   ArrowRight,
   User,
@@ -54,16 +54,16 @@ export default function UnifiedSignIn() {
     {
       id: 'google',
       name: 'Google',
-      icon: <Chrome className="w-5 h-5" />,
+      icon: <Globe className="w-5 h-5" />,
       description: 'Sign in with your Google account',
       action: () => handleOAuthSignIn('google')
     },
     {
-      id: 'github',
-      name: 'GitHub',
-      icon: <Github className="w-5 h-5" />,
-      description: 'Sign in with your GitHub account',
-      action: () => handleOAuthSignIn('github')
+      id: 'Code2',
+      name: 'Code2',
+      icon: <Code2 className="w-5 h-5" />,
+      description: 'Sign in with your Code2 account',
+      action: () => handleOAuthSignIn('Code2')
     },
     {
       id: 'apple',

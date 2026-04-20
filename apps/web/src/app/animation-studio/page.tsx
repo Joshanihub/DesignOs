@@ -12,9 +12,9 @@ export const metadata = {
 export default async function AnimationStudioPage({
   searchParams
 }: {
-  searchParams: { id?: string }
+  searchParams: Promise<{ id?: string }>
 }) {
-  const resolvedParams = searchParams;
+  const resolvedParams = await searchParams;
   let projectData = undefined;
 
   if (resolvedParams.id) {
@@ -22,7 +22,8 @@ export default async function AnimationStudioPage({
        // Using absolute URL base for server-side fetches or relative if we were strictly client side
        // However, Server Components should fetch natively or use Prisma directly.
        // Since we have a modular /api/ route, let's call it via absolute URL
-       const host = headers().get('host') || 'localhost:3000';
+       const headersList = await headers();
+       const host = headersList.get('host') || 'localhost:3000';
        const protocol = host.includes('localhost') ? 'http' : 'https';
        const res = await fetch(`${protocol}://${host}/api/animation/load?id=${resolvedParams.id}`, { cache: 'no-store' });
        

@@ -4,10 +4,10 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { 
-  Twitter, 
-  Github, 
+  X, 
+  Code2, 
   MessageSquare, 
-  Linkedin,
+  Globe,
   Mail,
   Phone,
   MapPin,
@@ -43,10 +43,10 @@ const footerLinks = {
     { href: '/cookie-settings', label: 'Cookie Settings' }
   ],
   social: [
-    { href: 'https://twitter.com/designos', label: 'Twitter / X', icon: Twitter },
-    { href: 'https://github.com/designos', label: 'GitHub', icon: Github },
+    { href: 'https://twitter.com/designos', label: 'Twitter / X', icon: X },
+    { href: 'https://Code2.com/designos', label: 'Code2', icon: Code2 },
     { href: 'https://discord.gg/designos', label: 'Discord', icon: MessageSquare },
-    { href: 'https://linkedin.com/company/designos', label: 'LinkedIn', icon: Linkedin }
+    { href: 'https://linkedin.com/company/designos', label: 'LinkedIn', icon: Globe }
   ]
 }
 

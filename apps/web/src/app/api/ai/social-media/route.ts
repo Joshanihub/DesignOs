@@ -292,7 +292,7 @@ Create a complete social media design specification that includes layout, colors
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input format', details: error.errors },
+        { error: 'Invalid input format', details: error.issues },
         { status: 400 }
       )
     }

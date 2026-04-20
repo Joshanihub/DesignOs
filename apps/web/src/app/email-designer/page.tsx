@@ -27,14 +27,15 @@ export const metadata: Metadata = {
 export default async function EmailDesignerPage({
   searchParams
 }: {
-  searchParams: { id?: string }
+  searchParams: Promise<{ id?: string }>
 }) {
-  const resolvedParams = searchParams;
+  const resolvedParams = await searchParams;
   let initialData = null;
 
   if (resolvedParams.id) {
     try {
-      const host = headers().get('host') || 'localhost:3000';
+      const headersList = await headers();
+      const host = headersList.get('host') || 'localhost:3000';
       const protocol = host.includes('localhost') ? 'http' : 'https';
       const res = await fetch(`${protocol}://${host}/api/projects/load?id=${resolvedParams.id}`, { 
         cache: 'no-store',

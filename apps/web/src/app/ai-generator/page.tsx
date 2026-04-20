@@ -58,7 +58,7 @@ import {
   RotateCcw,
   ArrowRight,
   ExternalLink,
-  Github,
+  Code2,
   Rocket,
   Zap,
   Cpu,
@@ -1846,7 +1846,7 @@ export default {
                   >
                     {platform.name === 'Vercel' && <Rocket className="w-3 h-3 mr-1" />}
                     {platform.name === 'Netlify' && <Rocket className="w-3 h-3 mr-1" />}
-                    {platform.name === 'GitHub' && <Github className="w-3 h-3 mr-1" />}
+                    {platform.name === 'Code2' && <Code2 className="w-3 h-3 mr-1" />}
                     {platform.name === 'CodeSandbox' && <Code className="w-3 h-3 mr-1" />}
                     {platform.name}
                   </Button>

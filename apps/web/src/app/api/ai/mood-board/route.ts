@@ -171,7 +171,7 @@ Transform these inputs into a detailed, inspiring mood board that provides clear
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input format', details: error.errors },
+        { error: 'Invalid input format', details: error.issues },
         { status: 400 }
       )
     }

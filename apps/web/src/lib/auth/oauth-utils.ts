@@ -21,14 +21,14 @@ export const oauthProviders = {
     userInfoUrl: 'https://www.googleapis.com/oauth2/v2/userinfo',
     redirectUri: process.env.GOOGLE_REDIRECT_URI || `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/callback/google`
   },
-  github: {
+  Code2: {
     clientId: process.env.GITHUB_CLIENT_ID || '',
     clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
     scope: ['user:email'],
-    authUrl: 'https://github.com/login/oauth/authorize',
-    tokenUrl: 'https://github.com/login/oauth/access_token',
-    userInfoUrl: 'https://api.github.com/user',
-    redirectUri: process.env.GITHUB_REDIRECT_URI || `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/callback/github`
+    authUrl: 'https://Code2.com/login/oauth/authorize',
+    tokenUrl: 'https://Code2.com/login/oauth/access_token',
+    userInfoUrl: 'https://api.Code2.com/user',
+    redirectUri: process.env.GITHUB_REDIRECT_URI || `${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/callback/Code2`
   },
   apple: {
     clientId: process.env.APPLE_CLIENT_ID || '',
@@ -196,13 +196,13 @@ export const normalizeUserData = (provider: keyof typeof oauthProviders, data: a
         providerdata: data
       }
     
-    case 'github':
-      // GitHub requires separate API call for email if not public
+    case 'Code2':
+      // Code2 requires separate API call for email if not public
       return {
-        email: data.email || `${data.id}+${data.login}@users.noreply.github.com`,
+        email: data.email || `${data.id}+${data.login}@users.noreply.Code2.com`,
         name: data.name || data.login,
         avatar: data.avatar_url,
-        provider: 'github',
+        provider: 'Code2',
         providerId: data.id.toString(),
         provideremail: data.email,
         providerdata: data

@@ -180,6 +180,8 @@ model Project {
   htmlContent     String?   @db.Text @map("html_content")
   cssContent      String?   @db.Text @map("css_content")
   jsContent       String?   @db.Text @map("js_content")
+  designMd        String?   @db.Text @map("design_md")
+  canvasState     Json?     @map("canvas_state")
   componentTree   Json?     @map("component_tree")
   designTokens    Json?     @map("design_tokens")
   metadata        Json?     @map("metadata")
@@ -198,6 +200,7 @@ model Project {
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization?       @relation(fields: [organizationId], references: [id])
   versions     ProjectVersion[]
+  screens      ProjectScreen[]
   comments     Comment[]
   analytics    ProjectAnalytics?
   collaborators ProjectCollaborator[]
@@ -206,6 +209,22 @@ model Project {
   shuffleHistory ShuffleHistory[]
 
   @@map("projects")
+}
+
+model ProjectScreen {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  projectId       String   @map("project_id")
+  name            String   @map("name")
+  htmlContent     String?  @db.Text @map("html_content")
+  canvasPosition  Json?    @map("canvas_position")
+  hotspots        Json?    @map("hotspots")
+  screenOrder     Int      @default(0) @map("screen_order")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_screens")
 }
 
 model ProjectVersion {

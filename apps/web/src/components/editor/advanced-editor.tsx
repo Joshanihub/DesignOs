@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
 import * as fabric from 'fabric'
 import { motion, AnimatePresence } from 'framer-motion'
+import { DesignMdPanel } from './design-md-panel'
 import {
   ArrowLeft,
   Save,
@@ -130,8 +131,10 @@ interface Project {
   name: string
   description?: string
   thumbnail?: string
+  htmlContent?: string
   componentTree?: any
   designTokens?: any
+  designMd?: string
   metadata?: any
   framework: string
   isPublished: boolean
@@ -1475,40 +1478,26 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
 
                 {/* Design Panel */}
                 {state.rightPanelTab === 'design' && (
-                  <div className="h-full p-4 overflow-y-auto">
-                    <h3 className="text-sm font-medium text-[var(--text)] mb-4">Design Tokens</h3>
-                    <div className="space-y-4">
-                      {/* Colors */}
-                      <div>
-                        <label className="block text-xs text-[var(--text-muted)] mb-2">Colors</label>
-                        <div className="grid grid-cols-6 gap-2">
-                          {['#FFD700', '#000000', '#FFFFFF', '#3B82F6', '#10B981', '#F59E0B'].map((color) => (
-                            <button
-                              key={color}
-                              className="w-8 h-8 rounded border border-[var(--border)]"
-                              style={{ backgroundColor: color }}
-                              onClick={() => {
-                                if (state.selectedObjects[0]) {
-                                  state.selectedObjects[0].set('fill', color)
-                                  state.canvas?.renderAll()
-                                }
-                              }}
-                            />
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Typography */}
-                      <div>
-                        <label className="block text-xs text-[var(--text-muted)] mb-2">Typography</label>
-                        <select className="w-full px-2 py-1 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)]">
-                          <option>Inter</option>
-                          <option>Roboto</option>
-                          <option>Open Sans</option>
-                          <option>Montserrat</option>
-                        </select>
-                      </div>
-                    </div>
+                  <div className="h-full overflow-hidden">
+                    <DesignMdPanel
+                      projectId={projectId}
+                      currentHtml={state.project?.htmlContent || ''}
+                      initialDesignMd={state.project?.designMd}
+                      onDesignMdChange={(md) => {
+                        setState(prev => ({
+                          ...prev,
+                          project: prev.project ? { ...prev.project, designMd: md } : null,
+                          isModified: true
+                        }))
+                      }}
+                      onApplyDesign={(html) => {
+                        setState(prev => ({
+                          ...prev,
+                          project: prev.project ? { ...prev.project, htmlContent: html } : null,
+                          isModified: true
+                        }))
+                      }}
+                    />
                   </div>
                 )}
 

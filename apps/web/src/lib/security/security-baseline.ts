@@ -3,19 +3,6 @@ import { z } from 'zod';
 import { headers } from 'next/headers';
 import crypto from 'crypto';
 
-// Type declarations for Next.js modules
-declare module 'next/server' {
-  interface NextRequest extends Request {
-    headers: Headers;
-  }
-}
-
-declare module 'next/headers' {
-  export function headers(): {
-    get(name: string): string | null;
-  };
-}
-
 // Security configuration
 export const SECURITY_CONFIG = {
   // Rate limiting
@@ -179,7 +166,7 @@ export const SecuritySchemas = {
   array: z.array(z.any()).max(SECURITY_CONFIG.VALIDATION_LIMITS.MAX_ARRAY_LENGTH),
   
   // Object validation
-  object: z.record(z.any()).refine((obj) => {
+  object: z.record(z.string(), z.any()).refine((obj) => {
     return JSON.stringify(obj).length <= SECURITY_CONFIG.VALIDATION_LIMITS.MAX_OBJECT_SIZE;
   }, 'Object too large'),
 };

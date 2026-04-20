@@ -6,7 +6,7 @@
  * Separates user entities from configuration entities for better type safety
  */
 
-import { createAdminClient } from '@/utils/supabase/server'
+import { createClient } from '@/utils/supabase/client'
 import { z } from 'zod'
 import { useState } from 'react'
 
@@ -285,7 +285,7 @@ export const ProjectSchema = z.object({
   featured: z.boolean().default(false),
   thumbnail: z.string().optional(),
   component_tree: z.any().optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 })
 
 export const AIGenerationSchema = z.object({
@@ -301,10 +301,10 @@ export const AIGenerationSchema = z.object({
 
 // Main data provider class
 export class ComprehensiveDataProviderV2 {
-  private supabase: ReturnType<typeof createAdminClient>
+  private supabase: ReturnType<typeof createClient>
 
   constructor() {
-    this.supabase = createAdminClient()
+    this.supabase = createClient()
   }
 
   // Generic CRUD operations for user entities

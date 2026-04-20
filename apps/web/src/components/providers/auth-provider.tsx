@@ -13,7 +13,7 @@ interface User {
   avatar?: string
   plan: string
   emailVerified: boolean
-  authProvider: 'local' | 'google' | 'github' | 'apple'
+  authProvider: 'local' | 'google' | 'Code2' | 'apple'
   hasCompletedOnboarding: boolean
   lastLoginAt?: string
   createdAt?: string

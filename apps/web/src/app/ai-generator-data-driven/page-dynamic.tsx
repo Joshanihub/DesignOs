@@ -37,7 +37,7 @@ import {
   RotateCcw,
   ArrowRight,
   ExternalLink,
-  Github,
+  Code2,
   Rocket,
   Zap,
   Cpu,

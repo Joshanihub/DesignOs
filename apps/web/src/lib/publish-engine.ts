@@ -635,7 +635,7 @@ export class PublishEngine {
 
 // React hook for publish engine
 export function usePublishEngine() {
-  const engineRef = useRef<PublishEngine>()
+  const engineRef = useRef<PublishEngine | undefined>(undefined)
   const [projects, setProjects] = useState<PublishProject[]>([])
   const [selectedProject, setSelectedProject] = useState<PublishProject | null>(null)
   const [searchQuery, setSearchQuery] = useState('')

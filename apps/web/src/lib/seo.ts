@@ -111,7 +111,7 @@ export function generateOrganizationStructuredData() {
     },
     sameAs: [
       'https://twitter.com/designos',
-      'https://github.com/designos',
+      'https://Code2.com/designos',
       'https://linkedin.com/company/designos',
     ],
   }

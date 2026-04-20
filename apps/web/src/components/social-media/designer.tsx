@@ -11,10 +11,10 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { 
-  Instagram, 
-  Twitter, 
-  Linkedin, 
-  Facebook, 
+  Camera, 
+  X, 
+  Globe, 
+  Users, 
   Music,
   Pin,
   Download, 
@@ -139,10 +139,10 @@ interface SocialMediaOutput {
 }
 
 const PLATFORM_ICONS = {
-  instagram: Instagram,
-  twitter: Twitter,
-  linkedin: Linkedin,
-  facebook: Facebook,
+  instagram: Camera,
+  twitter: X,
+  linkedin: Globe,
+  facebook: Users,
   tiktok: Music,
   pinterest: Pin
 }
@@ -367,7 +367,7 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold flex items-center justify-center gap-2">
-          <Smartphone className="w-8 h-8 text-blue-500" />
+          <Smartphone className="w-8 h-8 text-[var(--gold)]" />
           Social Media Designer
         </h1>
         <p className="text-muted-foreground">
@@ -413,25 +413,25 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
                   <SelectContent>
                     <SelectItem value="instagram">
                       <div className="flex items-center gap-2">
-                        <Instagram className="w-4 h-4" />
+                        <Camera className="w-4 h-4" />
                         Instagram
                       </div>
                     </SelectItem>
                     <SelectItem value="twitter">
                       <div className="flex items-center gap-2">
-                        <Twitter className="w-4 h-4" />
+                        <X className="w-4 h-4" />
                         Twitter
                       </div>
                     </SelectItem>
                     <SelectItem value="linkedin">
                       <div className="flex items-center gap-2">
-                        <Linkedin className="w-4 h-4" />
+                        <Globe className="w-4 h-4" />
                         LinkedIn
                       </div>
                     </SelectItem>
                     <SelectItem value="facebook">
                       <div className="flex items-center gap-2">
-                        <Facebook className="w-4 h-4" />
+                        <Users className="w-4 h-4" />
                         Facebook
                       </div>
                     </SelectItem>

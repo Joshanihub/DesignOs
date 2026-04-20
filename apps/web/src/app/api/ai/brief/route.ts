@@ -213,7 +213,7 @@ Transform this into a detailed, professional project brief that a design and dev
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input format', details: error.errors },
+        { error: 'Invalid input format', details: error.issues },
         { status: 400 }
       )
     }

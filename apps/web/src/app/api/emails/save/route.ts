@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Failed to save email template:', error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Invalid schema', details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: 'Invalid schema', details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }

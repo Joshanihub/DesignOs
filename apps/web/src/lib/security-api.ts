@@ -351,7 +351,7 @@ export class InputValidator {
       return { success: true, data }
     } catch (error) {
       if (error instanceof z.ZodError) {
-        const errorMessages = error.errors.map(e => e.message)
+        const errorMessages = error.issues.map(e => e.message)
         return { success: false, error: errorMessages.join(', ') }
       }
       return { success: false, error: 'Validation failed' }

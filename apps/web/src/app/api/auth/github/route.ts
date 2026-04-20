@@ -4,9 +4,9 @@ import { generateAuthUrl, generateOAuthState, generatePKCE, validateOAuthConfig 
 export async function GET(req: NextRequest) {
   try {
     // Validate OAuth configuration
-    if (!validateOAuthConfig('github')) {
+    if (!validateOAuthConfig('Code2')) {
       return NextResponse.json(
-        { error: 'GitHub OAuth is not configured' },
+        { error: 'Code2 OAuth is not configured' },
         { status: 500 }
       )
     }
@@ -16,11 +16,11 @@ export async function GET(req: NextRequest) {
     const { codeVerifier, codeChallenge } = await generatePKCE()
     
     // Combine state with provider info
-    const fullState = `${state}|github|${codeVerifier}`
+    const fullState = `${state}|Code2|${codeVerifier}`
 
     // Generate authorization URL with PKCE
-    // Pass the full state (including provider and code verifier) to GitHub
-    const authUrl = generateAuthUrl('github', fullState, codeChallenge)
+    // Pass the full state (including provider and code verifier) to Code2
+    const authUrl = generateAuthUrl('Code2', fullState, codeChallenge)
 
     // Create response and set cookies
     const response = NextResponse.json({ url: authUrl })
@@ -37,9 +37,9 @@ export async function GET(req: NextRequest) {
     return response
 
   } catch (error) {
-    console.error('GitHub OAuth error:', error)
+    console.error('Code2 OAuth error:', error)
     return NextResponse.json(
-      { error: 'Failed to initiate GitHub OAuth' },
+      { error: 'Failed to initiate Code2 OAuth' },
       { status: 500 }
     )
   }

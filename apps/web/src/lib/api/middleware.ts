@@ -206,7 +206,7 @@ export async function withAuth(
             ErrorCodes.VALIDATION_ERROR,
             'Invalid request data',
             400,
-            { requestId, errors: error.errors }
+            { requestId, errors: error.issues }
           )
         }
         throw error

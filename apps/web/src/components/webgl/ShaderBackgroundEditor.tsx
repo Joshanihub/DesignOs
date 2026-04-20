@@ -35,7 +35,7 @@ export function ShaderBackgroundEditor({
 }: ShaderBackgroundEditorProps) {
   const { announce } = useScreenReader()
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const animationRef = useRef<number>()
+  const animationRef = useRef<number | undefined>(undefined)
   const [isPlaying, setIsPlaying] = useState(true)
   const [showPresets, setShowPresets] = useState(false)
   const [showCode, setShowCode] = useState(false)

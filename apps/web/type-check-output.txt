@@ -1,0 +1,93 @@
+﻿src/app/api/auth/register/route.ts(43,94): error TS2339: Property 'issues' does not exist on type '{ isValid: boolean; errors: string[]; }'.
+src/components/3d/MouseParallax.tsx(22,29): error TS2554: Expected 1 arguments, but got 0.
+src/components/3d/MouseParallax.tsx(109,45): error TS2345: Argument of type 'RefObject<HTMLDivElement | null>' is not assignable to parameter of type 'RefObject<HTMLElement>'.
+  Type 'HTMLDivElement | null' is not assignable to type 'HTMLElement'.
+    Type 'null' is not assignable to type 'HTMLElement'.
+src/components/3d/MouseParallax.tsx(209,45): error TS2345: Argument of type 'RefObject<HTMLDivElement | null>' is not assignable to parameter of type 'RefObject<HTMLElement>'.
+  Type 'HTMLDivElement | null' is not assignable to type 'HTMLElement'.
+    Type 'null' is not assignable to type 'HTMLElement'.
+src/components/3d/MouseParallax.tsx(223,36): error TS18046: 'child.props' is of type 'unknown'.
+src/components/3d/MouseParallax.tsx(224,29): error TS18046: 'child.props' is of type 'unknown'.
+src/components/3d/MouseParallax.tsx(225,36): error TS18046: 'child.props' is of type 'unknown'.
+src/components/3d/MouseParallax.tsx(226,28): error TS18046: 'child.props' is of type 'unknown'.
+src/components/3d/MouseParallax.tsx(227,24): error TS18046: 'child.props' is of type 'unknown'.
+src/components/3d/PhysicsSystem.tsx(62,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(63,9): error TS2339: Property 'boxGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(64,9): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(65,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(113,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(114,9): error TS2339: Property 'sphereGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(115,9): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(116,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(136,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(137,9): error TS2339: Property 'boxGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(138,9): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(139,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(161,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(162,9): error TS2339: Property 'boxGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(163,9): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(164,7): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(204,9): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(205,11): error TS2339: Property 'sphereGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(206,11): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(207,9): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(211,9): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(213,9): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(263,11): error TS2339: Property 'ambientLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(264,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(281,11): error TS2322: Type 'React.ReactNode' is not assignable to type 'import("C:/Dev/DesignOs/node_modules/@types/react/index").ReactNode'.
+  Type 'bigint' is not assignable to type 'ReactNode'.
+src/components/3d/PhysicsSystem.tsx(311,13): error TS2339: Property 'boxGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(312,13): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(396,17): error TS2339: Property 'sphereGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/PhysicsSystem.tsx(397,17): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/ShaderBackground.tsx(403,5): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/ShaderBackground.tsx(404,7): error TS2339: Property 'planeGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/ShaderBackground.tsx(406,5): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(95,16): error TS2339: Property 'boxGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(97,16): error TS2339: Property 'sphereGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(99,16): error TS2339: Property 'cylinderGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(101,16): error TS2339: Property 'coneGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(103,16): error TS2339: Property 'torusGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(107,16): error TS2339: Property 'boxGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(121,16): error TS2339: Property 'meshBasicMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(123,16): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(125,16): error TS2339: Property 'meshPhysicalMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(127,16): error TS2339: Property 'meshToonMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(129,16): error TS2339: Property 'meshStandardMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(161,5): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(173,9): error TS2339: Property 'lineSegments' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(174,11): error TS2339: Property 'edgesGeometry' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(175,11): error TS2339: Property 'lineBasicMaterial' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(176,9): error TS2339: Property 'lineSegments' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(178,5): error TS2339: Property 'mesh' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(226,11): error TS2339: Property 'ambientLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(227,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(233,11): error TS2339: Property 'ambientLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(234,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(235,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(236,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(242,11): error TS2339: Property 'ambientLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(243,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(244,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(245,11): error TS2339: Property 'pointLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(251,11): error TS2339: Property 'ambientLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(252,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/3d/spatial-workspace.tsx(253,11): error TS2339: Property 'directionalLight' does not exist on type 'JSX.IntrinsicElements'.
+src/components/ai/AIEngineInterface.tsx(92,28): error TS2339: Property 'issues' does not exist on type '{ valid: boolean; errors: string[]; }'.
+src/components/animation/animation-studio.tsx(142,29): error TS2554: Expected 1 arguments, but got 0.
+src/components/animation/animation-studio.tsx(143,24): error TS2554: Expected 1 arguments, but got 0.
+src/components/animation/animation-studio.tsx(162,11): error TS2322: Type 'undefined' is not assignable to type 'number'.
+src/components/animation/animation-studio.tsx(170,9): error TS2322: Type 'undefined' is not assignable to type 'number'.
+src/components/animation/animation-studio.tsx(172,7): error TS2322: Type 'undefined' is not assignable to type 'number'.
+src/components/editor/infinite-canvas/property-panel.tsx(41,22): error TS2554: Expected 1 arguments, but got 0.
+src/components/ui/button.tsx(51,8): error TS2322: Type '{ children: (Element | ReactNode)[]; form?: string | undefined; formAction?: string | ((formData: FormData) => void | Promise<void>) | undefined; ... 286 more ...; disabled: boolean | undefined; }' is not assignable to type 'SlotProps'.
+  Types of property 'children' are incompatible.
+    Type '(Element | ReactNode)[]' is not assignable to type 'ReactNode'.
+      Type '(Element | ReactNode)[]' is not assignable to type 'Iterable<ReactNode>'.
+        The types returned by '[Symbol.iterator]().next(...)' are incompatible between these types.
+          Type 'IteratorResult<Element | ReactNode, undefined>' is not assignable to type 'IteratorResult<ReactNode, any>'.
+            Type 'IteratorYieldResult<Element | ReactNode>' is not assignable to type 'IteratorResult<ReactNode, any>'.
+              Type 'IteratorYieldResult<Element | ReactNode>' is not assignable to type 'IteratorYieldResult<ReactNode>'.
+                Type 'Element | ReactNode' is not assignable to type 'ReactNode'.
+                  Type 'bigint' is not assignable to type 'ReactNode'.

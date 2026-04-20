@@ -954,7 +954,7 @@ export default function HomePage() {
                 AI research specialist and full-stack architect. Expert in machine learning and scalable systems.
               </p>
               <div className="member-social">
-                <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">GitHub</a>
+                <a href="https://Code2.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">Code2</a>
                 <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="social-link interactive">Twitter</a>
               </div>
             </div>

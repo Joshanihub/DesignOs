@@ -932,7 +932,7 @@ export class AccessibilityScanner {
 
 // React hook for accessibility scanner
 export function useAccessibilityScanner() {
-  const scannerRef = useRef<AccessibilityScanner>()
+  const scannerRef = useRef<AccessibilityScanner | undefined>(undefined)
   const [isScanning, setIsScanning] = useState(false)
   const [currentReport, setCurrentReport] = useState<AccessibilityReport | null>(null)
   const [scanHistory, setScanHistory] = useState<AccessibilityReport[]>([])

@@ -640,7 +640,7 @@ const parameters = ${JSON.stringify(parameters, null, 2)};
 
 // React hook for WebGL shaders
 export function useWebGLShaders() {
-  const libraryRef = useRef<WebGLShaderLibrary>()
+  const libraryRef = useRef<WebGLShaderLibrary | undefined>(undefined)
   const [shaders, setShaders] = useState<ShaderConfig[]>([])
   const [presets, setPresets] = useState<ShaderPreset[]>([])
   const [selectedShader, setSelectedShader] = useState<ShaderConfig | null>(null)

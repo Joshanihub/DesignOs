@@ -16,9 +16,9 @@ export async function GET(req: NextRequest) {
 
     // Handle OAuth errors
     if (error) {
-      console.error('GitHub OAuth error:', error)
+      console.error('Code2 OAuth error:', error)
       return NextResponse.redirect(
-        new URL(`/sign-in?error=${encodeURIComponent('GitHub authentication failed')}`, req.url)
+        new URL(`/sign-in?error=${encodeURIComponent('Code2 authentication failed')}`, req.url)
       )
     }
 
@@ -42,10 +42,10 @@ export async function GET(req: NextRequest) {
     }
 
     // Exchange code for tokens
-    const tokenData = await exchangeCodeForToken('github', code, codeVerifier)
+    const tokenData = await exchangeCodeForToken('Code2', code, codeVerifier)
 
     // Get user information
-    const userData = await getUserInfo('github', tokenData.access_token)
+    const userData = await getUserInfo('Code2', tokenData.access_token)
 
     if (!userData) {
       return NextResponse.redirect(
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Normalize user data
-    const normalizedUser = normalizeUserData('github', userData)
+    const normalizedUser = normalizeUserData('Code2', userData)
 
     // Initialize Supabase client
     const cookieStore = await cookies()
@@ -77,8 +77,8 @@ export async function GET(req: NextRequest) {
           uuid: crypto.randomUUID(),
           email: normalizedUser.email.toLowerCase(),
           name: normalizedUser.name || normalizedUser.email.split('@')[0],
-          authprovider: 'github',
-          emailverified: true, // GitHub verifies email
+          authprovider: 'Code2',
+          emailverified: true, // Code2 verifies email
           plan: 'FREE',
           aigenerationsused: 0,
           aigenerationslimit: 10
@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
         )
       }
       user = newUser
-    } else if (existingUser.authprovider !== 'github') {
+    } else if (existingUser.authprovider !== 'Code2') {
       // User exists with different auth provider
       return NextResponse.redirect(
         new URL('/sign-in?error=account_exists_with_different_provider', req.url)
@@ -107,7 +107,7 @@ export async function GET(req: NextRequest) {
       .from('social_accounts')
       .select('*')
       .eq('provider_user_id', normalizedUser.providerId)
-      .eq('provider', 'github')
+      .eq('provider', 'Code2')
       .single()
 
     if (!existingSocialAccount) {
@@ -116,7 +116,7 @@ export async function GET(req: NextRequest) {
         .from('social_accounts')
         .insert({
           user_id: user.id,
-          provider: 'github',
+          provider: 'Code2',
           provider_user_id: normalizedUser.providerId,
           provideremail: normalizedUser.provideremail,
           providerdata: normalizedUser.providerdata
@@ -153,7 +153,7 @@ export async function GET(req: NextRequest) {
 
     // Check if user needs onboarding and redirect appropriately
     const redirectUrl = user.hascompletedonboarding ? '/dashboard' : '/onboarding'
-    console.log('=== GitHub OAuth Redirect Logic ===')
+    console.log('=== Code2 OAuth Redirect Logic ===')
     console.log('User hasCompletedOnboarding:', user.hascompletedonboarding)
     console.log('Redirecting to:', redirectUrl)
 
@@ -171,7 +171,7 @@ export async function GET(req: NextRequest) {
     return response
 
   } catch (error) {
-    console.error('GitHub OAuth callback error:', error)
+    console.error('Code2 OAuth callback error:', error)
 
     return NextResponse.redirect(
       new URL('/sign-in?error=oauth_callback_failed', req.url)

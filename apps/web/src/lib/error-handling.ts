@@ -352,7 +352,7 @@ export function handleAPIError(
       'Validation failed',
       requestId,
       {
-        fieldErrors: error.errors.map(err => ({
+        fieldErrors: error.issues.map(err => ({
           field: err.path.join('.'),
           message: err.message,
           code: err.code,
@@ -463,7 +463,7 @@ export function validateRequest<T>(
         'Request validation failed',
         requestId,
         {
-          fieldErrors: error.errors.map(err => ({
+          fieldErrors: error.issues.map(err => ({
             field: err.path.join('.'),
             message: err.message,
             code: err.code,

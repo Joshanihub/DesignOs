@@ -17,7 +17,7 @@ interface User {
   avatar?: string
   plan: string
   emailVerified: boolean
-  authProvider: 'local' | 'google' | 'github' | 'apple'
+  authProvider: 'local' | 'google' | 'Code2' | 'apple'
   hasCompletedOnboarding: boolean
   lastLoginAt?: string
   createdAt?: string
@@ -560,10 +560,10 @@ export const DEPLOYMENT_PLATFORMS = {
     url: 'https://app.netlify.com/drop',
     description: 'Deploy to Netlify'
   },
-  github: {
-    name: 'GitHub Pages',
-    url: 'https://github.com/new',
-    description: 'Deploy to GitHub Pages'
+  Code2: {
+    name: 'Code2 Pages',
+    url: 'https://Code2.com/new',
+    description: 'Deploy to Code2 Pages'
   },
   codesandbox: {
     name: 'CodeSandbox',

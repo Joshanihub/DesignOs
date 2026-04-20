@@ -3,10 +3,10 @@ import { prisma } from '@/lib/prisma'
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { type: string } }
+  { params }: { params: Promise<{ type: string }> }
 ) {
   try {
-    const { type } = params
+    const { type } = await params
 
     if (!prisma) {
        return NextResponse.json({ error: 'Database not initialized' }, { status: 500 })
@@ -49,7 +49,7 @@ export async function GET(
         return NextResponse.json({ error: 'Invalid config type' }, { status: 400 })
     }
   } catch (error) {
-    console.error(`Error fetching config ${params.type}:`, error)
+    console.error(`Error fetching config:`, error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

@@ -128,7 +128,7 @@ export function withValidation<T>(
     if (error instanceof ZodError) {
       return {
         data: {} as T,
-        error: new ValidationError(errorMessage, error.errors)
+        error: new ValidationError(errorMessage, error.issues)
       }
     }
     return {

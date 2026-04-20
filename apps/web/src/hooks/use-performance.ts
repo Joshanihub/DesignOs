@@ -9,7 +9,7 @@ export function useDebounce<T extends (...args: any[]) => any>(
   callback: T,
   delay: number
 ): T {
-  const timeoutRef = useRef<NodeJS.Timeout>()
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
   
   return useCallback((...args: Parameters<T>) => {
     if (timeoutRef.current) {
@@ -42,7 +42,7 @@ export function useIntersectionObserver(
   callback: (entries: IntersectionObserverEntry[]) => void,
   options?: IntersectionObserverInit
 ) {
-  const targetRef = useRef<HTMLElement>()
+  const targetRef = useRef<HTMLElement | undefined>(undefined)
   const callbackRef = useRef(callback)
   
   useEffect(() => {
@@ -71,7 +71,7 @@ export function useIntersectionObserver(
 
 // Performance monitoring hook
 export function usePerformanceMonitor(name: string) {
-  const startTimeRef = useRef<number>()
+  const startTimeRef = useRef<number | undefined>(undefined)
   
   const start = useCallback(() => {
     startTimeRef.current = performance.now()
@@ -129,7 +129,7 @@ export function useOptimizedScroll(
 export function useLazyImage(src: string, placeholder?: string) {
   const [imageSrc, setImageSrc] = useState(placeholder)
   const [isLoading, setIsLoading] = useState(true)
-  const imgRef = useRef<HTMLImageElement>()
+  const imgRef = useRef<HTMLImageElement | undefined>(undefined)
   
   useEffect(() => {
     const img = imgRef.current

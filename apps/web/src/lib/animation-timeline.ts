@@ -691,7 +691,7 @@ export class AnimationTimelineEngine {
 
 // React hook for animation timeline
 export function useAnimationTimeline() {
-  const engineRef = useRef<AnimationTimelineEngine>()
+  const engineRef = useRef<AnimationTimelineEngine | undefined>(undefined)
   const [currentTimeline, setCurrentTimeline] = useState<AnimationTimeline | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)

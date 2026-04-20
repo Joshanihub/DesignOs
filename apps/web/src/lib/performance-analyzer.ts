@@ -790,7 +790,7 @@ export class PerformanceAnalyzer {
 
 // React hook for performance analyzer
 export function usePerformanceAnalyzer() {
-  const analyzerRef = useRef<PerformanceAnalyzer>()
+  const analyzerRef = useRef<PerformanceAnalyzer | undefined>(undefined)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [currentReport, setCurrentReport] = useState<PerformanceReport | null>(null)
   const [analysisHistory, setAnalysisHistory] = useState<PerformanceReport[]>([])

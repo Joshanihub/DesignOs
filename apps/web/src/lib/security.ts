@@ -26,6 +26,9 @@ export const RATE_LIMITS = {
   PROJECT_REORDER: { windowMs: 60 * 1000, max: 30 }, // 30 reorders per minute
   DESIGNS_READ: { windowMs: 15 * 60 * 1000, max: 200 }, // 200 design reads per 15 minutes
   DESIGNS_WRITE: { windowMs: 60 * 1000, max: 20 }, // 20 design writes per minute
+  API_DEFAULT: { windowMs: 15 * 60 * 1000, max: 100 },
+  AI_APPLY_DESIGN_MD: { windowMs: 60 * 1000, max: 15 },
+  AI_EXTRACT_DESIGN_MD: { windowMs: 60 * 1000, max: 15 },
 } as const;
 
 // Input validation schemas
@@ -170,7 +173,7 @@ export const validateInput = <T>(schema: z.ZodSchema<T>, data: unknown): T => {
     return schema.parse(data);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const errors = error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+      const errors = error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
       throw new Error(`Validation failed: ${errors}`);
     }
     throw error;

@@ -981,7 +981,7 @@ export const getDesignOSClass = (classPath: string) => {
 
 // React hook for design system management
 export function useDesignSystem() {
-  const managerRef = useRef<DesignSystemManager>()
+  const managerRef = useRef<DesignSystemManager | undefined>(undefined)
   const [systems, setSystems] = useState<DesignSystem[]>([])
   const [currentSystem, setCurrentSystem] = useState<DesignSystem | null>(null)
   const [tokens, setTokens] = useState<DesignToken[]>([])

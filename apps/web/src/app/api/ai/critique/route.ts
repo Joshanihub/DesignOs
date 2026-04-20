@@ -200,7 +200,7 @@ Please provide a comprehensive, professional critique following the 10-dimension
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid input format', details: error.errors },
+        { error: 'Invalid input format', details: error.issues },
         { status: 400 }
       )
     }

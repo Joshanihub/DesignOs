@@ -6,7 +6,7 @@ export const ConversionEventSchema = z.object({
   userId: z.string(),
   sessionId: z.string(),
   event: z.string(),
-  properties: z.record(z.any()),
+  properties: z.record(z.string(), z.any()),
   value: z.number().optional(),
   currency: z.string().optional(),
   timestamp: z.date(),

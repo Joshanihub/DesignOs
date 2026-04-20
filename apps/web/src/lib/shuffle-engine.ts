@@ -680,7 +680,7 @@ export class ShuffleEngine {
 
 // React hook for shuffle engine
 export function useShuffleEngine(options?: ShuffleOptions) {
-  const engineRef = useRef<ShuffleEngine>()
+  const engineRef = useRef<ShuffleEngine | undefined>(undefined)
   const [currentVersion, setCurrentVersion] = useState<ShuffleVersion | null>(null)
   const [history, setHistory] = useState<ShuffleVersion[]>([])
   const [isShuffling, setIsShuffling] = useState(false)

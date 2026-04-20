@@ -339,7 +339,7 @@ function generateRecommendations(health: any, slowQueries: any[], errorQueries: 
   
   // Error recommendations
   if (errorQueries.length > 0) {
-    recommendations.push('⚠️ Query errors detected - review error logs and fix issues')
+    recommendations.push('⚠️ Query errors detected - review error logs and fix errors')
   }
   
   if (recommendations.length === 0) {

@@ -46,7 +46,7 @@ export interface Author {
 }
 
 export interface SocialLinks {
-  github?: string
+  Code2?: string
   twitter?: string
   linkedin?: string
   dribbble?: string
@@ -143,7 +143,7 @@ export class CommunityGalleryManager {
         avatar: '/avatars/marcus.jpg',
         bio: 'Frontend developer & design system enthusiast',
         social: {
-          github: 'mrodriguez',
+          Code2: 'mrodriguez',
           twitter: 'mrodriguez_dev'
         },
         verified: false,
@@ -715,7 +715,7 @@ export class CommunityGalleryManager {
 
 // React hook for community gallery
 export function useCommunityGallery() {
-  const galleryRef = useRef<CommunityGalleryManager>()
+  const galleryRef = useRef<CommunityGalleryManager | undefined>(undefined)
   const [designs, setDesigns] = useState<GalleryDesign[]>([])
   const [selectedDesign, setSelectedDesign] = useState<GalleryDesign | null>(null)
   const [searchQuery, setSearchQuery] = useState('')

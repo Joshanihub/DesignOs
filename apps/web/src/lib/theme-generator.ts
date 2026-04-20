@@ -990,7 +990,7 @@ export class ThemeGenerator {
 
 // React hook for theme generator
 export function useThemeGenerator() {
-  const generatorRef = useRef<ThemeGenerator>()
+  const generatorRef = useRef<ThemeGenerator | undefined>(undefined)
   const [currentTheme, setCurrentTheme] = useState<Theme | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [generationOptions, setGenerationOptions] = useState<ThemeGenerationOptions>({

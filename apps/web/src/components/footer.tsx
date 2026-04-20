@@ -202,12 +202,12 @@ export function Footer() {
                 </li>
                 <li>
                   <Link 
-                    href="https://github.com/designos" 
+                    href="https://Code2.com/designos" 
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-text-muted hover:text-gold transition-colors text-sm"
                   >
-                    GitHub
+                    Code2
                   </Link>
                 </li>
                 <li>

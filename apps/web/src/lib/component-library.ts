@@ -899,7 +899,7 @@ export class ComponentLibraryManager {
 
 // React hook for component library
 export function useComponentLibrary() {
-  const libraryRef = useRef<ComponentLibraryManager>()
+  const libraryRef = useRef<ComponentLibraryManager | undefined>(undefined)
   const [components, setComponents] = useState<ComponentLibraryItem[]>([])
   const [selectedComponent, setSelectedComponent] = useState<ComponentLibraryItem | null>(null)
   const [searchQuery, setSearchQuery] = useState('')

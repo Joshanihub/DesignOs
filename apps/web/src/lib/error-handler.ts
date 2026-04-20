@@ -142,7 +142,7 @@ export function createErrorResponse(
     errorType = ErrorType.VALIDATION
     statusCode = 400
     code = 'ZOD_VALIDATION_ERROR'
-    details = error.errors
+    details = error.issues
   } else {
     errorType = ErrorType.INTERNAL
     statusCode = 500
@@ -219,7 +219,7 @@ export function validateRequestBody<T>(
     if (error instanceof ZodError) {
       return {
         data: {} as T,
-        error: new ValidationError('Invalid request data', error.errors)
+        error: new ValidationError('Invalid request data', error.issues)
       }
     }
     return {
