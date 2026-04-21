@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { validateAccessToken, COOKIE_CONFIG } from '@/lib/auth/auth-utils'
+import { COOKIE_CONFIG, decodeJWTLite } from '@/lib/auth/shared-auth'
 
 // Public routes that don't require authentication
 const publicRoutes = [
@@ -18,20 +18,13 @@ const publicRoutes = [
   '/blog',
   '/support',
   '/subscriptions',
-  '/social-media',
-  '/cookie-settings',
-  '/enterprise',
-  '/docs',
   '/gallery',
   '/build-spec',
-  '/marketing',
-  '/tools',
-  '/templates'
+  '/marketing'
 ]
 
-// Check if route is public
 const isPublicRoute = (path: string): boolean => {
-  return publicRoutes.some(route => path.startsWith(route))
+  return publicRoutes.some(route => path.startsWith(route)) || path === '/favicon.ico'
 }
 
 // Security headers
@@ -52,9 +45,6 @@ const securityHeaders = {
     "connect-src 'self' https://*.supabase.co https://*.stripe.com https://api.openai.com https://api.anthropic.com",
     "frame-src 'self' https://*.stripe.com",
     "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
     "upgrade-insecure-requests"
   ].join('; ')
 }
@@ -62,7 +52,7 @@ const securityHeaders = {
 export default async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
-  // Skip proxy for static files and public routes
+  // 1. Skip proxy for static files and standard Next.js paths
   if (pathname.startsWith('/_next') || 
       pathname.startsWith('/api/health') ||
       pathname.includes('.') || 
@@ -70,17 +60,12 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.next()
   }
 
-  // Get token from cookie
+  // 2. Authentication Check
   const token = req.cookies.get(COOKIE_CONFIG.accessToken.name)?.value
 
   if (!token) {
     if (pathname.startsWith('/api/')) {
-      // In Next.js 16, proxy.ts can't return bodies easily.
-      // We rewrite to an internal unauth route or just let the API handle the 401.
-      // For now, we'll use a header to signal unauth to downstream handlers.
-      const response = NextResponse.next()
-      response.headers.set('X-Auth-Required', 'true')
-      return response
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     }
 
     const signInUrl = new URL('/sign-in', req.url)
@@ -88,8 +73,17 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.redirect(signInUrl)
   }
 
-  // Final response with security headers
+  // 3. User Identity Injection (Edge-Safe Decode)
+  const decoded = decodeJWTLite(token)
+  
   const response = NextResponse.next()
+  
+  if (decoded && decoded.user_id) {
+    response.headers.set('x-user-id', decoded.user_id)
+    response.headers.set('x-user-email', decoded.email || '')
+  }
+
+  // 4. Apply Security Headers
   Object.entries(securityHeaders).forEach(([key, value]) => {
     response.headers.set(key, value)
   })

@@ -44,6 +44,13 @@ export default function UnifiedSignIn() {
 
   const authMethods: AuthMethod[] = [
     {
+      id: 'magic-link',
+      name: 'Magic Link',
+      icon: <Shield className="w-5 h-5 text-gold" />,
+      description: 'Sign in with a secure link sent to your email',
+      action: () => handleMagicLinkSignIn()
+    },
+    {
       id: 'email',
       name: 'Email & Password',
       icon: <Mail className="w-5 h-5" />,
@@ -106,6 +113,46 @@ export default function UnifiedSignIn() {
         </div>
       </div>
     )
+  }
+
+  const handleMagicLinkSignIn = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    
+    if (selectedMethod !== 'magic-link') {
+      setSelectedMethod('magic-link')
+      return
+    }
+
+    if (!email) {
+      setError('Please enter your email address')
+      return
+    }
+
+    setIsLoading(true)
+    setError(null)
+    
+    try {
+      announce('Sending magic link')
+      const response = await fetch('/api/auth/magic-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        announce('Magic link sent successfully')
+        setSelectedMethod('magic-link-sent')
+        setIsLoading(false)
+      } else {
+        throw new Error(data.error || 'Failed to send magic link')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send magic link')
+      announce('Magic link failed')
+      setIsLoading(false)
+    }
   }
 
   const handleEmailSignIn = async (e?: React.FormEvent) => {
@@ -240,10 +287,30 @@ export default function UnifiedSignIn() {
 
         {/* Authentication Methods */}
         <div className="space-y-4">
-          {/* Primary Method - Email */}
-          <div className="bg-[var(--mid)] p-6 rounded-lg border border-[var(--border)]">
-            {selectedMethod === 'email' ? (
-              <form onSubmit={handleEmailSignIn} className="space-y-4">
+          {/* Magic Link sent state */}
+          {selectedMethod === 'magic-link-sent' && (
+            <div className="bg-[var(--mid)] p-8 rounded-lg border border-green-500/30 text-center space-y-4">
+              <div className="mx-auto w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mb-4">
+                <Mail className="w-8 h-8 text-green-500" />
+              </div>
+              <h3 className="text-xl font-bold text-[var(--text)]">Check your email</h3>
+              <p className="text-[var(--text-muted)] text-sm">
+                We've sent a magic link to <span className="text-[var(--text)] font-medium">{email}</span>. 
+                Click the link in the email to sign in.
+              </p>
+              <button
+                onClick={() => setSelectedMethod(null)}
+                className="text-[var(--gold)] text-sm font-medium hover:underline pt-2"
+              >
+                Back to sign in options
+              </button>
+            </div>
+          )}
+
+          {/* Primary Method - Email/Magic Link */}
+          {(selectedMethod === 'email' || selectedMethod === 'magic-link') && (
+            <div className="bg-[var(--mid)] p-6 rounded-lg border border-[var(--border)] animate-in fade-in slide-in-from-top-4 duration-300">
+              <form onSubmit={selectedMethod === 'email' ? handleEmailSignIn : handleMagicLinkSignIn} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-[var(--text)] mb-1" htmlFor="email">Email</label>
                   <input
@@ -252,20 +319,25 @@ export default function UnifiedSignIn() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-4 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                    placeholder="you@example.com"
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-[var(--text)] mb-1" htmlFor="password">Password</label>
-                  <input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
-                    required
-                  />
-                </div>
+
+                {selectedMethod === 'email' && (
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--text)] mb-1" htmlFor="password">Password</label>
+                    <input
+                      id="password"
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-4 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                      required
+                    />
+                  </div>
+                )}
+
                 <div className="flex space-x-3 pt-2">
                   <button
                     type="button"
@@ -283,29 +355,46 @@ export default function UnifiedSignIn() {
                     disabled={isLoading}
                     className="flex-1 py-2 px-4 bg-[var(--gold)] text-black rounded-md hover:bg-[var(--gold)]/90 transition-colors font-medium disabled:opacity-50"
                   >
-                    {isLoading ? 'Signing In...' : 'Sign In'}
+                    {isLoading ? 'Processing...' : (selectedMethod === 'email' ? 'Sign In' : 'Send Link')}
                   </button>
                 </div>
               </form>
-            ) : (
+            </div>
+          )}
+
+          {!selectedMethod && (
+            <div className="space-y-4">
+              {/* Magic Link Entry */}
               <button
-                onClick={() => handleEmailSignIn()}
-                disabled={isLoading}
-                className="w-full flex items-center justify-between p-4 hover:bg-[var(--gold)]/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                aria-label="Sign in with email and password"
+                onClick={() => handleMagicLinkSignIn()}
+                className="w-full flex items-center justify-between p-6 bg-[var(--mid)] border border-[var(--border)] rounded-lg hover:bg-[var(--gold)]/10 transition-all group overflow-hidden relative"
               >
-                <div className="flex items-center space-x-3">
-                  <Mail className="w-5 h-5 text-[var(--text)]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-gold/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="flex items-center space-x-4 relative">
+                  <Shield className="w-6 h-6 text-gold" />
                   <div className="text-left">
-                    <div className="font-semibold text-[var(--text)]">Email & Password</div>
-                    <div className="text-sm text-[var(--text-muted)]">Traditional sign in method</div>
+                    <div className="font-bold text-[var(--text)]">Magic Link</div>
+                    <div className="text-sm text-[var(--text-muted)]">Passwordless sign in with one click</div>
                   </div>
                 </div>
-                
-                <ArrowRight className="w-5 h-5 text-[var(--text)]" />
+                <ArrowRight className="w-5 h-5 text-[var(--text-muted)] group-hover:text-gold transition-colors" />
               </button>
-            )}
-          </div>
+
+              <button
+                onClick={() => handleEmailSignIn()}
+                className="w-full flex items-center justify-between p-6 bg-[var(--mid)] border border-[var(--border)] rounded-lg hover:bg-[var(--gold)]/5 transition-all group"
+              >
+                <div className="flex items-center space-x-4">
+                  <Mail className="w-6 h-6 text-[var(--text)]" />
+                  <div className="text-left">
+                    <div className="font-bold text-[var(--text)]">Email & Password</div>
+                    <div className="text-sm text-[var(--text-muted)]">Sign in with credentials</div>
+                  </div>
+                </div>
+                <ArrowRight className="w-5 h-5 text-[var(--text-muted)] group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
+          )}
 
           {/* Divider */}
           <div className="flex items-center space-x-4 my-6">

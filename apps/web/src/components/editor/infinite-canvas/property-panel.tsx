@@ -38,7 +38,7 @@ export default function PropertyPanel({
 }: PropertyPanelProps) {
   const [activeTab, setActiveTab] = useState<'properties' | 'style' | 'advanced'>('properties')
   const [localValues, setLocalValues] = useState<Partial<CanvasElement>>({})
-  const timeoutRef = useRef<NodeJS.Timeout>(null)
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Update local values when selection changes
   useEffect(() => {

@@ -19,7 +19,7 @@ export function Footer() {
               </span>
             </div>
             <p className="text-text-muted text-sm">
-              © 2024 DesignOS. All rights reserved.<br />
+              © 2026 DesignOS. All rights reserved.<br />
               Powered by AI technology.
             </p>
           </div>

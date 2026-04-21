@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createAdminClient } from '@/utils/supabase/server'
-import { verifyPassword, isValidEmail, checkAuthRateLimit, getClientIP, generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint } from '@/lib/auth/auth-utils'
+import { TOTP } from 'otplib'
+
+const totp = new TOTP()
+import { verifyPassword, isValidEmail, checkAuthRateLimit, getClientIP, generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint, decrypt } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
 
 const loginSchema = z.object({
@@ -97,6 +100,29 @@ export async function POST(req: NextRequest) {
       })
       .eq('id', user.id)
 
+    // Check for 2FA
+    const { data: twoFactor } = await supabase
+      .from('two_factor_secrets')
+      .select('is_enabled, secret')
+      .eq('user_id', user.id)
+      .single()
+
+    if (twoFactor?.is_enabled) {
+      const code = body.code
+      if (!code) {
+        return NextResponse.json({ 
+          require2FA: true, 
+          message: 'Two-factor authentication required' 
+        }, { status: 200 })
+      }
+
+      const secret = await decrypt(twoFactor.secret)
+      const result = await totp.verify(String(code), { secret })
+      if (!result.valid) {
+        return NextResponse.json({ error: 'Invalid 2FA code' }, { status: 401 })
+      }
+    }
+
     // Generate JWT tokens
     const accessToken = await generateAccessToken(user.uuid, user.email)
     const refreshToken = await generateRefreshToken(user.uuid)
@@ -116,6 +142,15 @@ export async function POST(req: NextRequest) {
         user_agent: req.headers.get('user-agent') || '',
         expires_at: expiresAt
       })
+
+    // Log security event
+    await supabase.from('audit_logs').insert({
+      user_id: user.id,
+      action: 'LOGIN_SUCCESS',
+      resource_type: 'AUTH',
+      ip_address: clientIP,
+      details: { method: 'PASSWORD', mfa: !!twoFactor?.is_enabled },
+    })
 
     // Set secure HTTP-only cookies
     const response = NextResponse.json({

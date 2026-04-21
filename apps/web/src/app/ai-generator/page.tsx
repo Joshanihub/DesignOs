@@ -6,22 +6,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { Button } from '@/components/ui/button'
-import { 
+import {
   User, 
   Settings, 
   LogOut, 
   CreditCard,
-  Brain
-} from 'lucide-react'
-import { useFlowManager } from '@/lib/flow-system'
-import { RouteGuard } from '@/components/auth/route-guard'
-import { 
-  ScrollArea 
-} from '@/components/ui/scroll-area'
-import { SkipLink } from '@/components/accessibility/skip-link'
-import { Navigation } from '@/components/navigation'
-import { useScreenReader, useReducedMotion, useKeyboardNavigation } from '@/hooks/use-accessibility'
-import { 
+  MonitorIcon,
+  GlobeIcon,
+  Target,
+  Brain,
   Download, 
   Copy, 
   Wand2,
@@ -77,7 +70,13 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen
-} from 'lucide-react'
+} from 'lucide-react';
+import { useFlowManager } from '@/lib/flow-system'
+import { RouteGuard } from '@/components/auth/route-guard'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { SkipLink } from '@/components/accessibility/skip-link'
+import { Navigation } from '@/components/navigation'
+import { useScreenReader, useReducedMotion, useKeyboardNavigation } from '@/hooks/use-accessibility'
 import { useToast } from '@/components/ui/use-toast'
 import { SkeletonAIGenerator, SkeletonDesignPreview, SkeletonGenerationProgress, SkeletonShuffleOptions } from '@/components/loading'
 import { FallbackDialog } from '@/components/ai/fallback-dialog'

@@ -32,7 +32,7 @@ export const GET = withAPI(async (req: NextRequest, context) => {
     });
 
     // Map projects back to DesignData format expected by frontend
-    const designs = projects.map(p => ({
+    const designs = projects.map((p: any) => ({
       id: p.id,
       name: p.name,
       description: p.description,

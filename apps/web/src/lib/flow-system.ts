@@ -34,6 +34,8 @@ export type FlowType =
   | 'billing' 
   | 'settings'
   | 'public-project'
+  | 'hero-builder'
+  | 'showcase-studio'
 
 export type UserRole = 'free' | 'pro' | 'enterprise'
 
@@ -142,6 +144,18 @@ export const FLOW_CONFIGS: Record<FlowType, FlowConfig> = {
     requiresOnboarding: false,
     title: 'Project View',
     description: 'View published project'
+  },
+  'hero-builder': {
+    requiresAuth: true,
+    requiresOnboarding: true,
+    title: 'Hero Builder',
+    description: 'Create cinematic hero sections'
+  },
+  'showcase-studio': {
+    requiresAuth: true,
+    requiresOnboarding: true,
+    title: 'Showcase Studio',
+    description: 'Build logowalls and showcases'
   }
 }
 
@@ -186,6 +200,22 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: 'Settings',
     requiresAuth: true,
     requiresOnboarding: false
+  },
+  {
+    id: 'hero-builder',
+    label: 'Hero Builder',
+    href: '/hero-builder',
+    icon: 'Zap',
+    requiresAuth: true,
+    requiresOnboarding: true
+  },
+  {
+    id: 'showcase-studio',
+    label: 'Showcase Studio',
+    href: '/showcase-studio',
+    icon: 'Layout',
+    requiresAuth: true,
+    requiresOnboarding: true
   }
 ]
 

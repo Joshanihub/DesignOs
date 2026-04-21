@@ -7,7 +7,9 @@ import { GlobalLoadingIndicator } from '@/components/loading/global-loading-indi
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { AuthProvider } from '@/components/providers/auth-provider'
+import { ShortcutProvider } from '@/components/providers/shortcut-provider'
 import { GlobalAgentOverlay } from '@/components/ai/global-agent-overlay'
+import { GlobalCommandPalette } from '@/components/common/command-palette'
 
 // Fallback font stack to handle offline environment and stop DNS hangs
 const systemFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
@@ -17,7 +19,6 @@ export const runtime = 'nodejs'
 export const metadata = {
   title: 'DesignOS - AI-Powered Design Studio',
   description: 'Create stunning designs with AI. Generate, edit, and export production-ready websites and applications.',
-  // Metadata icons removed temporarily to fix internal Next.js 15 metadata generation crash with React 18
 }
 
 export default function RootLayout({
@@ -28,13 +29,21 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className="bg-background text-foreground" suppressHydrationWarning style={{ fontFamily: systemFontStack }}>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[10000] focus:bg-gold focus:text-black focus:px-4 focus:py-2 focus:rounded-md focus:font-bold">
+          Skip to main content
+        </a>
         <ChunkErrorHandler>
           <AuthProvider>
-            <NavigationRequestCanceller />
-            <GlobalLoadingIndicator />
-            {children}
-            <GlobalAgentOverlay />
-            <Toaster />
+            <ShortcutProvider>
+              <NavigationRequestCanceller />
+              <GlobalLoadingIndicator />
+              <main id="main-content">
+                {children}
+              </main>
+              <GlobalAgentOverlay />
+              <GlobalCommandPalette />
+              <Toaster />
+            </ShortcutProvider>
           </AuthProvider>
           <Analytics />
           <SpeedInsights />

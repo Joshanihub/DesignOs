@@ -55,8 +55,27 @@ model User {
   ownedOrganizations Organization[] @relation("OrganizationOwner")
   subscriptions     Subscription[]
   notifications     Notification[]
+  twoFactorSecret   TwoFactorSecret?
+  starredProjects   ProjectStar[]
+  keyboardShortcuts KeyboardShortcut[]
+  magicLinkTokens   MagicLinkToken[]
 
   @@map("users")
+}
+
+// 2FA - TOTP Secrets
+model TwoFactorSecret {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @unique @map("user_id")
+  secret    String   @map("secret") // Encrypted
+  isEnabled Boolean  @default(false) @map("is_enabled")
+  verified  Boolean  @default(false) @map("verified")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("two_factor_secrets")
 }
 
 // User Sessions for JWT authentication
@@ -98,6 +117,19 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("password_reset_tokens")
+}
+
+// Magic Link Tokens
+model MagicLinkToken {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("magic_link_tokens")
 }
 
 // Project Folders
@@ -207,6 +239,7 @@ model Project {
   aiGenerations AIGeneration[]
   galleryDesign GalleryDesign?
   shuffleHistory ShuffleHistory[]
+  stars         ProjectStar[]
 
   @@map("projects")
 }
@@ -763,4 +796,35 @@ model ExportOption {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("export_options")
+}
+
+// Global Keyboard Shortcut System
+model KeyboardShortcut {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  keyCombo  String   @map("key_combo") // e.g. "mod+k", "g+d"
+  command   String   @map("command")   // e.g. "open_search", "go_dashboard"
+  category  String   @default("navigation") @map("category")
+  label     String?  @map("label")     // Human readable description
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, keyCombo])
+  @@map("keyboard_shortcuts")
+}
+
+// Starred Projects for Quick Access
+model ProjectStar {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  projectId String   @map("project_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@map("project_stars")
 }

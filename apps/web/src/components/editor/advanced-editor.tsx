@@ -9,6 +9,10 @@ import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
 import * as fabric from 'fabric'
 import { motion, AnimatePresence } from 'framer-motion'
 import { DesignMdPanel } from './design-md-panel'
+import { ViewportManager } from '@/lib/editor/viewport-manager'
+import { LayersPanel } from './layers-panel'
+import { PropertiesPanel } from './properties-panel'
+import { Button } from '@/components/ui/button'
 import {
   ArrowLeft,
   Save,
@@ -102,11 +106,13 @@ import {
 } from 'lucide-react'
 
 // Types
+type FabricObject = fabric.Object & { id?: string; name?: string };
+
 interface EditorState {
   project: Project | null
   canvas: fabric.Canvas | null
   selectedTool: string
-  selectedObjects: fabric.Object[]
+  selectedObjects: FabricObject[]
   layers: Layer[]
   zoom: number
   device: DevicePreset
@@ -151,7 +157,7 @@ interface Layer {
   locked: boolean
   opacity: number
   blendMode: string
-  object: fabric.Object
+  object: FabricObject
   children?: Layer[]
 }
 
@@ -259,9 +265,10 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
   // Add cancellation hooks
   useAutoCancelOnNavigation('editor')
   
-  // Canvas ref
+  // Canvas refs
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const canvasContainerRef = useRef<HTMLDivElement>(null)
+  const viewportRef = useRef<ViewportManager | null>(null)
   
   // Editor state
   const [state, setState] = useState<EditorState>({
@@ -299,11 +306,13 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
 
   // Initialize canvas
   useEffect(() => {
-    if (canvasRef.current && !state.canvas) {
+    if (canvasRef.current && canvasContainerRef.current && !state.canvas) {
+      const { clientWidth, clientHeight } = canvasContainerRef.current;
+
       const fabricCanvas = new fabric.Canvas(canvasRef.current, {
-        width: state.device.width,
-        height: state.device.height,
-        backgroundColor: '#1a1a1a',
+        width: clientWidth,
+        height: clientHeight,
+        backgroundColor: '#0a0a0a',
         selection: true,
         preserveObjectStacking: true,
         renderOnAddRemove: true,
@@ -312,6 +321,9 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
         imageSmoothingEnabled: true,
         enableRetinaScaling: true,
       })
+
+      // Initialize Viewport Manager
+      viewportRef.current = new ViewportManager(fabricCanvas);
 
       setState(prev => ({ ...prev, canvas: fabricCanvas }))
       
@@ -322,12 +334,24 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
       fabricCanvas.on('object:modified', handleObjectModified)
       fabricCanvas.on('object:added', handleObjectAdded)
       fabricCanvas.on('object:removed', handleObjectRemoved)
+
+      // Handle window resize
+      const handleResize = () => {
+        if (canvasContainerRef.current) {
+          const { clientWidth, clientHeight } = canvasContainerRef.current;
+          fabricCanvas.setDimensions({ width: clientWidth, height: clientHeight });
+          fabricCanvas.renderAll();
+        }
+      };
+
+      window.addEventListener('resize', handleResize);
       
       return () => {
+        window.removeEventListener('resize', handleResize);
         fabricCanvas.dispose()
       }
     }
-  }, [state.canvas, state.device])
+  }, [state.canvas])
 
   // Load project data
   useEffect(() => {
@@ -456,7 +480,6 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
       setState(prev => ({ 
         ...prev, 
         selectedObjects: e.selected,
-        selectedLayer: selected.id || ''
       }))
       announce(`Selected: ${selected.name || 'Object'}`)
     }
@@ -485,6 +508,45 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
     updateLayers()
     setState(prev => ({ ...prev, isModified: true }))
     saveToHistory()
+  }
+
+  const handleUpdateObject = (newProps: any) => {
+    if (!state.canvas) return
+    const activeObjects = state.canvas.getActiveObjects()
+    if (activeObjects.length > 0) {
+      activeObjects.forEach(obj => {
+        obj.set(newProps)
+        // Special case for scaling
+        if (newProps.width) {
+          obj.set({ scaleX: 1, width: newProps.width })
+        }
+        if (newProps.height) {
+          obj.set({ scaleY: 1, height: newProps.height })
+        }
+      })
+      state.canvas.requestRenderAll()
+      setState(prev => ({ ...prev, isModified: true }))
+      updateLayers()
+    }
+  }
+
+  const handleToggleVisibility = (id: string) => {
+    const layer = state.layers.find(l => l.id === id)
+    if (layer) {
+      layer.object.visible = !layer.object.visible
+      state.canvas?.renderAll()
+      updateLayers()
+    }
+  }
+
+  const handleToggleLock = (id: string) => {
+    const layer = state.layers.find(l => l.id === id)
+    if (layer) {
+      layer.object.selectable = !layer.object.selectable
+      layer.object.evented = !layer.object.evented
+      state.canvas?.renderAll()
+      updateLayers()
+    }
   }
 
   // Update layers
@@ -576,11 +638,12 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
         shape = new fabric.Rect({
           left: 100,
           top: 100,
-          width: 100,
-          height: 100,
+          width: 200,
+          height: 150,
           fill: '#3b82f6',
-          strokeWidth: 2,
-          stroke: '#1e40af',
+          strokeWidth: 0,
+          rx: 8,
+          ry: 8,
           id,
           name: 'Rectangle'
         })
@@ -589,25 +652,11 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
         shape = new fabric.Circle({
           left: 100,
           top: 100,
-          radius: 50,
+          radius: 75,
           fill: '#10b981',
-          strokeWidth: 2,
-          stroke: '#047857',
+          strokeWidth: 0,
           id,
           name: 'Circle'
-        })
-        break
-      case 'triangle':
-        shape = new fabric.Triangle({
-          left: 100,
-          top: 100,
-          width: 100,
-          height: 100,
-          fill: '#f59e0b',
-          strokeWidth: 2,
-          stroke: '#d97706',
-          id,
-          name: 'Triangle'
         })
         break
     }
@@ -620,23 +669,68 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
     }
   }
 
+  const addScreen = (preset: DevicePreset) => {
+    if (!state.canvas) return
+
+    const id = `screen-${Date.now()}`
+    const screen = new fabric.Rect({
+      left: 100,
+      top: 100,
+      width: preset.width,
+      height: preset.height,
+      fill: '#ffffff',
+      shadow: new fabric.Shadow({
+        color: 'rgba(0,0,0,0.3)',
+        blur: 30,
+        offsetX: 0,
+        offsetY: 15
+      }),
+      rx: 12,
+      ry: 12,
+      id,
+      name: `${preset.name} Artboard`,
+      selectable: true,
+      hasControls: true,
+    })
+
+    // Add Label
+    const label = new fabric.IText(preset.name, {
+      left: 100,
+      top: 60,
+      fontSize: 14,
+      fill: '#9CA3AF',
+      fontFamily: 'Inter',
+      fontWeight: 'bold',
+      selectable: false,
+      evented: false,
+    })
+
+    state.canvas.add(screen)
+    state.canvas.add(label)
+    state.canvas.sendObjectToBack(screen)
+    state.canvas.setActiveObject(screen)
+    state.canvas.renderAll()
+    announce(`New ${preset.name} artboard added`)
+  }
+
   const addText = () => {
     if (!state.canvas) return
     
-    const text = new fabric.IText('Edit me', {
+    const text = new fabric.IText('Double click to edit', {
       left: 100,
       top: 100,
-      fontSize: 24,
+      fontSize: 28,
       fill: '#ffffff',
       fontFamily: 'Inter',
+      fontWeight: '500',
       id: `text-${Date.now()}`,
-      name: 'Text',
+      name: 'Text Layer',
     })
     
     state.canvas.add(text)
     state.canvas.setActiveObject(text)
     state.canvas.renderAll()
-    announce('Text added to canvas')
+    announce('Text layer added')
   }
 
   const deleteSelected = () => {
@@ -653,39 +747,22 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
 
   // Zoom functions
   const zoomIn = () => {
-    const newZoom = Math.min(state.zoom + 10, 200)
-    setState(prev => ({ ...prev, zoom: newZoom }))
-    state.canvas?.setZoom(newZoom / 100)
-    state.canvas?.renderAll()
-    announce(`Zoom: ${newZoom}%`)
+    viewportRef.current?.zoomIn()
+    if (state.canvas) {
+      setState(prev => ({ ...prev, zoom: Math.round(state.canvas!.getZoom() * 100) }))
+    }
   }
 
   const zoomOut = () => {
-    const newZoom = Math.max(state.zoom - 10, 25)
-    setState(prev => ({ ...prev, zoom: newZoom }))
-    state.canvas?.setZoom(newZoom / 100)
-    state.canvas?.renderAll()
-    announce(`Zoom: ${newZoom}%`)
+    viewportRef.current?.zoomOut()
+    if (state.canvas) {
+      setState(prev => ({ ...prev, zoom: Math.round(state.canvas!.getZoom() * 100) }))
+    }
   }
 
   const fitToScreen = () => {
+    viewportRef.current?.resetZoom()
     setState(prev => ({ ...prev, zoom: 100 }))
-    state.canvas?.setZoom(1)
-    state.canvas?.renderAll()
-    announce('Zoom reset to 100%')
-  }
-
-  // Device change
-  const changeDevice = (device: DevicePreset) => {
-    setState(prev => ({ ...prev, device }))
-    if (state.canvas) {
-      state.canvas.setDimensions({
-        width: device.width,
-        height: device.height
-      })
-      state.canvas.renderAll()
-    }
-    announce(`Canvas size changed to ${device.name}`)
   }
 
   // Export functions
@@ -693,10 +770,10 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
     if (!state.canvas) return
     
     const dataURL = state.canvas.toDataURL({ 
-      format: format === 'png' ? 'png' : 'jpeg', 
+      format: (format === 'png' ? 'png' : 'jpeg') as any, 
       multiplier: 2,
       quality: format === 'jpg' ? 0.9 : 1
-    })
+    } as any)
     
     const link = document.createElement('a')
     link.download = `${state.project?.name || 'design'}.${format}`
@@ -711,7 +788,6 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
       const meta = e.metaKey || e.ctrlKey
       const shift = e.shiftKey
       
-      // Prevent default for our shortcuts
       if (meta || shift) {
         switch (e.key.toLowerCase()) {
           case 'z':
@@ -726,16 +802,6 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
           case 's':
             e.preventDefault()
             saveProject()
-            break
-          case 'd':
-            e.preventDefault()
-            // Duplicate logic here
-            break
-          case 'a':
-            if (!shift) {
-              e.preventDefault()
-              // Select all logic here
-            }
             break
           case '=':
           case '+':
@@ -753,1002 +819,236 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
         }
       }
       
-      // Command palette
       if (e.key === 'k' && meta) {
         e.preventDefault()
         setShowCommandPalette(true)
       }
       
-      // AI panel
-      if (e.key === 'i' && meta && shift) {
-        e.preventDefault()
-        setShowAIPanel(!showAIPanel)
-      }
-      
-      // Fullscreen
-      if (e.key === 'f11') {
-        e.preventDefault()
-        setIsFullscreen(!isFullscreen)
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (state.canvas?.getActiveObject() && !(state.canvas.getActiveObject() as any)?.isEditing) {
+          deleteSelected()
+        }
       }
     }
     
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [state.canvas, state.history, state.historyIndex, state.zoom, showAIPanel, isFullscreen])
+  }, [state.canvas, state.history, state.historyIndex, state.zoom])
 
   return (
-    <div className={`min-h-screen bg-[var(--dark)] text-[var(--text)] flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : ''}`} data-page="editor">
-      {/* Top Toolbar */}
-      <header className="border-b border-[var(--border)] bg-[var(--dark2)]/50 backdrop-blur-sm">
-        <div className="flex items-center justify-between h-14 px-4">
-          {/* Left Section */}
+    <div className={`min-h-screen bg-[#050505] text-white flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : ''}`} data-page="editor">
+      {/* Top Header */}
+      <header className="h-14 border-b border-white/5 bg-black/50 backdrop-blur-xl flex items-center justify-between px-4 z-30">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => router.push('/dashboard')}
+            className="p-2 hover:bg-white/5 rounded-lg text-gray-400 hover:text-white transition-all"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="h-4 w-px bg-white/10" />
           <div className="flex items-center gap-3">
-            <button
-              className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-              onClick={() => router.push('/dashboard')}
-              aria-label="Back to dashboard"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 bg-gradient-to-br from-[var(--gold)] to-[var(--gold-light)] rounded flex items-center justify-center">
-                <Layout className="w-4 h-4 text-[var(--dark)]" />
-              </div>
-              <h1 className="font-semibold text-[var(--text)] truncate max-w-xs">
-                {state.project?.name || 'Untitled Project'}
-              </h1>
-              {state.isModified && (
-                <div className="w-2 h-2 bg-[var(--gold)] rounded-full" aria-label="Modified" />
-              )}
-            </div>
-
-            <div className="h-6 w-px bg-[var(--border)]" />
-
-            {/* History Controls */}
-            <div className="flex items-center gap-1" role="toolbar" aria-label="History controls">
-              <button
-                className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors disabled:opacity-50"
-                onClick={undo}
-                disabled={state.historyIndex === 0}
-                aria-label="Undo (Ctrl+Z)"
-              >
-                <Undo className="w-4 h-4" />
-              </button>
-              <button
-                className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors disabled:opacity-50"
-                onClick={redo}
-                disabled={state.historyIndex >= state.history.length - 1}
-                aria-label="Redo (Ctrl+Shift+Z)"
-              >
-                <Redo className="w-4 h-4" />
-              </button>
-            </div>
+             <div className="w-8 h-8 bg-gold rounded-lg flex items-center justify-center shadow-lg shadow-gold/20">
+                <Layout className="w-5 h-5 text-black" />
+             </div>
+             <span className="font-bold tracking-tight text-sm">
+                {state.project?.name || 'New Design'}
+             </span>
           </div>
+        </div>
 
-          {/* Center Section - Device & View Controls */}
-          <div className="flex items-center gap-3">
-            {/* Device Selector */}
-            <div className="flex gap-1 bg-[var(--dark)] border border-[var(--border)] rounded-lg p-1">
-              {DEVICE_PRESETS.map((device) => (
-                <button
-                  key={device.name}
-                  className={`p-2 rounded-md transition-colors ${
-                    state.device.name === device.name
-                      ? 'bg-[var(--gold)] text-[var(--dark)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                  }`}
-                  onClick={() => changeDevice(device)}
-                  aria-label={`${device.name} view`}
-                >
-                  {device.icon}
-                </button>
-              ))}
-            </div>
-
-            {/* Zoom Controls */}
-            <div className="flex items-center gap-1 bg-[var(--dark)] border border-[var(--border)] rounded-lg px-2">
-              <button
-                className="p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
-                onClick={zoomOut}
-                aria-label="Zoom out (Ctrl+-)"
-              >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <span className="text-sm text-[var(--text)] min-w-[50px] text-center">
-                {state.zoom}%
-              </span>
-              <button
-                className="p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
-                onClick={zoomIn}
-                aria-label="Zoom in (Ctrl+=)"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* View Controls */}
-            <div className="flex items-center gap-1">
-              <button
-                className={`p-2 rounded-lg transition-colors ${
-                  state.showGrid
-                    ? 'text-[var(--gold)] bg-[var(--mid)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                }`}
-                onClick={() => setState(prev => ({ ...prev, showGrid: !prev.showGrid }))}
-                aria-label={state.showGrid ? 'Hide grid' : 'Show grid'}
-              >
-                <Grid3x3 className="w-4 h-4" />
-              </button>
-              <button
-                className={`p-2 rounded-lg transition-colors ${
-                  state.isPreviewMode
-                    ? 'text-[var(--gold)] bg-[var(--mid)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                }`}
-                onClick={() => setState(prev => ({ ...prev, isPreviewMode: !prev.isPreviewMode }))}
-                aria-label={state.isPreviewMode ? 'Exit preview mode' : 'Enter preview mode'}
-              >
-                {state.isPreviewMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-              <button
-                className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                onClick={fitToScreen}
-                aria-label="Fit to screen"
-              >
-                <Maximize2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Right Section */}
-          <div className="flex items-center gap-2">
-            {/* AI Assistant */}
-            <button
-              className={`p-2 rounded-lg transition-colors ${
-                showAIPanel
-                  ? 'text-[var(--gold)] bg-[var(--mid)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-              }`}
-              onClick={() => setShowAIPanel(!showAIPanel)}
-              aria-label="AI Assistant (Ctrl+Shift+I)"
-            >
-              <Sparkles className="w-4 h-4" />
-            </button>
-
-            {/* Collaboration */}
-            <button
-              className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors relative"
-              onClick={() => setShowCollaborationPanel(!showCollaborationPanel)}
-              aria-label="Collaboration"
-            >
-              <Users className="w-4 h-4" />
-              {state.collaborators.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-3 h-3 bg-[var(--gold)] rounded-full text-xs text-[var(--dark)] flex items-center justify-center">
-                  {state.collaborators.length}
-                </span>
-              )}
-            </button>
-
-            {/* Export */}
-            <div className="relative">
-              <button
-                className="flex items-center gap-2 px-3 py-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                aria-label="Export options"
-              >
-                <Download className="w-4 h-4" />
-                Export
-                <ChevronDownIcon className="w-3 h-3" />
-              </button>
-              {/* Export dropdown would go here */}
-            </div>
-
-            {/* Save */}
-            <button
-              className="flex items-center gap-2 px-3 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-lg hover:bg-[var(--gold-light)] transition-colors"
-              onClick={saveProject}
-              aria-label="Save project (Ctrl+S)"
-            >
-              <Save className="w-4 h-4" />
-              Save
-            </button>
-
-            {/* User Menu */}
-            <div className="flex items-center gap-2">
-              <div className="text-xs text-[var(--text-muted)]">
-                {user?.name || user?.email || 'User'}
-              </div>
-              <button
-                className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                aria-label="Settings"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+           <Button variant="ghost" size="sm" onClick={undo} disabled={state.historyIndex <= 0} className="text-gray-400">
+              <Undo className="w-4 h-4 mr-2" /> Undo
+           </Button>
+           <Button variant="ghost" size="sm" onClick={redo} disabled={state.historyIndex >= state.history.length - 1} className="text-gray-400">
+              <Redo className="w-4 h-4 mr-2" /> Redo
+           </Button>
+           <div className="h-4 w-px bg-white/10 mx-2" />
+           <Button onClick={saveProject} className="bg-gold text-black hover:bg-gold/90 font-bold px-6 shadow-lg shadow-gold/10">
+              <Save className="w-4 h-4 mr-2" /> Save
+           </Button>
         </div>
       </header>
 
-      {/* Main Editor Layout */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left Panel */}
-        <aside className={`${leftPanelCollapsed ? 'w-12' : 'w-64'} bg-[var(--dark2)] border-r border-[var(--border)] flex flex-col transition-all duration-200`}>
-          {/* Panel Header */}
-          <div className="flex items-center justify-between h-12 px-3 border-b border-[var(--border)]">
-            {!leftPanelCollapsed && (
-              <div className="flex gap-1" role="tablist">
-                {(['layers', 'components', 'assets', 'templates'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    className={`px-3 py-1 text-xs rounded-md transition-colors capitalize ${
-                      state.leftPanelTab === tab
-                        ? 'bg-[var(--mid)] text-[var(--text)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                    }`}
-                    onClick={() => setState(prev => ({ ...prev, leftPanelTab: tab }))}
-                    aria-label={`${tab} panel`}
-                    aria-selected={state.leftPanelTab === tab}
-                  >
-                    {tab === 'layers' && <Layers className="w-4 h-4" />}
-                    {tab === 'components' && <Package className="w-4 h-4" />}
-                    {tab === 'assets' && <ImageIcon className="w-4 h-4" />}
-                    {tab === 'templates' && <Layout className="w-4 h-4" />}
-                  </button>
-                ))}
-              </div>
-            )}
-            
-            <button
-              className="p-1 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded transition-colors"
-              onClick={() => setLeftPanelCollapsed(!leftPanelCollapsed)}
-              aria-label={leftPanelCollapsed ? 'Expand left panel' : 'Collapse left panel'}
-            >
-              {leftPanelCollapsed ? <ChevronRightIcon className="w-4 h-4" /> : <ChevronLeftIcon className="w-4 h-4" />}
-            </button>
-          </div>
-
-          {/* Panel Content */}
-          <div className="flex-1 overflow-hidden">
-            {!leftPanelCollapsed && (
-              <>
-                {/* Layers Panel */}
-                {state.leftPanelTab === 'layers' && (
-                  <div className="h-full p-3 overflow-y-auto">
-                    <div className="space-y-1">
-                      {state.layers.map((layer) => (
-                        <div
-                          key={layer.id}
-                          className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
-                            state.selectedObjects.some(obj => (obj as any).id === layer.id)
-                              ? 'bg-[var(--mid)] text-[var(--text)]'
-                              : 'text-[var(--text-muted)] hover:bg-[var(--mid)] hover:text-[var(--text)]'
-                          }`}
-                          onClick={() => {
-                            if (state.canvas) {
-                              state.canvas.setActiveObject(layer.object)
-                              state.canvas.renderAll()
-                            }
-                          }}
-                        >
-                          <button
-                            className="p-1 hover:bg-[var(--border)] rounded"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              layer.object.visible = !layer.object.visible
-                              state.canvas?.renderAll()
-                            }}
-                          >
-                            {layer.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                          </button>
-                          <button
-                            className="p-1 hover:bg-[var(--border)] rounded"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              layer.object.selectable = !layer.object.selectable
-                              state.canvas?.renderAll()
-                            }}
-                          >
-                            {layer.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                          </button>
-                          <span className="flex-1 text-sm truncate">{layer.name}</span>
-                          <span className="text-xs text-[var(--text-muted)]">{layer.type}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Components Panel */}
-                {state.leftPanelTab === 'components' && (
-                  <div className="h-full p-3 overflow-y-auto">
-                    <div className="mb-4">
-                      <input
-                        type="text"
-                        placeholder="Search components..."
-                        className="w-full px-3 py-2 bg-[var(--mid)] border border-[var(--border)] rounded-lg text-[var(--text)] placeholder-[var(--text-muted)] text-sm"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      {state.components
-                        .filter(comp => comp.name.toLowerCase().includes(searchQuery.toLowerCase()))
-                        .map((component) => (
-                          <div
-                            key={component.id}
-                            className="p-3 bg-[var(--mid)] border border-[var(--border)] rounded-lg cursor-pointer hover:border-[var(--gold)] transition-colors"
-                          >
-                            <h4 className="text-sm font-medium text-[var(--text)]">{component.name}</h4>
-                            <p className="text-xs text-[var(--text-muted)] mt-1">{component.description}</p>
-                            <div className="flex items-center gap-2 mt-2">
-                              <span className="text-xs bg-[var(--dark)] px-2 py-1 rounded text-[var(--text-muted)]">
-                                {component.framework}
-                              </span>
-                              <span className="text-xs bg-[var(--dark)] px-2 py-1 rounded text-[var(--text-muted)]">
-                                {component.category}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Assets Panel */}
-                {state.leftPanelTab === 'assets' && (
-                  <div className="h-full p-3 overflow-y-auto">
-                    <div className="grid grid-cols-2 gap-2">
-                      {state.assets.map((asset) => (
-                        <div
-                          key={asset.id}
-                          className="aspect-square bg-[var(--mid)] border border-[var(--border)] rounded-lg cursor-pointer hover:border-[var(--gold)] transition-colors flex items-center justify-center"
-                        >
-                          {asset.type === 'image' && asset.url && (
-                            <img src={asset.url} alt={asset.name} className="w-full h-full object-cover rounded" />
-                          )}
-                          {asset.type === 'icon' && <Box className="w-8 h-8 text-[var(--text-muted)]" />}
-                          {asset.type === 'font' && <Type className="w-8 h-8 text-[var(--text-muted)]" />}
-                          {asset.type === 'color' && (
-                            <div
-                              className="w-8 h-8 rounded border border-[var(--border)]"
-                              style={{ backgroundColor: asset.data?.color || '#000' }}
-                            />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Templates Panel */}
-                {state.leftPanelTab === 'templates' && (
-                  <div className="h-full p-3 overflow-y-auto">
-                    <div className="grid grid-cols-1 gap-3">
-                      {state.templates.map((template) => (
-                        <div
-                          key={template.id}
-                          className="bg-[var(--mid)] border border-[var(--border)] rounded-lg cursor-pointer hover:border-[var(--gold)] transition-colors overflow-hidden"
-                        >
-                          {template.thumbnail && (
-                            <img
-                              src={template.thumbnail}
-                              alt={template.name}
-                              className="w-full h-32 object-cover"
-                            />
-                          )}
-                          <div className="p-3">
-                            <h4 className="text-sm font-medium text-[var(--text)]">{template.name}</h4>
-                            <p className="text-xs text-[var(--text-muted)] mt-1">{template.description}</p>
-                            <div className="flex items-center justify-between mt-2">
-                              <span className="text-xs bg-[var(--dark)] px-2 py-1 rounded text-[var(--text-muted)]">
-                                {template.category}
-                              </span>
-                              {template.isPro && (
-                                <span className="text-xs bg-[var(--gold)] text-[var(--dark)] px-2 py-1 rounded">
-                                  PRO
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Collapsed State */}
-            {leftPanelCollapsed && (
-              <div className="flex flex-col items-center gap-4 p-3">
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Layers"
-                >
-                  <Layers className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Components"
-                >
-                  <Package className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Assets"
-                >
-                  <ImageIcon className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Templates"
-                >
-                  <Layout className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
+      {/* Workspace */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Layers Panel (Left) */}
+        <aside className={`transition-all duration-300 ${leftPanelCollapsed ? 'w-0' : 'w-72'} border-r border-white/5 bg-[#0A0A0A] overflow-hidden flex flex-col`}>
+           <div className="p-4 border-b border-white/5 flex items-center justify-between">
+              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-widest">Layers</h2>
+              <button onClick={() => setLeftPanelCollapsed(true)} className="text-gray-600 hover:text-white">
+                 <ChevronLeftIcon className="w-4 h-4" />
+              </button>
+           </div>
+           <div className="flex-1 overflow-y-auto">
+              <LayersPanel 
+                layers={state.layers}
+                selectedId={state.selectedObjects[0]?.id || null}
+                onSelect={(id) => {
+                  const layer = state.layers.find(l => l.id === id)
+                  if (layer && state.canvas) {
+                    state.canvas.setActiveObject(layer.object)
+                    state.canvas.renderAll()
+                  }
+                }}
+                onToggleVisibility={handleToggleVisibility}
+                onToggleLock={handleToggleLock}
+                onDelete={(id) => {
+                  const layer = state.layers.find(l => l.id === id)
+                  if (layer && state.canvas) {
+                    state.canvas.remove(layer.object)
+                    state.canvas.renderAll()
+                    updateLayers()
+                  }
+                }}
+              />
+           </div>
         </aside>
 
-        {/* Main Canvas Area */}
-        <main className="flex-1 flex flex-col bg-[var(--dark)]">
-          {/* Canvas Toolbar */}
-          <div className="h-12 border-b border-[var(--border)] bg-[var(--dark2)]/50 flex items-center justify-between px-4">
-            <div className="flex items-center gap-3">
-              {/* Tool Categories */}
-              <div className="flex gap-1">
-                {Object.entries(TOOL_CATEGORIES).map(([category, config]) => (
-                  <button
-                    key={category}
-                    className={`p-2 rounded-lg transition-colors ${
-                      state.selectedTool.startsWith(category)
-                        ? 'bg-[var(--mid)] text-[var(--text)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                    }`}
-                    aria-label={`${config.name} tools`}
-                  >
-                    <config.icon className="w-4 h-4" />
-                  </button>
-                ))}
-              </div>
-
-              {/* Individual Tools */}
-              <div className="flex gap-1">
-                <button
-                  className={`p-2 rounded-lg transition-colors ${
-                    state.selectedTool === 'select'
-                      ? 'bg-[var(--gold)] text-[var(--dark)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                  }`}
-                  onClick={() => setState(prev => ({ ...prev, selectedTool: 'select' }))}
-                  aria-label="Select tool"
-                >
-                  <MousePointer className="w-4 h-4" />
-                </button>
-                <button
-                  className={`p-2 rounded-lg transition-colors ${
-                    state.selectedTool === 'rectangle'
-                      ? 'bg-[var(--gold)] text-[var(--dark)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                  }`}
-                  onClick={() => addShape('rectangle')}
-                  aria-label="Rectangle tool"
-                >
-                  <Square className="w-4 h-4" />
-                </button>
-                <button
-                  className={`p-2 rounded-lg transition-colors ${
-                    state.selectedTool === 'circle'
-                      ? 'bg-[var(--gold)] text-[var(--dark)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                  }`}
-                  onClick={() => addShape('circle')}
-                  aria-label="Circle tool"
-                >
-                  <Circle className="w-4 h-4" />
-                </button>
-                <button
-                  className={`p-2 rounded-lg transition-colors ${
-                    state.selectedTool === 'text'
-                      ? 'bg-[var(--gold)] text-[var(--dark)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                  }`}
-                  onClick={addText}
-                  aria-label="Text tool"
-                >
-                  <Type className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="h-6 w-px bg-[var(--border)]" />
-
-              {/* Canvas Info */}
-              <div className="text-sm text-[var(--text-muted)]">
-                {state.device.width} × {state.device.height}px
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              {/* Playback Controls */}
-              <button
-                className={`p-2 rounded-lg transition-colors ${
-                  state.isPlaying
-                    ? 'text-[var(--gold)] bg-[var(--mid)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                }`}
-                onClick={() => setState(prev => ({ ...prev, isPlaying: !prev.isPlaying }))}
-                aria-label={state.isPlaying ? 'Pause animation' : 'Play animation'}
-              >
-                {state.isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              </button>
-
-              {/* Fullscreen */}
-              <button
-                className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                onClick={() => setIsFullscreen(!isFullscreen)}
-                aria-label="Toggle fullscreen"
-              >
-                {isFullscreen ? <Maximize2 className="w-4 h-4" /> : <Fullscreen className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Canvas Container */}
-          <div className="flex-1 relative overflow-hidden" ref={canvasContainerRef}>
-            <div
-              className="absolute inset-0 flex items-center justify-center p-8"
-              style={{
-                backgroundImage: state.showGrid
-                  ? 'repeating-linear-gradient(0deg, var(--border) 0px, transparent 1px, transparent 20px, var(--border) 21px), repeating-linear-gradient(90deg, var(--border) 0px, transparent 1px, transparent 20px, var(--border) 21px)'
-                  : 'none'
-              }}
+        {/* Canvas Engine */}
+        <main 
+          ref={canvasContainerRef}
+          className="flex-1 relative bg-[#050505] overflow-hidden h-full"
+        >
+          {/* Toggles */}
+          {leftPanelCollapsed && (
+            <button 
+              onClick={() => setLeftPanelCollapsed(false)}
+              className="absolute top-4 left-4 z-40 p-2 bg-black/50 backdrop-blur-md border border-white/5 rounded-lg text-gray-400 hover:text-gold"
             >
-              <div
-                className="bg-[var(--dark2)] border border-[var(--border)] shadow-2xl transition-transform"
-                style={{
-                  width: `${state.device.width}px`,
-                  height: `${state.device.height}px`,
-                  transform: `scale(${state.zoom / 100})`
-                }}
-              >
-                <canvas ref={canvasRef} />
-              </div>
-            </div>
+              <Layers className="w-5 h-5" />
+            </button>
+          )}
+          {rightPanelCollapsed && (
+            <button 
+              onClick={() => setRightPanelCollapsed(false)}
+              className="absolute top-4 right-4 z-40 p-2 bg-black/50 backdrop-blur-md border border-white/5 rounded-lg text-gray-400 hover:text-gold"
+            >
+              <Sliders className="w-5 h-5" />
+            </button>
+          )}
+
+          {/* Canvas Component */}
+          <canvas ref={canvasRef} />
+
+          {/* Floating UI Overlay (Bottom Center) */}
+          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-40">
+             <div className="bg-[#0D0D0D] border border-white/10 rounded-2xl p-2 flex items-center gap-3 shadow-2xl">
+                <div className="flex items-center gap-1">
+                   <Button variant="ghost" size="icon" onClick={() => addShape('rectangle')} className="text-gray-400 hover:text-gold hover:bg-gold/10">
+                      <Square className="w-5 h-5" />
+                   </Button>
+                   <Button variant="ghost" size="icon" onClick={() => addShape('circle')} className="text-gray-400 hover:text-gold hover:bg-gold/10">
+                      <Circle className="w-5 h-5" />
+                   </Button>
+                   <Button variant="ghost" size="icon" onClick={() => addText()} className="text-gray-400 hover:text-gold hover:bg-gold/10">
+                      <Type className="w-5 h-5" />
+                   </Button>
+                </div>
+                <div className="w-px h-6 bg-white/10" />
+                <Button variant="ghost" onClick={() => addScreen(DEVICE_PRESETS[0])} className="text-xs font-bold text-gray-400 hover:text-gold flex items-center gap-2 px-3">
+                   <Monitor className="w-4 h-4" /> Add Screen
+                </Button>
+                <div className="w-px h-6 bg-white/10" />
+                <div className="flex items-center gap-2 px-2">
+                   <Button variant="ghost" size="icon" onClick={zoomOut} className="text-gray-500 hover:text-white p-0 h-6 w-6"><ZoomOut className="w-4 h-4" /></Button>
+                   <span className="text-[10px] font-mono font-bold text-gray-500 w-10 text-center">{state.zoom}%</span>
+                   <Button variant="ghost" size="icon" onClick={zoomIn} className="text-gray-500 hover:text-white p-0 h-6 w-6"><ZoomIn className="w-4 h-4" /></Button>
+                </div>
+             </div>
           </div>
         </main>
 
-        {/* Right Panel */}
-        <aside className={`${rightPanelCollapsed ? 'w-12' : 'w-80'} bg-[var(--dark2)] border-l border-[var(--border)] flex flex-col transition-all duration-200`}>
-          {/* Panel Header */}
-          <div className="flex items-center justify-between h-12 px-3 border-b border-[var(--border)]">
-            {!rightPanelCollapsed && (
-              <div className="flex gap-1" role="tablist">
-                {(['properties', 'design', 'export', 'ai', 'collaboration'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    className={`px-3 py-1 text-xs rounded-md transition-colors capitalize ${
-                      state.rightPanelTab === tab
-                        ? 'bg-[var(--mid)] text-[var(--text)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)]'
-                    }`}
-                    onClick={() => setState(prev => ({ ...prev, rightPanelTab: tab }))}
-                    aria-label={`${tab} panel`}
-                    aria-selected={state.rightPanelTab === tab}
-                  >
-                    {tab === 'properties' && <Sliders className="w-4 h-4" />}
-                    {tab === 'design' && <Palette className="w-4 h-4" />}
-                    {tab === 'export' && <Download className="w-4 h-4" />}
-                    {tab === 'ai' && <Sparkles className="w-4 h-4" />}
-                    {tab === 'collaboration' && <Users className="w-4 h-4" />}
-                  </button>
-                ))}
-              </div>
-            )}
-            
-            <button
-              className="p-1 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded transition-colors"
-              onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
-              aria-label={rightPanelCollapsed ? 'Expand right panel' : 'Collapse right panel'}
-            >
-              {rightPanelCollapsed ? <ChevronLeftIcon className="w-4 h-4" /> : <ChevronRightIcon className="w-4 h-4" />}
-            </button>
-          </div>
-
-          {/* Panel Content */}
-          <div className="flex-1 overflow-hidden">
-            {!rightPanelCollapsed && (
-              <>
-                {/* Properties Panel */}
-                {state.rightPanelTab === 'properties' && (
-                  <div className="h-full p-4 overflow-y-auto">
-                    <h3 className="text-sm font-medium text-[var(--text)] mb-4">Object Properties</h3>
-                    {state.selectedObjects.length > 0 ? (
-                      <div className="space-y-4">
-                        {/* Position */}
-                        <div>
-                          <label className="block text-xs text-[var(--text-muted)] mb-2">Position</label>
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              type="number"
-                              placeholder="X"
-                              className="px-2 py-1 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)]"
-                              value={Math.round(state.selectedObjects[0]?.left || 0)}
-                              onChange={(e) => {
-                                const value = parseInt(e.target.value)
-                                if (state.selectedObjects[0]) {
-                                  state.selectedObjects[0].set('left', value)
-                                  state.canvas?.renderAll()
-                                }
-                              }}
-                            />
-                            <input
-                              type="number"
-                              placeholder="Y"
-                              className="px-2 py-1 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)]"
-                              value={Math.round(state.selectedObjects[0]?.top || 0)}
-                              onChange={(e) => {
-                                const value = parseInt(e.target.value)
-                                if (state.selectedObjects[0]) {
-                                  state.selectedObjects[0].set('top', value)
-                                  state.canvas?.renderAll()
-                                }
-                              }}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Size */}
-                        <div>
-                          <label className="block text-xs text-[var(--text-muted)] mb-2">Size</label>
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              type="number"
-                              placeholder="Width"
-                              className="px-2 py-1 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)]"
-                              value={Math.round((state.selectedObjects[0] as any)?.width || 0)}
-                              onChange={(e) => {
-                                const value = parseInt(e.target.value)
-                                if (state.selectedObjects[0]) {
-                                  state.selectedObjects[0].set('width', value)
-                                  state.canvas?.renderAll()
-                                }
-                              }}
-                            />
-                            <input
-                              type="number"
-                              placeholder="Height"
-                              className="px-2 py-1 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)]"
-                              value={Math.round((state.selectedObjects[0] as any)?.height || 0)}
-                              onChange={(e) => {
-                                const value = parseInt(e.target.value)
-                                if (state.selectedObjects[0]) {
-                                  state.selectedObjects[0].set('height', value)
-                                  state.canvas?.renderAll()
-                                }
-                              }}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Opacity */}
-                        <div>
-                          <label className="block text-xs text-[var(--text-muted)] mb-2">Opacity</label>
-                          <input
-                            type="range"
-                            min="0"
-                            max="100"
-                            className="w-full"
-                            value={(state.selectedObjects[0]?.opacity || 1) * 100}
-                            onChange={(e) => {
-                              const value = parseInt(e.target.value) / 100
-                              if (state.selectedObjects[0]) {
-                                state.selectedObjects[0].set('opacity', value)
-                                state.canvas?.renderAll()
-                              }
-                            }}
-                          />
-                        </div>
-
-                        {/* Rotation */}
-                        <div>
-                          <label className="block text-xs text-[var(--text-muted)] mb-2">Rotation</label>
-                          <input
-                            type="range"
-                            min="0"
-                            max="360"
-                            className="w-full"
-                            value={state.selectedObjects[0]?.angle || 0}
-                            onChange={(e) => {
-                              const value = parseInt(e.target.value)
-                              if (state.selectedObjects[0]) {
-                                state.selectedObjects[0].set('angle', value)
-                                state.canvas?.renderAll()
-                              }
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-center text-[var(--text-muted)] text-sm mt-8">
-                        Select an object to edit properties
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Design Panel */}
-                {state.rightPanelTab === 'design' && (
-                  <div className="h-full overflow-hidden">
-                    <DesignMdPanel
-                      projectId={projectId}
-                      currentHtml={state.project?.htmlContent || ''}
-                      initialDesignMd={state.project?.designMd}
-                      onDesignMdChange={(md) => {
-                        setState(prev => ({
-                          ...prev,
-                          project: prev.project ? { ...prev.project, designMd: md } : null,
-                          isModified: true
-                        }))
-                      }}
-                      onApplyDesign={(html) => {
-                        setState(prev => ({
-                          ...prev,
-                          project: prev.project ? { ...prev.project, htmlContent: html } : null,
-                          isModified: true
-                        }))
-                      }}
-                    />
-                  </div>
-                )}
-
-                {/* Export Panel */}
-                {state.rightPanelTab === 'export' && (
-                  <div className="h-full p-4 overflow-y-auto">
-                    <h3 className="text-sm font-medium text-[var(--text)] mb-4">Export Options</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs text-[var(--text-muted)] mb-2">Format</label>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            className="px-3 py-2 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)] hover:border-[var(--gold)]"
-                            onClick={() => exportCanvas('png')}
-                          >
-                            PNG
-                          </button>
-                          <button
-                            className="px-3 py-2 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)] hover:border-[var(--gold)]"
-                            onClick={() => exportCanvas('jpg')}
-                          >
-                            JPG
-                          </button>
-                          <button
-                            className="px-3 py-2 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)] hover:border-[var(--gold)]"
-                          >
-                            SVG
-                          </button>
-                          <button
-                            className="px-3 py-2 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)] hover:border-[var(--gold)]"
-                          >
-                            PDF
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs text-[var(--text-muted)] mb-2">Quality</label>
-                        <input
-                          type="range"
-                          min="1"
-                          max="100"
-                          className="w-full"
-                          defaultValue="90"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs text-[var(--text-muted)] mb-2">Scale</label>
-                        <select className="w-full px-2 py-1 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)]">
-                          <option>1x</option>
-                          <option>2x</option>
-                          <option>3x</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* AI Panel */}
-                {state.rightPanelTab === 'ai' && (
-                  <div className="h-full p-4 overflow-y-auto">
-                    <h3 className="text-sm font-medium text-[var(--text)] mb-4">AI Assistant</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs text-[var(--text-muted)] mb-2">Generate Suggestions</label>
-                        <textarea
-                          className="w-full px-3 py-2 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)] placeholder-[var(--text-muted)]"
-                          placeholder="Describe what you want to create..."
-                          rows={3}
-                        />
-                        <button className="w-full mt-2 px-3 py-2 bg-[var(--gold)] text-[var(--dark)] rounded text-sm hover:bg-[var(--gold-light)] transition-colors">
-                          Generate
-                        </button>
-                      </div>
-
-                      <div>
-                        <h4 className="text-xs font-medium text-[var(--text)] mb-2">Recent Suggestions</h4>
-                        <div className="space-y-2">
-                          {state.aiSuggestions.map((suggestion) => (
-                            <div
-                              key={suggestion.id}
-                              className="p-3 bg-[var(--mid)] border border-[var(--border)] rounded-lg"
-                            >
-                              <h5 className="text-sm font-medium text-[var(--text)]">{suggestion.title}</h5>
-                              <p className="text-xs text-[var(--text-muted)] mt-1">{suggestion.description}</p>
-                              <div className="flex items-center justify-between mt-2">
-                                <span className="text-xs text-[var(--text-muted)]">
-                                  {Math.round(suggestion.confidence * 100)}% confidence
-                                </span>
-                                <button className="text-xs bg-[var(--gold)] text-[var(--dark)] px-2 py-1 rounded">
-                                  Apply
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Collaboration Panel */}
-                {state.rightPanelTab === 'collaboration' && (
-                  <div className="h-full p-4 overflow-y-auto">
-                    <h3 className="text-sm font-medium text-[var(--text)] mb-4">Collaboration</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs text-[var(--text-muted)] mb-2">Active Collaborators</label>
-                        <div className="space-y-2">
-                          {state.collaborators.map((collaborator) => (
-                            <div key={collaborator.id} className="flex items-center gap-3 p-2 bg-[var(--mid)] rounded-lg">
-                              <div className="relative">
-                                <div className="w-8 h-8 bg-[var(--gold)] rounded-full flex items-center justify-center">
-                                  <span className="text-xs text-[var(--dark)] font-medium">
-                                    {collaborator.name.charAt(0).toUpperCase()}
-                                  </span>
-                                </div>
-                                <div className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-[var(--dark2)] ${
-                                  collaborator.status === 'online' ? 'bg-green-500' :
-                                  collaborator.status === 'away' ? 'bg-yellow-500' : 'bg-gray-500'
-                                }`} />
-                              </div>
-                              <div className="flex-1">
-                                <p className="text-sm text-[var(--text)]">{collaborator.name}</p>
-                                <p className="text-xs text-[var(--text-muted)]">{collaborator.status}</p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <button className="w-full px-3 py-2 bg-[var(--gold)] text-[var(--dark)] rounded text-sm hover:bg-[var(--gold-light)] transition-colors">
-                          Invite Collaborator
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Collapsed State */}
-            {rightPanelCollapsed && (
-              <div className="flex flex-col items-center gap-4 p-3">
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Properties"
-                >
-                  <Sliders className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Design"
-                >
-                  <Palette className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Export"
-                >
-                  <Download className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="AI"
-                >
-                  <Sparkles className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--mid)] rounded-lg transition-colors"
-                  aria-label="Collaboration"
-                >
-                  <Users className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
+        {/* Properties Panel (Right) */}
+        <aside className={`transition-all duration-300 ${rightPanelCollapsed ? 'w-0' : 'w-80'} border-l border-white/5 bg-[#0A0A0A] overflow-hidden flex flex-col`}>
+           <div className="p-4 border-b border-white/5 flex items-center justify-between">
+              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-widest">Properties</h2>
+              <button onClick={() => setRightPanelCollapsed(true)} className="text-gray-600 hover:text-white">
+                 <ChevronRightIcon className="w-4 h-4" />
+              </button>
+           </div>
+           <div className="flex-1 overflow-y-auto">
+              <PropertiesPanel 
+                selectedObject={state.selectedObjects[0] || null}
+                onUpdate={handleUpdateObject}
+              />
+           </div>
         </aside>
       </div>
 
-      {/* AI Assistant Panel (Floating) */}
+      {/* AI Assistant Overlay */}
       <AnimatePresence>
         {showAIPanel && (
-          <motion.div
-            initial={{ opacity: 0, x: 300 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 300 }}
-            className="fixed right-4 top-20 w-80 bg-[var(--dark2)] border border-[var(--border)] rounded-lg shadow-xl z-50"
-          >
-            <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
-              <h3 className="text-sm font-medium text-[var(--text)]">AI Assistant</h3>
-              <button
-                className="p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
-                onClick={() => setShowAIPanel(false)}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4">
-              <textarea
-                className="w-full px-3 py-2 bg-[var(--mid)] border border-[var(--border)] rounded text-sm text-[var(--text)] placeholder-[var(--text-muted)]"
-                placeholder="Ask AI to help with your design..."
-                rows={4}
-              />
-              <button className="w-full mt-2 px-3 py-2 bg-[var(--gold)] text-[var(--dark)] rounded text-sm hover:bg-[var(--gold-light)] transition-colors">
-                Generate
-              </button>
-            </div>
-          </motion.div>
+           <motion.div 
+             initial={{ opacity: 0, scale: 0.95, y: 20 }}
+             animate={{ opacity: 1, scale: 1, y: 0 }}
+             exit={{ opacity: 0, scale: 0.95, y: 20 }}
+             className="fixed bottom-24 right-8 w-96 bg-[#111] border border-white/10 rounded-2xl shadow-3xl z-50 overflow-hidden"
+           >
+              <div className="p-4 bg-gold/5 border-b border-gold/10 flex items-center justify-between">
+                 <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-gold fill-gold/20" />
+                    <span className="text-xs font-bold text-gold uppercase tracking-tighter">AI Design Intelligence</span>
+                 </div>
+                 <button onClick={() => setShowAIPanel(false)} className="text-gray-500 hover:text-white">
+                    <X className="w-4 h-4" />
+                 </button>
+              </div>
+              <div className="p-4">
+                 <textarea 
+                   placeholder="E.g., Generate a minimalist dashboard for a crypto app..."
+                   className="w-full bg-black/50 border border-white/5 rounded-xl p-4 text-sm text-gray-300 placeholder:text-gray-600 focus:outline-none focus:border-gold/50 transition-all"
+                   rows={4}
+                 />
+                 <Button className="w-full mt-4 bg-gold text-black hover:bg-gold/90 font-bold">
+                    Generate with Agent
+                 </Button>
+              </div>
+           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Command Palette */}
+      {/* Command Palette Overlay */}
       <AnimatePresence>
         {showCommandPalette && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed inset-0 bg-black/50 flex items-start justify-center pt-20 z-50"
-            onClick={() => setShowCommandPalette(false)}
-          >
-            <motion.div
-              className="w-full max-w-2xl bg-[var(--dark2)] border border-[var(--border)] rounded-lg shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center gap-3 p-4 border-b border-[var(--border)]">
-                <Search className="w-4 h-4 text-[var(--text-muted)]" />
-                <input
-                  type="text"
-                  placeholder="Type a command or search..."
-                  className="flex-1 bg-transparent border-none outline-none text-[var(--text)] placeholder-[var(--text-muted)]"
-                  autoFocus
-                />
-                <button
-                  className="p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
-                  onClick={() => setShowCommandPalette(false)}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="max-h-96 overflow-y-auto">
-                {/* Command suggestions would go here */}
-              </div>
-            </motion.div>
-          </motion.div>
+           <motion.div 
+             initial={{ opacity: 0 }}
+             animate={{ opacity: 1 }}
+             exit={{ opacity: 0 }}
+             className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+             onClick={() => setShowCommandPalette(false)}
+           >
+              <motion.div 
+                initial={{ scale: 0.9, y: -20 }}
+                animate={{ scale: 1, y: 0 }}
+                className="w-full max-w-2xl bg-[#0F0F0F] border border-white/10 rounded-2xl shadow-3xl overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                 <div className="p-6 flex items-center gap-4">
+                    <Search className="w-6 h-6 text-gray-600" />
+                    <input 
+                      autoFocus
+                      placeholder="Type a command or search for layers..."
+                      className="flex-1 bg-transparent border-none outline-none text-lg text-white placeholder:text-gray-700"
+                    />
+                    <div className="px-2 py-1 bg-white/5 border border-white/10 rounded text-[10px] font-mono text-gray-500">ESC</div>
+                 </div>
+                 <div className="px-6 pb-6 pt-2 border-t border-white/5">
+                    <div className="text-[10px] font-bold text-gray-600 uppercase tracking-widest mb-4">Quick Commands</div>
+                    <div className="grid grid-cols-2 gap-2">
+                       {['Add Screen', 'Export as PNG', 'Toggle Grid', 'Open AI Assistant'].map(cmd => (
+                          <button key={cmd} className="flex items-center justify-between p-3 rounded-xl bg-white/5 hover:bg-gold hover:text-black transition-all group text-left">
+                             <span className="text-sm font-medium">{cmd}</span>
+                             <Zap className="w-4 h-4 text-gray-600 group-hover:text-black/50" />
+                          </button>
+                       ))}
+                    </div>
+                 </div>
+              </motion.div>
+           </motion.div>
         )}
       </AnimatePresence>
     </div>
   )
 }
-

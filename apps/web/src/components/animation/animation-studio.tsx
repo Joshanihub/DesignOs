@@ -131,8 +131,8 @@ export default function AnimationStudio({
   const { announce } = useScreenReader()
   const { toast } = useToast()
   const [isSaving, setIsSaving] = useState(false)
-  const animationFrameRef = useRef<number>(null)
-  const startTimeRef = useRef<number>(null)
+  const animationFrameRef = useRef<number | null>(null)
+  const startTimeRef = useRef<number | null>(null)
 
   // Animation loop
   useEffect(() => {
@@ -164,57 +164,13 @@ export default function AnimationStudio({
       startTimeRef.current = null
     }
 
-  // Global Command Bus for Agentic Orchestration across all Studio tools
-  useEffect(() => {
-    const handleGlobalCommand = (e: any) => {
-      const { action, params } = e.detail || {}
-      if (!action) return
-
-      console.log(`[Animation/Agentic] Executing: ${action}`, params)
-
-      switch (action) {
-        case 'play':
-        case 'start':
-          setIsPlaying(true)
-          break
-        case 'pause':
-        case 'stop':
-          setIsPlaying(false)
-          break
-        case 'reset':
-          setCurrentTime(0)
-          setIsPlaying(false)
-          break
-        case 'addElement':
-          addElement(params?.type || 'shape')
-          break
-        case 'deleteSelected':
-          if (selectedElement) {
-             updateProject({
-               elements: currentProject.elements.filter(el => el.id !== selectedElement)
-             })
-             setSelectedElement(null)
-          }
-          break
-        case 'save':
-          // handleCloudSave logic (assuming it exists or triggering toast)
-          toast({ title: "Animation Saved", description: "Design synchronized with cloud." })
-          break
-        default:
-          console.warn(`[Animation/Agentic] Action "${action}" not implemented for Animation Studio.`)
-      }
-    }
-
-    window.addEventListener('designos-command', handleGlobalCommand)
-    return () => window.removeEventListener('designos-command', handleGlobalCommand)
-  }, [selectedElement, currentProject.elements, updateProject, addElement, toast])
-
-  return () => {
+    return () => {
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current)
       }
     }
   }, [isPlaying, currentProject.duration])
+
 
   // Update project
   const updateProject = useCallback((updates: Partial<AnimationProject>) => {
@@ -266,6 +222,51 @@ export default function AnimationStudio({
     setSelectedElement(null)
     announce('Element deleted')
   }, [currentProject, updateProject, announce])
+
+  // Global Command Bus for Agentic Orchestration across all Studio tools
+  useEffect(() => {
+    const handleGlobalCommand = (e: any) => {
+      const { action, params } = e.detail || {}
+      if (!action) return
+
+      console.log(`[Animation/Agentic] Executing: ${action}`, params)
+
+      switch (action) {
+        case 'play':
+        case 'start':
+          setIsPlaying(true)
+          break
+        case 'pause':
+        case 'stop':
+          setIsPlaying(false)
+          break
+        case 'reset':
+          setCurrentTime(0)
+          setIsPlaying(false)
+          break
+        case 'addElement':
+          addElement(params?.type || 'shape')
+          break
+        case 'deleteSelected':
+          if (selectedElement) {
+             updateProject({
+               elements: currentProject.elements.filter(el => el.id !== selectedElement)
+             })
+             setSelectedElement(null)
+          }
+          break
+        case 'save':
+          // handleCloudSave logic (assuming it exists or triggering toast)
+          toast({ title: "Animation Saved", description: "Design synchronized with cloud." })
+          break
+        default:
+          console.warn(`[Animation/Agentic] Action "${action}" not implemented for Animation Studio.`)
+      }
+    }
+
+    window.addEventListener('designos-command', handleGlobalCommand)
+    return () => window.removeEventListener('designos-command', handleGlobalCommand)
+  }, [selectedElement, currentProject.elements, updateProject, addElement, toast])
 
   // Add layer
   const addLayer = useCallback(() => {
