@@ -53,3 +53,4 @@ export default function SpatialWorkspaceClient({ initialData }: { initialData?: 
     );
   }
 }
+

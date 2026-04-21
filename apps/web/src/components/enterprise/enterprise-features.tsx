@@ -415,8 +415,8 @@ export default function EnterpriseFeatures({
                 </div>
 
                 {/* Plan Features */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Current Plan Features
                   </h2>
                   
@@ -432,33 +432,33 @@ export default function EnterpriseFeatures({
                       { feature: 'Compliance Reports', enabled: currentSettings.complianceReports },
                       { feature: 'Data Export', enabled: currentSettings.dataExport }
                     ].map(item => (
-                      <div key={item.feature} className="flex items-center space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
-                        <span className={`text-lg ${item.enabled ? 'text-green-500' : 'text-gray-400'}`}>
+                      <div key={item.feature} className="flex items-center space-x-3 p-3 border border-[var(--border)] rounded-lg">
+                        <span className={`text-lg ${item.enabled ? 'text-green-500' : 'text-[var(--text-muted)]'}`}>
                           {item.enabled ? '✅' : '❌'}
                         </span>
-                        <span className="text-sm text-gray-700 dark:text-gray-300">{item.feature}</span>
+                        <span className="text-sm text-[var(--text-muted)]">{item.feature}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Usage Limits */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Usage Limits
                   </h2>
                   
                   <div className="space-y-4">
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">Users</span>
-                        <span className="text-sm text-gray-900 dark:text-white">
+                        <span className="text-sm text-[var(--text-muted)]">Users</span>
+                        <span className="text-sm text-[var(--text)]">
                           {analyticsData.totalUsers} / {formatNumber(currentSettings.maxUsers)}
                         </span>
                       </div>
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                      <div className="w-full bg-[var(--dark)] border border-[var(--border)] rounded-full h-2">
                         <div
-                          className="bg-blue-600 h-2 rounded-full"
+                          className="bg-[var(--gold)] h-2 rounded-full shadow-[0_0_8px_rgba(212,175,55,0.4)]"
                           style={{ width: `${(analyticsData.totalUsers / currentSettings.maxUsers) * 100}%` }}
                         />
                       </div>
@@ -466,14 +466,14 @@ export default function EnterpriseFeatures({
 
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">Projects</span>
-                        <span className="text-sm text-gray-900 dark:text-white">
+                        <span className="text-sm text-[var(--text-muted)]">Projects</span>
+                        <span className="text-sm text-[var(--text)]">
                           {analyticsData.totalProjects} / {formatNumber(currentSettings.maxProjects)}
                         </span>
                       </div>
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                      <div className="w-full bg-[var(--dark)] border border-[var(--border)] rounded-full h-2">
                         <div
-                          className="bg-green-600 h-2 rounded-full"
+                          className="bg-green-500 h-2 rounded-full"
                           style={{ width: `${(analyticsData.totalProjects / currentSettings.maxProjects) * 100}%` }}
                         />
                       </div>
@@ -481,14 +481,14 @@ export default function EnterpriseFeatures({
 
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">Storage</span>
-                        <span className="text-sm text-gray-900 dark:text-white">
+                        <span className="text-sm text-[var(--text-muted)]">Storage</span>
+                        <span className="text-sm text-[var(--text)]">
                           {Math.round(analyticsData.totalDesigns * 0.1)}GB / {currentSettings.maxStorage}GB
                         </span>
                       </div>
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                      <div className="w-full bg-[var(--dark)] border border-[var(--border)] rounded-full h-2">
                         <div
-                          className="bg-yellow-600 h-2 rounded-full"
+                          className="bg-yellow-500 h-2 rounded-full"
                           style={{ width: `${((analyticsData.totalDesigns * 0.1) / currentSettings.maxStorage) * 100}%` }}
                         />
                       </div>
@@ -501,9 +501,9 @@ export default function EnterpriseFeatures({
             {activeTab === 'whitelabel' && enableWhiteLabel && (
               <div className="space-y-6">
                 {/* White Label Configuration */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-[var(--text)]">
                       White Label Configuration
                     </h2>
                     
@@ -515,12 +515,12 @@ export default function EnterpriseFeatures({
                           onChange={(e) => updateWhiteLabelConfig({ enabled: e.target.checked })}
                           className="rounded text-gold focus:ring-gold"
                         />
-                        <span className="text-sm text-gray-700 dark:text-gray-300">Enable White Label</span>
+                        <span className="text-sm text-[var(--text-muted)]">Enable White Label</span>
                       </label>
                       
                       <button
                         onClick={() => setShowPreview(!showPreview)}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium"
+                        className="px-4 py-2 bg-[var(--gold)]/10 text-[var(--gold)] border border-[var(--gold)]/20 rounded-md hover:bg-[var(--gold)]/20 font-medium transition-all"
                       >
                         {showPreview ? 'Hide' : 'Show'} Preview
                       </button>
@@ -529,53 +529,53 @@ export default function EnterpriseFeatures({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Brand Identity</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Brand Identity</h3>
                       
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Company Name
                           </label>
                           <input
                             type="text"
                             value={whiteLabelConfig.companyName}
                             onChange={(e) => updateWhiteLabelConfig({ companyName: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Domain
                           </label>
                           <input
                             type="text"
                             value={whiteLabelConfig.domain}
                             onChange={(e) => updateWhiteLabelConfig({ domain: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Support Email
                           </label>
                           <input
                             type="email"
                             value={whiteLabelConfig.supportEmail}
                             onChange={(e) => updateWhiteLabelConfig({ supportEmail: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Font Family
                           </label>
                           <select
                             value={whiteLabelConfig.fontFamily}
                             onChange={(e) => updateWhiteLabelConfig({ fontFamily: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           >
                             <option value="Inter">Inter</option>
                             <option value="Roboto">Roboto</option>
@@ -588,11 +588,11 @@ export default function EnterpriseFeatures({
                     </div>
 
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Color Scheme</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Color Scheme</h3>
                       
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Primary Color
                           </label>
                           <div className="flex items-center space-x-2">
@@ -600,19 +600,19 @@ export default function EnterpriseFeatures({
                               type="color"
                               value={whiteLabelConfig.primaryColor}
                               onChange={(e) => updateWhiteLabelConfig({ primaryColor: e.target.value })}
-                              className="h-10 w-20 border border-gray-300 dark:border-gray-600 rounded"
+                              className="h-10 w-20 border border-[var(--border)] rounded"
                             />
                             <input
                               type="text"
                               value={whiteLabelConfig.primaryColor}
                               onChange={(e) => updateWhiteLabelConfig({ primaryColor: e.target.value })}
-                              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                              className="flex-1 px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Secondary Color
                           </label>
                           <div className="flex items-center space-x-2">
@@ -620,19 +620,19 @@ export default function EnterpriseFeatures({
                               type="color"
                               value={whiteLabelConfig.secondaryColor}
                               onChange={(e) => updateWhiteLabelConfig({ secondaryColor: e.target.value })}
-                              className="h-10 w-20 border border-gray-300 dark:border-gray-600 rounded"
+                              className="h-10 w-20 border border-[var(--border)] rounded"
                             />
                             <input
                               type="text"
                               value={whiteLabelConfig.secondaryColor}
                               onChange={(e) => updateWhiteLabelConfig({ secondaryColor: e.target.value })}
-                              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                              className="flex-1 px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Accent Color
                           </label>
                           <div className="flex items-center space-x-2">
@@ -640,19 +640,19 @@ export default function EnterpriseFeatures({
                               type="color"
                               value={whiteLabelConfig.accentColor}
                               onChange={(e) => updateWhiteLabelConfig({ accentColor: e.target.value })}
-                              className="h-10 w-20 border border-gray-300 dark:border-gray-600 rounded"
+                              className="h-10 w-20 border border-[var(--border)] rounded"
                             />
                             <input
                               type="text"
                               value={whiteLabelConfig.accentColor}
                               onChange={(e) => updateWhiteLabelConfig({ accentColor: e.target.value })}
-                              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                              className="flex-1 px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Background Color
                           </label>
                           <div className="flex items-center space-x-2">
@@ -660,19 +660,19 @@ export default function EnterpriseFeatures({
                               type="color"
                               value={whiteLabelConfig.backgroundColor}
                               onChange={(e) => updateWhiteLabelConfig({ backgroundColor: e.target.value })}
-                              className="h-10 w-20 border border-gray-300 dark:border-gray-600 rounded"
+                              className="h-10 w-20 border border-[var(--border)] rounded"
                             />
                             <input
                               type="text"
                               value={whiteLabelConfig.backgroundColor}
                               onChange={(e) => updateWhiteLabelConfig({ backgroundColor: e.target.value })}
-                              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                              className="flex-1 px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Text Color
                           </label>
                           <div className="flex items-center space-x-2">
@@ -680,13 +680,13 @@ export default function EnterpriseFeatures({
                               type="color"
                               value={whiteLabelConfig.textColor}
                               onChange={(e) => updateWhiteLabelConfig({ textColor: e.target.value })}
-                              className="h-10 w-20 border border-gray-300 dark:border-gray-600 rounded"
+                              className="h-10 w-20 border border-[var(--border)] rounded"
                             />
                             <input
                               type="text"
                               value={whiteLabelConfig.textColor}
                               onChange={(e) => updateWhiteLabelConfig({ textColor: e.target.value })}
-                              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                              className="flex-1 px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             />
                           </div>
                         </div>
@@ -696,12 +696,12 @@ export default function EnterpriseFeatures({
 
                   {/* Custom CSS */}
                   <div className="mt-6">
-                    <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Custom CSS</h3>
+                    <h3 className="text-md font-medium text-[var(--text)] mb-4">Custom CSS</h3>
                     <textarea
                       value={whiteLabelConfig.customCSS}
                       onChange={(e) => updateWhiteLabelConfig({ customCSS: e.target.value })}
                       rows={6}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white font-mono text-sm"
+                      className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)] font-mono text-sm"
                       placeholder="/* Add custom CSS here */"
                     />
                   </div>
@@ -714,14 +714,14 @@ export default function EnterpriseFeatures({
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="bg-white dark:bg-gray-800 rounded-lg shadow p-6"
+                      className="bg-[var(--dark2)] rounded-lg shadow p-6"
                     >
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                      <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
                         Preview
                       </h3>
                       
                       <div
-                        className="border-2 border-gray-300 dark:border-gray-600 rounded-lg p-6"
+                        className="border-2 border-[var(--border)] rounded-lg p-6"
                         style={{
                           backgroundColor: whiteLabelConfig.backgroundColor,
                           color: whiteLabelConfig.textColor,
@@ -767,16 +767,16 @@ export default function EnterpriseFeatures({
             {activeTab === 'analytics' && enableAnalytics && (
               <div className="space-y-6">
                 {/* Date Range Selector */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-[var(--text)]">
                       Analytics Dashboard
                     </h2>
                     
                     <select
                       value={dateRange}
                       onChange={(e) => setDateRange(e.target.value as any)}
-                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                      className="px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                     >
                       <option value="7d">Last 7 days</option>
                       <option value="30d">Last 30 days</option>
@@ -787,28 +787,28 @@ export default function EnterpriseFeatures({
                 </div>
 
                 {/* User Growth Chart */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
                     User Growth
                   </h3>
                   
                   <div className="space-y-4">
                     {analyticsData.userGrowth.map((data, index) => (
                       <div key={index} className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">{data.date}</span>
+                        <span className="text-sm text-[var(--text-muted)]">{data.date}</span>
                         <div className="flex items-center space-x-4">
                           <div className="flex-1 mx-4">
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                            <div className="w-full bg-[var(--dark)] border border-[var(--border)] rounded-full h-2">
                               <div
-                                className="bg-blue-600 h-2 rounded-full"
+                                className="bg-[var(--gold)] h-2 rounded-full"
                                 style={{ width: `${(data.users / analyticsData.totalUsers) * 100}%` }}
                               />
                             </div>
                           </div>
-                          <span className="text-sm text-gray-900 dark:text-white w-20 text-right">
+                          <span className="text-sm text-[var(--text)] w-20 text-right">
                             {formatNumber(data.users)}
                           </span>
-                          <span className="text-sm text-green-600 dark:text-green-400 w-20 text-right">
+                          <span className="text-sm text-green-500 w-20 text-right">
                             +{data.newUsers}
                           </span>
                         </div>
@@ -818,28 +818,28 @@ export default function EnterpriseFeatures({
                 </div>
 
                 {/* Revenue Growth */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Revenue Growth
                   </h3>
                   
                   <div className="space-y-4">
                     {analyticsData.revenueGrowth.map((data, index) => (
                       <div key={index} className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">{data.date}</span>
+                        <span className="text-sm text-[var(--text-muted)]">{data.date}</span>
                         <div className="flex items-center space-x-4">
                           <div className="flex-1 mx-4">
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                            <div className="w-full bg-[var(--dark)] border border-[var(--border)] rounded-full h-2">
                               <div
-                                className="bg-green-600 h-2 rounded-full"
+                                className="bg-green-500 h-2 rounded-full"
                                 style={{ width: `${(data.revenue / analyticsData.totalRevenue) * 100}%` }}
                               />
                             </div>
                           </div>
-                          <span className="text-sm text-gray-900 dark:text-white w-24 text-right">
+                          <span className="text-sm text-[var(--text)] w-24 text-right">
                             {formatCurrency(data.revenue)}
                           </span>
-                          <span className="text-sm text-blue-600 dark:text-blue-400 w-16 text-right">
+                          <span className="text-sm text-[var(--gold)] w-16 text-right">
                             {data.subscriptions}
                           </span>
                         </div>
@@ -849,25 +849,25 @@ export default function EnterpriseFeatures({
                 </div>
 
                 {/* Top Features */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Top Features
                   </h3>
                   
                   <div className="space-y-4">
                     {analyticsData.topFeatures.map((feature, index) => (
                       <div key={index} className="flex items-center justify-between">
-                        <span className="text-sm text-gray-900 dark:text-white">{feature.name}</span>
+                        <span className="text-sm text-[var(--text)]">{feature.name}</span>
                         <div className="flex items-center space-x-4">
                           <div className="flex-1 mx-4">
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                            <div className="w-full bg-[var(--dark)] border border-[var(--border)] rounded-full h-2">
                               <div
-                                className="bg-purple-600 h-2 rounded-full"
+                                className="bg-purple-500 h-2 rounded-full"
                                 style={{ width: `${(feature.usage / analyticsData.topFeatures[0].usage) * 100}%` }}
                               />
                             </div>
                           </div>
-                          <span className="text-sm text-gray-900 dark:text-white w-20 text-right">
+                          <span className="text-sm text-[var(--text)] w-20 text-right">
                             {formatNumber(feature.usage)}
                           </span>
                           <span className={`text-sm w-16 text-right ${
@@ -882,42 +882,42 @@ export default function EnterpriseFeatures({
                 </div>
 
                 {/* Feature Usage */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Feature Usage Details
                   </h3>
                   
                   <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                      <thead className="bg-gray-50 dark:bg-gray-900">
+                    <table className="min-w-full divide-y border border-[var(--border)] rounded-lg overflow-hidden">
+                      <thead className="bg-[var(--dark)]">
                         <tr>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">
                             Feature
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">
                             Total Usage
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">
                             Unique Users
                           </th>
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          <th className="px-6 py-3 text-left text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">
                             Avg per User
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                      <tbody className="bg-[var(--dark2)] divide-y divide-gray-200 dark:divide-gray-700">
                         {analyticsData.featureUsage.map((feature, index) => (
                           <tr key={index}>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--text)]">
                               {feature.feature}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--text)]">
                               {formatNumber(feature.usage)}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--text)]">
                               {formatNumber(feature.uniqueUsers)}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-[var(--text)]">
                               {Math.round(feature.usage / feature.uniqueUsers)}
                             </td>
                           </tr>
@@ -932,37 +932,37 @@ export default function EnterpriseFeatures({
             {activeTab === 'settings' && (
               <div className="space-y-6">
                 {/* Enterprise Settings */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-6">
                     Enterprise Settings
                   </h2>
                   
                   <div className="space-y-6">
                     {/* Plan Information */}
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Plan Information</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Plan Information</h3>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Company Name
                           </label>
                           <input
                             type="text"
                             value={currentSettings.companyName}
                             onChange={(e) => updateSettings({ companyName: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Plan Type
                           </label>
                           <select
                             value={currentSettings.plan}
                             onChange={(e) => updateSettings({ plan: e.target.value as any })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           >
                             <option value="free">Free</option>
                             <option value="pro">Pro</option>
@@ -974,54 +974,54 @@ export default function EnterpriseFeatures({
 
                     {/* Usage Limits */}
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Usage Limits</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Usage Limits</h3>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Max Users
                           </label>
                           <input
                             type="number"
                             value={currentSettings.maxUsers}
                             onChange={(e) => updateSettings({ maxUsers: parseInt(e.target.value) })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Max Projects
                           </label>
                           <input
                             type="number"
                             value={currentSettings.maxProjects}
                             onChange={(e) => updateSettings({ maxProjects: parseInt(e.target.value) })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Max Storage (GB)
                           </label>
                           <input
                             type="number"
                             value={currentSettings.maxStorage}
                             onChange={(e) => updateSettings({ maxStorage: parseInt(e.target.value) })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             API Rate Limit (/hour)
                           </label>
                           <input
                             type="number"
                             value={currentSettings.apiRateLimit}
                             onChange={(e) => updateSettings({ apiRateLimit: parseInt(e.target.value) })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
                       </div>
@@ -1029,7 +1029,7 @@ export default function EnterpriseFeatures({
 
                     {/* Features */}
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Features</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Features</h3>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {[
@@ -1050,7 +1050,7 @@ export default function EnterpriseFeatures({
                               onChange={(e) => updateSettings({ [feature.key]: e.target.checked })}
                               className="rounded text-gold focus:ring-gold"
                             />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">{feature.label}</span>
+                            <span className="text-sm text-[var(--text-muted)]">{feature.label}</span>
                           </label>
                         ))}
                       </div>
@@ -1058,17 +1058,17 @@ export default function EnterpriseFeatures({
 
                     {/* Data Management */}
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Data Management</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Data Management</h3>
                       
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Backup Frequency
                           </label>
                           <select
                             value={currentSettings.backupFrequency}
                             onChange={(e) => updateSettings({ backupFrequency: e.target.value as any })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           >
                             <option value="daily">Daily</option>
                             <option value="weekly">Weekly</option>
@@ -1077,21 +1077,21 @@ export default function EnterpriseFeatures({
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Retention Period (days)
                           </label>
                           <input
                             type="number"
                             value={currentSettings.retentionPeriod}
                             onChange={(e) => updateSettings({ retentionPeriod: parseInt(e.target.value) })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div className="flex items-end">
                           <button
                             onClick={generateComplianceReport}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium"
+                            className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] font-medium transition-all"
                           >
                             Generate Compliance Report
                           </button>
@@ -1106,18 +1106,18 @@ export default function EnterpriseFeatures({
             {activeTab === 'sso' && enableSSO && (
               <div className="space-y-6">
                 {/* SSO Configuration */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-6">
                     Single Sign-On (SSO) Configuration
                   </h2>
                   
                   <div className="space-y-6">
                     {/* SSO Providers */}
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">SSO Providers</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">SSO Providers</h3>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+                        <div className="border border-[var(--border)] rounded-lg p-4">
                           <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center space-x-3">
                               <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center">
@@ -1130,13 +1130,13 @@ export default function EnterpriseFeatures({
                               <span className="text-sm">Enable</span>
                             </label>
                           </div>
-                          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                          <div className="space-y-2 text-sm text-[var(--text-muted)]">
                             <div>
                               <label className="block text-xs mb-1">Client ID</label>
                               <input
                                 type="text"
                                 placeholder="Enter Google Client ID"
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                             <div>
@@ -1144,13 +1144,13 @@ export default function EnterpriseFeatures({
                               <input
                                 type="password"
                                 placeholder="Enter Google Client Secret"
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                           </div>
                         </div>
 
-                        <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+                        <div className="border border-[var(--border)] rounded-lg p-4">
                           <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center space-x-3">
                               <div className="w-8 h-8 bg-black rounded flex items-center justify-center">
@@ -1163,13 +1163,13 @@ export default function EnterpriseFeatures({
                               <span className="text-sm">Enable</span>
                             </label>
                           </div>
-                          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                          <div className="space-y-2 text-sm text-[var(--text-muted)]">
                             <div>
                               <label className="block text-xs mb-1">Tenant ID</label>
                               <input
                                 type="text"
                                 placeholder="Enter Azure Tenant ID"
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                             <div>
@@ -1177,13 +1177,13 @@ export default function EnterpriseFeatures({
                               <input
                                 type="text"
                                 placeholder="Enter Azure Client ID"
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                           </div>
                         </div>
 
-                        <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+                        <div className="border border-[var(--border)] rounded-lg p-4">
                           <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center space-x-3">
                               <div className="w-8 h-8 bg-purple-600 rounded flex items-center justify-center">
@@ -1196,13 +1196,13 @@ export default function EnterpriseFeatures({
                               <span className="text-sm">Enable</span>
                             </label>
                           </div>
-                          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                          <div className="space-y-2 text-sm text-[var(--text-muted)]">
                             <div>
                               <label className="block text-xs mb-1">Domain</label>
                               <input
                                 type="text"
                                 placeholder="Enter Okta Domain"
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                             <div>
@@ -1210,13 +1210,13 @@ export default function EnterpriseFeatures({
                               <input
                                 type="text"
                                 placeholder="Enter Okta Client ID"
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                           </div>
                         </div>
 
-                        <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4">
+                        <div className="border border-[var(--border)] rounded-lg p-4">
                           <div className="flex items-center justify-between mb-4">
                             <div className="flex items-center space-x-3">
                               <div className="w-8 h-8 bg-gray-600 rounded flex items-center justify-center">
@@ -1229,13 +1229,13 @@ export default function EnterpriseFeatures({
                               <span className="text-sm">Enable</span>
                             </label>
                           </div>
-                          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                          <div className="space-y-2 text-sm text-[var(--text-muted)]">
                             <div>
                               <label className="block text-xs mb-1">Identity Provider URL</label>
                               <input
                                 type="url"
                                 placeholder="Enter IdP URL"
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                             <div>
@@ -1243,7 +1243,7 @@ export default function EnterpriseFeatures({
                               <textarea
                                 placeholder="Enter X.509 Certificate"
                                 rows={3}
-                                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                                className="w-full px-2 py-1 border border-[var(--border)] rounded text-sm bg-[var(--dark)] text-[var(--text)] focus:ring-1 focus:ring-[var(--gold)]"
                               />
                             </div>
                           </div>
@@ -1253,15 +1253,15 @@ export default function EnterpriseFeatures({
 
                     {/* SSO Settings */}
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">SSO Settings</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">SSO Settings</h3>
                       
                       <div className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                               Default Role for SSO Users
                             </label>
-                            <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white">
+                            <select className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]">
                               <option value="user">User</option>
                               <option value="admin">Admin</option>
                               <option value="viewer">Viewer</option>
@@ -1269,13 +1269,13 @@ export default function EnterpriseFeatures({
                           </div>
 
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                               Session Duration (hours)
                             </label>
                             <input
                               type="number"
                               defaultValue="8"
-                              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                              className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             />
                           </div>
                         </div>
@@ -1283,28 +1283,28 @@ export default function EnterpriseFeatures({
                         <div className="space-y-2">
                           <label className="flex items-center space-x-2">
                             <input type="checkbox" className="rounded text-gold focus:ring-gold" />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                            <span className="text-sm text-[var(--text-muted)]">
                               Auto-provision new users
                             </span>
                           </label>
                           
                           <label className="flex items-center space-x-2">
                             <input type="checkbox" className="rounded text-gold focus:ring-gold" />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                            <span className="text-sm text-[var(--text-muted)]">
                               Require email verification
                             </span>
                           </label>
                           
                           <label className="flex items-center space-x-2">
                             <input type="checkbox" className="rounded text-gold focus:ring-gold" />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                            <span className="text-sm text-[var(--text-muted)]">
                               Enable Just-In-Time provisioning
                             </span>
                           </label>
                           
                           <label className="flex items-center space-x-2">
                             <input type="checkbox" className="rounded text-gold focus:ring-gold" />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                            <span className="text-sm text-[var(--text-muted)]">
                               Force SSO authentication
                             </span>
                           </label>
@@ -1314,18 +1314,18 @@ export default function EnterpriseFeatures({
 
                     {/* Test Configuration */}
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Test Configuration</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Test Configuration</h3>
                       
                       <div className="flex space-x-4">
-                        <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium">
+                        <button className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] font-medium transition-all">
                           Test SSO Connection
                         </button>
                         
-                        <button className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 font-medium">
+                        <button className="px-4 py-2 bg-[var(--gold)]/10 text-[var(--gold)] border border-[var(--gold)]/20 rounded-md hover:bg-[var(--gold)]/20 font-medium transition-all">
                           View Metadata
                         </button>
                         
-                        <button className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 font-medium">
+                        <button className="px-4 py-2 bg-[var(--dark)] text-[var(--text)] border border-[var(--border)] rounded-md hover:bg-[var(--mid)] font-medium transition-colors">
                           Download Certificate
                         </button>
                       </div>
@@ -1349,3 +1349,4 @@ export default function EnterpriseFeatures({
     </div>
   )
 }
+

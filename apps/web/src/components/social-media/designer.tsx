@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { Skeleton } from '@/components/ui/skeleton'
+import SocialPreviewCanvas from './preview-canvas'
 
 interface SocialMediaInput {
   content: string
@@ -148,12 +149,12 @@ const PLATFORM_ICONS = {
 }
 
 const PLATFORM_COLORS = {
-  instagram: 'bg-gradient-to-br from-purple-500 to-pink-500',
-  twitter: 'bg-blue-500',
-  linkedin: 'bg-blue-700',
-  facebook: 'bg-blue-600',
-  tiktok: 'bg-black',
-  pinterest: 'bg-red-600'
+  instagram: 'bg-black/80 border border-[var(--gold)]/20 backdrop-blur-sm',
+  twitter: 'bg-black/80 border border-[var(--gold)]/20 backdrop-blur-sm',
+  linkedin: 'bg-black/80 border border-[var(--gold)]/20 backdrop-blur-sm',
+  facebook: 'bg-black/80 border border-[var(--gold)]/20 backdrop-blur-sm',
+  tiktok: 'bg-black/80 border border-[var(--gold)]/20 backdrop-blur-sm',
+  pinterest: 'bg-black/80 border border-[var(--gold)]/20 backdrop-blur-sm'
 }
 
 export default function SocialMediaDesigner({ initialData }: { initialData?: any }) {
@@ -162,6 +163,38 @@ export default function SocialMediaDesigner({ initialData }: { initialData?: any
   const [docId, setDocId] = useState<string | null>(initialData?.id || null)
   const [generatedDesign, setGeneratedDesign] = useState<SocialMediaOutput | null>(initialData?.content || null)
   const { toast } = useToast()
+
+  // Global Command Bus for Agentic Orchestration
+  useEffect(() => {
+    const handleGlobalCommand = (e: any) => {
+      const { action, params } = e.detail || {}
+      if (!action) return
+
+      console.log(`[Social/Agentic] Executing: ${action}`, params)
+
+      switch (action) {
+        case 'generateDesign':
+        case 'generateSocial':
+          if (params?.context) {
+             setFormData(prev => ({ ...prev, content: params.context }))
+             // We can't easily trigger handleGenerate here unless it's hoisted, 
+             // but we can update the UI to show the intent was received
+             toast({ title: "Social Intent Received", description: `Drafting content for: ${params.context}` })
+          }
+          break
+        case 'changePlatform':
+          if (params?.platform) {
+            setFormData(prev => ({ ...prev, platform: params.platform }))
+          }
+          break
+        default:
+          console.warn(`[Social/Agentic] Action "${action}" not implemented for Social Studio.`)
+      }
+    }
+
+    window.addEventListener('designos-command', handleGlobalCommand)
+    return () => window.removeEventListener('designos-command', handleGlobalCommand)
+  }, [toast]) // No dependencies on handleGenerate yet as it's defined later
 
   const [formData, setFormData] = useState<SocialMediaInput>({
     content: '',
@@ -366,22 +399,25 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold flex items-center justify-center gap-2">
-          <Smartphone className="w-8 h-8 text-[var(--gold)]" />
-          Social Media Designer
+        <h1 className="text-4xl font-black flex items-center justify-center gap-3 tracking-tighter text-[var(--gold)]">
+          <Smartphone className="w-10 h-10" />
+          SOCIAL STUDIO
         </h1>
-        <p className="text-muted-foreground">
-          Create platform-optimized social media designs with AI-powered recommendations
+        <p className="text-[var(--text-muted)] text-sm tracking-widest uppercase">
+          World-Class AI Layout Engine & Platform Sync
         </p>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Input Form */}
-        <Card>
+        <Card className="bg-[var(--dark2)] border-[var(--border)]">
           <CardHeader>
-            <CardTitle>Design Parameters</CardTitle>
-            <CardDescription>
-              Configure your social media design for optimal engagement
+            <CardTitle className="text-xl font-bold flex items-center gap-2 text-[var(--gold)]">
+               <Palette className="w-5 h-5" />
+               Design DNA
+            </CardTitle>
+            <CardDescription className="text-[var(--text-muted)]">
+               Define the core parameters of your visual identity
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -544,7 +580,7 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
                       onChange={(e) => setNewColor(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleAddColor()}
                     />
-                    <Button onClick={handleAddColor} size="sm" disabled={!formData.brandGuidelines?.colors || formData.brandGuidelines.colors.length >= 5}>
+                    <Button onClick={handleAddColor} size="sm" className="bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)]" disabled={!formData.brandGuidelines?.colors || formData.brandGuidelines.colors.length >= 5}>
                       Add
                     </Button>
                   </div>
@@ -632,10 +668,20 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
             <Button
               onClick={handleGenerate}
               disabled={isGenerating || !formData.content.trim()}
-              className="w-full"
+              className="w-full bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)] font-black uppercase tracking-widest py-6 rounded-xl shadow-[0_0_20px_rgba(212,175,55,0.2)] transition-all hover:scale-[1.02] active:scale-95"
               size="lg"
             >
-              {isGenerating ? 'Generating Design...' : 'Generate Social Media Design'}
+              {isGenerating ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-[var(--dark)] border-t-transparent rounded-full animate-spin mr-3" />
+                  Generating Masterpiece...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-5 h-5 mr-3" />
+                  Generate Visual Layout
+                </>
+              )}
             </Button>
           </CardContent>
         </Card>
@@ -643,52 +689,46 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
         {/* Generated Design Output */}
         <div>
           {isGenerating ? (
-            <Card>
+            <Card className="bg-[var(--dark2)] border-[var(--border)] overflow-hidden">
               <CardHeader>
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-8 w-3/4 bg-[var(--dark1)]" />
+                <Skeleton className="h-4 w-1/2 bg-[var(--dark1)]" />
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className={`h-32 rounded-lg ${PLATFORM_COLORS[formData.platform as keyof typeof PLATFORM_COLORS]}`} />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-                <Skeleton className="h-4 w-4/5" />
+              <CardContent className="space-y-6">
+                <Skeleton className="h-64 w-full bg-[var(--dark1)] rounded-2xl" />
+                <div className="space-y-2">
+                   <Skeleton className="h-4 w-full bg-[var(--dark1)]" />
+                   <Skeleton className="h-4 w-5/6 bg-[var(--dark1)]" />
+                </div>
               </CardContent>
             </Card>
           ) : generatedDesign ? (
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+            <Card className="bg-[var(--dark2)] border-[var(--border)] overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between border-b border-[var(--border)] bg-[var(--dark1)]/30 backdrop-blur-md">
                 <div>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-xl font-bold text-[var(--gold)]">
                     <PlatformIcon className="w-5 h-5" />
                     {generatedDesign.design.title}
                   </CardTitle>
-                  <CardDescription>
-                    {generatedDesign.design.description}
-                  </CardDescription>
                 </div>
                 <div className="flex gap-2">
-                  <Button onClick={handleCopyDesign} size="sm" variant="outline">
-                    <Copy className="w-4 h-4 mr-2" />
+                  <Button onClick={handleCopyDesign} size="sm" variant="outline" className="border-[var(--border)] bg-[var(--dark2)] hover:bg-[var(--mid)] text-xs h-9">
+                    <Copy className="w-3.5 h-3.5 mr-2" />
                     Copy
                   </Button>
                   <Button 
                     onClick={handleSave} 
                     disabled={isSaving}
                     size="sm"
-                    variant="gradient"
-                    className="shadow-lg shadow-[var(--gold)]/10"
+                    variant="default"
+                    className="bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)] h-9 text-xs font-bold"
                   >
-                    {isSaving ? 'Saving...' : (
+                    {isSaving ? 'Syncing...' : (
                       <>
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        Save to Cloud
+                        <Sparkles className="w-3.5 h-3.5 mr-2" />
+                        Sync Cloud
                       </>
                     )}
-                  </Button>
-                  <Button size="sm">
-                    <Download className="w-4 h-4 mr-2" />
-                    Export
                   </Button>
                 </div>
               </CardHeader>
@@ -698,27 +738,24 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
                     <PlatformIcon className="w-3 h-3" />
                     {generatedDesign.design.platform}
                   </Badge>
-                  <Badge variant="outline">
+                  <Badge variant="outline" className="border-[var(--border)]">
                     {generatedDesign.design.type}
                   </Badge>
-                  <Badge variant="outline">
+                  <Badge variant="outline" className="border-[var(--border)]">
                     {generatedDesign.design.dimensions.width}×{generatedDesign.design.dimensions.height}
                   </Badge>
                 </div>
 
-                <Tabs defaultValue="overview" className="w-full">
-                  <TabsList className="grid w-full grid-cols-5">
-                    <TabsTrigger value="overview">Overview</TabsTrigger>
-                    <TabsTrigger value="visual">Visual</TabsTrigger>
-                    <TabsTrigger value="content">Content</TabsTrigger>
-                    <TabsTrigger value="assets">Assets</TabsTrigger>
-                    <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
+                <Tabs defaultValue="visual" className="w-full">
+                  <TabsList className="grid w-full grid-cols-4 bg-[var(--dark1)] p-1 rounded-xl">
+                    <TabsTrigger value="visual" className="text-xs data-[state=active]:bg-[var(--dark2)] data-[state=active]:text-[var(--gold)]">Preview</TabsTrigger>
+                    <TabsTrigger value="content" className="text-xs data-[state=active]:bg-[var(--dark2)] data-[state=active]:text-[var(--gold)]">Content</TabsTrigger>
+                    <TabsTrigger value="assets" className="text-xs data-[state=active]:bg-[var(--dark2)] data-[state=active]:text-[var(--gold)]">Assets</TabsTrigger>
+                    <TabsTrigger value="guidelines" className="text-xs data-[state=active]:bg-[var(--dark2)] data-[state=active]:text-[var(--gold)]">Specs</TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="overview" className="space-y-4">
-                    <div className={`h-48 rounded-lg ${PLATFORM_COLORS[generatedDesign.design.platform as keyof typeof PLATFORM_COLORS]} flex items-center justify-center text-white font-bold text-xl`}>
-                      <Smartphone className="w-16 h-16" />
-                    </div>
+                  <TabsContent value="visual" className="space-y-6 pt-6">
+                    <SocialPreviewCanvas design={generatedDesign} platform={formData.platform} />
 
                     <div>
                       <h3 className="font-semibold mb-2">Design Overview</h3>
@@ -1023,3 +1060,4 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
     </div>
   )
 }
+

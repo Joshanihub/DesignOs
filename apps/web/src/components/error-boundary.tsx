@@ -295,3 +295,4 @@ export function AsyncErrorBoundary({ children }: { children: ReactNode }) {
 
   return <>{children}</>
 }
+

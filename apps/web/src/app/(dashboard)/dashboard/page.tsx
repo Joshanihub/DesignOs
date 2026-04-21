@@ -678,11 +678,11 @@ function DashboardContent() {
                 {loading ? (
                   <SkeletonCanvas />
                 ) : (
-                  <div className="absolute inset-4 rounded-lg border border-[var(--border)] bg-white">
+                  <div className="absolute inset-4 rounded-lg border border-[var(--border)] bg-[var(--dark2)]">
                     {/* Project Canvas Content */}
                     <div 
                       className="w-full h-full"
-                      dangerouslySetInnerHTML={{ __html: projectData.htmlcontent || '<div class="p-8 text-center text-gray-500">Start designing your project</div>' }}
+                      dangerouslySetInnerHTML={{ __html: projectData.htmlcontent || '<div class="p-8 text-center text-[var(--text-muted)]">Start designing your project</div>' }}
                       role="img"
                       aria-label="Design canvas preview"
                     />
@@ -1220,3 +1220,4 @@ function DashboardContent() {
     </>
   )
 }
+

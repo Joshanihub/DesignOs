@@ -648,3 +648,4 @@ export function LayersPanel({ canvas, selectedObjects, onLayerSelect, onLayerUpd
     </div>
   )
 }
+

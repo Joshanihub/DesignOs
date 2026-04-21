@@ -281,3 +281,4 @@ export function FloatingOctahedron(props: Omit<FloatingPrimitiveProps, 'geometry
   return <FloatingPrimitive {...props} geometry="octahedron" />
 }
 // @ts-nocheck
+

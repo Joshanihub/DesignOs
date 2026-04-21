@@ -295,7 +295,7 @@ export default function OnboardingPage() {
                   <div key={field.id}>
                     <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                       {field.label}
-                      {field.required && <span className="text-red-400 ml-1">*</span>}
+                      {field.required && <span className="text-rose-400 ml-1">*</span>}
                     </label>
                     <Input
                       value={formData[field.id as keyof typeof formData]}
@@ -313,7 +313,7 @@ export default function OnboardingPage() {
                     <div key={field.id}>
                       <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                         {field.label}
-                        {field.required && <span className="text-red-400 ml-1">*</span>}
+                        {field.required && <span className="text-rose-400 ml-1">*</span>}
                       </label>
                       <Select 
                         value={formData[field.id as keyof typeof formData]} 
@@ -412,7 +412,7 @@ export default function OnboardingPage() {
                 className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0"
               >
                 {loading ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-[var(--dark)] border-t-transparent rounded-full animate-spin" />
                 ) : currentStep === steps.length - 1 ? (
                   <>
                     Complete Setup
@@ -432,3 +432,4 @@ export default function OnboardingPage() {
     </>
   )
 }
+

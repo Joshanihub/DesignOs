@@ -66,10 +66,10 @@ export function AestheticStyleSelector({
   // Get difficulty color
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
-      case 'beginner': return 'bg-green-500/20 text-green-400 border-green-500/30';
-      case 'intermediate': return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
-      case 'advanced': return 'bg-red-500/20 text-red-400 border-red-500/30';
-      default: return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
+       case 'beginner': return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+       case 'intermediate': return 'bg-[var(--gold)]/10 text-[var(--gold)] border-[var(--gold)]/20';
+       case 'advanced': return 'bg-rose-500/10 text-rose-400 border-rose-500/20';
+       default: return 'bg-[var(--dark)]/50 text-[var(--text-muted)] border-[var(--border)]';
     }
   };
 
@@ -131,7 +131,7 @@ export function AestheticStyleSelector({
             <div
               key={index}
               className="w-6 h-6 rounded border border-[var(--border)]"
-              style={{ backgroundColor: color.includes('gradient') ? '#667eea' : color }}
+              style={{ backgroundColor: color.includes('gradient') ? 'var(--gold)' : color }}
               title={color}
             />
           ))}
@@ -197,7 +197,7 @@ export function AestheticStyleSelector({
               <div key={index} className="text-center">
                 <div
                   className="w-8 h-8 rounded border border-[var(--border)] mb-1"
-                  style={{ backgroundColor: color.includes('gradient') ? '#667eea' : color }}
+                  style={{ backgroundColor: color.includes('gradient') ? 'var(--gold)' : color }}
                 />
                 <span className="text-xs text-[var(--text-muted)] truncate max-w-[60px] block">
                   {color.includes('gradient') ? 'gradient' : color}
@@ -336,3 +336,4 @@ export function AestheticStyleSelector({
     </div>
   );
 }
+

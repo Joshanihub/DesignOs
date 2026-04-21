@@ -111,11 +111,11 @@ export default function PropertyPanel({
       <motion.div
         initial={{ opacity: 0, x: 50 }}
         animate={{ opacity: 1, x: 0 }}
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4 w-80"
+        className="bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-4 w-80"
       >
         <div className="text-center py-8">
-          <div className="text-gray-400 text-lg mb-2">🎯</div>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">
+          <div className="text-[var(--text-muted)] text-lg mb-2">🎯</div>
+          <p className="text-[var(--text-muted)] text-sm">
             Select an element to view and edit its properties
           </p>
         </div>
@@ -127,15 +127,15 @@ export default function PropertyPanel({
     <motion.div
       initial={{ opacity: 0, x: 50 }}
       animate={{ opacity: 1, x: 0 }}
-      className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4 w-80"
+      className="bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-4 w-80"
     >
       <div className="space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h2 className="text-lg font-semibold text-[var(--text)]">
             Properties
           </h2>
-          <div className="text-sm text-gray-500 dark:text-gray-400">
+          <div className="text-sm text-[var(--text-muted)]">
             {selectedElements.length} {selectedElements.length === 1 ? 'element' : 'elements'} selected
           </div>
         </div>
@@ -157,7 +157,7 @@ export default function PropertyPanel({
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-gray-200 dark:border-gray-600">
+        <div className="flex border-b border-[var(--border)]">
           {(['properties', 'style', 'advanced'] as const).map(tab => (
             <button
               key={tab}
@@ -165,7 +165,7 @@ export default function PropertyPanel({
               className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${
                 activeTab === tab
                   ? 'text-gold border-b-2 border-gold'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                  : 'text-[var(--text-muted)] hover:text-gray-700 dark:hover:text-gray-300'
               }`}
             >
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -182,26 +182,26 @@ export default function PropertyPanel({
           >
             {/* Position */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Position
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">X</label>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">X</label>
                   <input
                     type="number"
                     value={localValues.x || 0}
                     onChange={(e) => handleValueChange('x', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                    className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Y</label>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">Y</label>
                   <input
                     type="number"
                     value={localValues.y || 0}
                     onChange={(e) => handleValueChange('y', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                    className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
                   />
                 </div>
               </div>
@@ -209,26 +209,26 @@ export default function PropertyPanel({
 
             {/* Size */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Size
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Width</label>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">Width</label>
                   <input
                     type="number"
                     value={localValues.width || 0}
                     onChange={(e) => handleValueChange('width', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                    className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Height</label>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">Height</label>
                   <input
                     type="number"
                     value={localValues.height || 0}
                     onChange={(e) => handleValueChange('height', Number(e.target.value))}
-                    className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                    className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
                   />
                 </div>
               </div>
@@ -236,7 +236,7 @@ export default function PropertyPanel({
 
             {/* Rotation */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Rotation
               </label>
               <div className="flex items-center space-x-2">
@@ -254,15 +254,15 @@ export default function PropertyPanel({
                   max="360"
                   value={localValues.rotation || 0}
                   onChange={(e) => handleValueChange('rotation', Number(e.target.value))}
-                  className="w-16 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                  className="w-16 px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
                 />
-                <span className="text-sm text-gray-500 dark:text-gray-400">°</span>
+                <span className="text-sm text-[var(--text-muted)]">°</span>
               </div>
             </div>
 
             {/* Opacity */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Opacity
               </label>
               <div className="flex items-center space-x-2">
@@ -282,7 +282,7 @@ export default function PropertyPanel({
                   step="0.1"
                   value={localValues.opacity || 1}
                   onChange={(e) => handleValueChange('opacity', Number(e.target.value))}
-                  className="w-16 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                  className="w-16 px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
                 />
               </div>
             </div>
@@ -296,7 +296,7 @@ export default function PropertyPanel({
                   onChange={(e) => handleValueChange('visible', e.target.checked)}
                   className="rounded"
                 />
-                <span className="text-sm text-gray-700 dark:text-gray-300">Visible</span>
+                <span className="text-sm text-[var(--text-muted)]">Visible</span>
               </label>
               
               <label className="flex items-center space-x-2">
@@ -306,7 +306,7 @@ export default function PropertyPanel({
                   onChange={(e) => handleValueChange('locked', e.target.checked)}
                   className="rounded"
                 />
-                <span className="text-sm text-gray-700 dark:text-gray-300">Locked</span>
+                <span className="text-sm text-[var(--text-muted)]">Locked</span>
               </label>
             </div>
           </motion.div>
@@ -321,20 +321,20 @@ export default function PropertyPanel({
           >
             {/* Background Color */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Background Color
               </label>
               <input
                 type="color"
                 value={localValues.style?.backgroundColor || '#000000'}
                 onChange={(e) => handleStyleChange('backgroundColor', e.target.value)}
-                className="w-full h-10 border border-gray-300 dark:border-gray-600 rounded cursor-pointer"
+                className="w-full h-10 border border-[var(--border)] rounded cursor-pointer"
               />
             </div>
 
             {/* Border */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Border
               </label>
               <div className="space-y-2">
@@ -342,42 +342,42 @@ export default function PropertyPanel({
                   type="color"
                   value={localValues.style?.borderColor || '#000000'}
                   onChange={(e) => handleStyleChange('borderColor', e.target.value)}
-                  className="w-full h-8 border border-gray-300 dark:border-gray-600 rounded cursor-pointer"
+                  className="w-full h-8 border border-[var(--border)] rounded cursor-pointer"
                 />
                 <input
                   type="number"
                   placeholder="Border width"
                   value={parseInt(localValues.style?.borderWidth?.toString() || '0') || 0}
                   onChange={(e) => handleStyleChange('borderWidth', `${e.target.value}px`)}
-                  className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                  className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
                 />
               </div>
             </div>
 
             {/* Border Radius */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Border Radius
               </label>
               <input
                 type="number"
                 value={parseInt(localValues.style?.borderRadius?.toString() || '0') || 0}
                 onChange={(e) => handleStyleChange('borderRadius', `${e.target.value}px`)}
-                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
               />
             </div>
 
             {/* Text Color (for text elements) */}
             {selectedElements.some(el => el.type === 'text') && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                   Text Color
                 </label>
                 <input
                   type="color"
                   value={localValues.style?.color || '#000000'}
                   onChange={(e) => handleStyleChange('color', e.target.value)}
-                  className="w-full h-10 border border-gray-300 dark:border-gray-600 rounded cursor-pointer"
+                  className="w-full h-10 border border-[var(--border)] rounded cursor-pointer"
                 />
               </div>
             )}
@@ -393,46 +393,46 @@ export default function PropertyPanel({
           >
             {/* Element ID */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Element ID
               </label>
               <input
                 type="text"
                 value={selectedElements[0]?.id || ''}
                 readOnly
-                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 text-sm"
+                className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] dark:bg-gray-700 text-[var(--text-muted)] text-sm"
               />
             </div>
 
             {/* Element Type */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Type
               </label>
               <input
                 type="text"
                 value={selectedElements[0]?.type || ''}
                 readOnly
-                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 text-sm"
+                className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] dark:bg-gray-700 text-[var(--text-muted)] text-sm"
               />
             </div>
 
             {/* Z-Index */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Z-Index
               </label>
               <input
                 type="number"
                 value={localValues.zIndex || 0}
                 onChange={(e) => handleValueChange('zIndex', Number(e.target.value))}
-                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
               />
             </div>
 
             {/* Tags */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Tags
               </label>
               <input
@@ -440,13 +440,13 @@ export default function PropertyPanel({
                 value={localValues.tags?.join(', ') || ''}
                 onChange={(e) => handleTagsChange(e.target.value.split(',').map(tag => tag.trim()).filter(Boolean))}
                 placeholder="Enter tags separated by commas"
-                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm"
+                className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm"
               />
             </div>
 
             {/* Notes */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Notes
               </label>
               <textarea
@@ -454,7 +454,7 @@ export default function PropertyPanel({
                 onChange={(e) => handleValueChange('notes', e.target.value)}
                 rows={3}
                 placeholder="Add notes about this element..."
-                className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm resize-none"
+                className="w-full px-2 py-1 border border-[var(--border)] rounded bg-[var(--dark2)] text-[var(--text)] text-sm resize-none"
               />
             </div>
           </motion.div>
@@ -463,3 +463,4 @@ export default function PropertyPanel({
     </motion.div>
   )
 }
+

@@ -197,7 +197,7 @@ export default function InfiniteCanvas() {
                 ? '0 0 20px rgba(255, 215, 0, 0.3)' 
                 : '0 0 10px rgba(0, 0, 0, 0.1)'
             }}
-            className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600"
+            className="bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)]"
           >
             {element.content || (
               <div className="p-4 text-center">
@@ -231,9 +231,9 @@ export default function InfiniteCanvas() {
                 ? '0 0 20px rgba(255, 215, 0, 0.3)' 
                 : '0 0 10px rgba(0, 0, 0, 0.1)'
             }}
-            className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4"
+            className="bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-4"
           >
-            <p className="text-gray-800 dark:text-gray-200 font-medium">
+            <p className="text-[var(--text)] font-medium">
               {element.content || 'Sample Text'}
             </p>
           </motion.div>
@@ -262,10 +262,10 @@ export default function InfiniteCanvas() {
                 ? '0 0 20px rgba(255, 215, 0, 0.3)' 
                 : '0 0 10px rgba(0, 0, 0, 0.1)'
             }}
-            className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden"
+            className="bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] overflow-hidden"
           >
-            <div className="w-full h-full bg-gray-200 dark:bg-gray-600 flex items-center justify-center">
-              <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-full h-full bg-[var(--dark2)] dark:bg-gray-600 flex items-center justify-center">
+              <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0l4.586 4.586M4 16l4.586 4.586a2 2 0 012.828 0l4.586-4.586M12 4l4 4 4 4 0 00-4-4" />
               </svg>
             </div>
@@ -299,7 +299,7 @@ export default function InfiniteCanvas() {
                 ? '0 0 20px rgba(255, 215, 0, 0.3)' 
                 : '0 0 10px rgba(0, 0, 0, 0.1)'
             }}
-            className="shadow-lg border border-gray-200 dark:border-gray-600"
+            className="shadow-lg border border-[var(--border)]"
           />
         )
       
@@ -309,16 +309,16 @@ export default function InfiniteCanvas() {
   }, [viewport, selectedElement, handleElementDrag])
   
   return (
-    <div className="w-full h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden relative">
+    <div className="w-full h-screen bg-[var(--dark)] dark:bg-gray-900 overflow-hidden relative">
       <SkipLink />
       <Navigation />
       {/* Canvas Controls */}
       <motion.div 
         initial={{ opacity: 0, y: -50 }}
         animate={{ opacity: 1, y: 0 }}
-        className="absolute top-4 left-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4 space-y-3"
+        className="absolute top-4 left-4 z-50 bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-4 space-y-3"
       >
-        <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <div className="text-sm font-medium text-[var(--text-muted)] mb-2">
           Canvas Controls
         </div>
         
@@ -356,14 +356,14 @@ export default function InfiniteCanvas() {
           </button>
         </div>
         
-        <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
-          <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+        <div className="pt-2 border-t border-[var(--border)]">
+          <div className="text-xs text-[var(--text-muted)] mb-1">
             Zoom: {Math.round(viewport.scale * 100)}%
           </div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">
+          <div className="text-xs text-[var(--text-muted)]">
             Position: ({Math.round(-viewport.x)}, {Math.round(-viewport.y)})
           </div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">
+          <div className="text-xs text-[var(--text-muted)]">
             Elements: {elements.length}
           </div>
         </div>
@@ -386,7 +386,7 @@ export default function InfiniteCanvas() {
             transform: `translate(${-viewport.x}px, ${-viewport.y}px)`,
             transformOrigin: '0 0'
           }}
-          className="relative bg-white dark:bg-gray-800 shadow-2xl"
+          className="relative bg-[var(--dark2)] shadow-2xl"
         >
           <AnimatePresence>
             {elements.map(element => (
@@ -412,3 +412,4 @@ export default function InfiniteCanvas() {
     </div>
   )
 }
+

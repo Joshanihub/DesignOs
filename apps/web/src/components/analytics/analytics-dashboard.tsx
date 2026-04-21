@@ -249,63 +249,63 @@ export function AnalyticsDashboard({ projectId, projectSlug }: AnalyticsDashboar
             Export
           </Button>
           
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={resetAnalytics}
-            className="text-red-400 border-red-400/50 hover:bg-red-500/20"
-          >
-            Reset
-          </Button>
+           <Button
+             variant="outline"
+             size="sm"
+             onClick={resetAnalytics}
+             className="text-rose-400 border-rose-400/50 hover:bg-rose-500/20"
+           >
+             Reset
+           </Button>
         </div>
       </div>
 
       {/* Real-time Stats */}
-      {realtimeStats && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="border-green-500/50 bg-green-500/10">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-green-400 font-medium">Current Visitors</p>
-                  <p className="text-2xl font-bold text-[var(--text)]">
-                    {realtimeStats.currentVisitors}
-                  </p>
-                </div>
-                <Activity className="w-8 h-8 text-green-400" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-blue-500/50 bg-blue-500/10">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-blue-400 font-medium">Active Sessions</p>
-                  <p className="text-2xl font-bold text-[var(--text)]">
-                    {realtimeStats.activeSessions}
-                  </p>
-                </div>
-                <Users className="w-8 h-8 text-blue-400" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-purple-500/50 bg-purple-500/10">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-purple-400 font-medium">Recent Views</p>
-                  <p className="text-2xl font-bold text-[var(--text)]">
-                    {formatNumber(realtimeStats.recentViews)}
-                  </p>
-                </div>
-                <Eye className="w-8 h-8 text-purple-400" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+       {realtimeStats && (
+         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+           <Card className="border-emerald-500/50 bg-emerald-500/10">
+             <CardContent className="p-6">
+               <div className="flex items-center justify-between">
+                 <div>
+                   <p className="text-sm text-emerald-400 font-medium">Current Visitors</p>
+                   <p className="text-2xl font-bold text-[var(--text)]">
+                     {realtimeStats.currentVisitors}
+                   </p>
+                 </div>
+                 <Activity className="w-8 h-8 text-emerald-400" />
+               </div>
+             </CardContent>
+           </Card>
+ 
+           <Card className="border-sky-500/50 bg-sky-500/10">
+             <CardContent className="p-6">
+               <div className="flex items-center justify-between">
+                 <div>
+                   <p className="text-sm text-sky-400 font-medium">Active Sessions</p>
+                   <p className="text-2xl font-bold text-[var(--text)]">
+                     {realtimeStats.activeSessions}
+                   </p>
+                 </div>
+                 <Users className="w-8 h-8 text-sky-400" />
+               </div>
+             </CardContent>
+           </Card>
+ 
+           <Card className="border-[var(--gold)]/50 bg-[var(--gold)]/10">
+             <CardContent className="p-6">
+               <div className="flex items-center justify-between">
+                 <div>
+                   <p className="text-sm text-[var(--gold)] font-medium">Recent Views</p>
+                   <p className="text-2xl font-bold text-[var(--text)]">
+                     {formatNumber(realtimeStats.recentViews)}
+                   </p>
+                 </div>
+                 <Eye className="w-8 h-8 text-[var(--gold)]" />
+               </div>
+             </CardContent>
+           </Card>
+         </div>
+       )}
 
       {/* Main Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -532,3 +532,4 @@ export function AnalyticsDashboard({ projectId, projectSlug }: AnalyticsDashboar
     </div>
   )
 }
+

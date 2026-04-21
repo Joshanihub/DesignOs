@@ -381,9 +381,9 @@ export default function LaunchInfrastructure({
         return 'text-red-600 dark:text-red-400'
       case 'deploying':
       case 'pending':
-        return 'text-blue-600 dark:text-blue-400'
+        return 'text-[var(--gold)] dark:text-blue-400'
       default:
-        return 'text-gray-600 dark:text-gray-400'
+        return 'text-[var(--text-muted)]'
     }
   }, [])
 
@@ -441,18 +441,18 @@ export default function LaunchInfrastructure({
   }, [announce])
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-[var(--dark)] dark:bg-gray-900">
       <SkipLink />
       <Navigation />
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div>
               <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
                 Launch Infrastructure & Monitoring
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-[var(--text-muted)]">
                 System monitoring, health checks, deployments, and alerting
               </p>
             </div>
@@ -466,13 +466,13 @@ export default function LaunchInfrastructure({
                     onChange={(e) => setAutoRefresh(e.target.checked)}
                     className="rounded text-gold focus:ring-gold"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Auto Refresh</span>
+                  <span className="text-sm text-[var(--text-muted)]">Auto Refresh</span>
                 </label>
                 
                 <select
                   value={refreshInterval}
                   onChange={(e) => setRefreshInterval(parseInt(e.target.value))}
-                  className="px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-sm dark:bg-gray-700 dark:text-white"
+                  className="px-2 py-1 border border-[var(--border)] rounded text-sm dark:bg-gray-700 dark:text-white"
                   disabled={!autoRefresh}
                 >
                   <option value={1000}>1s</option>
@@ -494,7 +494,7 @@ export default function LaunchInfrastructure({
       </div>
 
       {/* Tab Navigation */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex space-x-8" aria-label="Monitoring Tabs">
             {[
@@ -511,7 +511,7 @@ export default function LaunchInfrastructure({
                 className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab.id
                     ? 'border-gold text-gold'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-gray-700 hover:border-[var(--border)] dark:text-[var(--text-muted)] dark:hover:text-gray-300'
                 }`}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
               >
@@ -537,61 +537,61 @@ export default function LaunchInfrastructure({
               <div className="space-y-6">
                 {/* System Overview */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                  <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">System Uptime</h3>
+                      <h3 className="text-sm font-medium text-[var(--text-muted)]">System Uptime</h3>
                       <span className="text-2xl">⏱️</span>
                     </div>
                     <div className="text-2xl font-bold text-gray-900 dark:text-white">
                       {formatUptime(systemMetrics.uptime)}
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <div className="text-xs text-[var(--text-muted)] mt-1">
                       Last updated: {systemMetrics.lastUpdated.toLocaleTimeString()}
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                  <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">CPU Usage</h3>
+                      <h3 className="text-sm font-medium text-[var(--text-muted)]">CPU Usage</h3>
                       <span className="text-2xl">🖥️</span>
                     </div>
                     <div className="text-2xl font-bold text-gray-900 dark:text-white">
                       {systemMetrics.cpu.usage.toFixed(1)}%
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <div className="text-xs text-[var(--text-muted)] mt-1">
                       {systemMetrics.cpu.cores} cores • {systemMetrics.cpu.temperature.toFixed(1)}°C
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                  <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Memory Usage</h3>
+                      <h3 className="text-sm font-medium text-[var(--text-muted)]">Memory Usage</h3>
                       <span className="text-2xl">💾</span>
                     </div>
                     <div className="text-2xl font-bold text-gray-900 dark:text-white">
                       {systemMetrics.memory.percentage.toFixed(1)}%
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <div className="text-xs text-[var(--text-muted)] mt-1">
                       {formatBytes(systemMetrics.memory.used)} / {formatBytes(systemMetrics.memory.total)}
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                  <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Requests/sec</h3>
+                      <h3 className="text-sm font-medium text-[var(--text-muted)]">Requests/sec</h3>
                       <span className="text-2xl">📡</span>
                     </div>
                     <div className="text-2xl font-bold text-gray-900 dark:text-white">
                       {systemMetrics.network.requestsPerSecond}
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <div className="text-xs text-[var(--text-muted)] mt-1">
                       In: {formatBytes(systemMetrics.network.inbound)}/s • Out: {formatBytes(systemMetrics.network.outbound)}/s
                     </div>
                   </div>
                 </div>
 
                 {/* Active Alerts */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                       Active Alerts
@@ -603,7 +603,7 @@ export default function LaunchInfrastructure({
 
                   <div className="space-y-3">
                     {alerts.filter(a => !a.resolved).slice(0, 5).map(alert => (
-                      <div key={alert.id} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded">
+                      <div key={alert.id} className="flex items-center justify-between p-3 border border-[var(--border)] rounded">
                         <div className="flex items-center space-x-3">
                           <span className={`text-lg ${getStatusColor(alert.type)}`}>
                             {alert.type === 'error' ? '🚨' : alert.type === 'warning' ? '⚠️' : 'ℹ️'}
@@ -612,7 +612,7 @@ export default function LaunchInfrastructure({
                             <div className="text-sm font-medium text-gray-900 dark:text-white">
                               {alert.title}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                            <div className="text-xs text-[var(--text-muted)]">
                               {alert.service} • {alert.timestamp.toLocaleString()}
                             </div>
                           </div>
@@ -640,7 +640,7 @@ export default function LaunchInfrastructure({
                 </div>
 
                 {/* Recent Deployments */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                       Recent Deployments
@@ -649,12 +649,12 @@ export default function LaunchInfrastructure({
 
                   <div className="space-y-3">
                     {deployments.slice(0, 3).map(deployment => (
-                      <div key={deployment.id} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded">
+                      <div key={deployment.id} className="flex items-center justify-between p-3 border border-[var(--border)] rounded">
                         <div>
                           <div className="text-sm font-medium text-gray-900 dark:text-white">
                             {deployment.name}
                           </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                          <div className="text-xs text-[var(--text-muted)]">
                             {deployment.environment} • {deployment.deployedBy} • {deployment.deployedAt.toLocaleString()}
                           </div>
                         </div>
@@ -663,7 +663,7 @@ export default function LaunchInfrastructure({
                           <span className={`px-2 py-1 text-xs rounded ${getStatusColor(deployment.status)}`}>
                             {deployment.status}
                           </span>
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                          <span className="text-xs text-[var(--text-muted)]">
                             {deployment.version}
                           </span>
                         </div>
@@ -677,7 +677,7 @@ export default function LaunchInfrastructure({
             {activeTab === 'monitoring' && enableMonitoring && (
               <div className="space-y-6">
                 {/* System Metrics */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
                     System Metrics
                   </h2>
@@ -689,12 +689,12 @@ export default function LaunchInfrastructure({
                       <div className="space-y-4">
                         <div>
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">CPU Usage</span>
+                            <span className="text-sm text-[var(--text-muted)]">CPU Usage</span>
                             <span className="text-sm font-medium text-gray-900 dark:text-white">
                               {systemMetrics.cpu.usage.toFixed(1)}%
                             </span>
                           </div>
-                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div className="w-full bg-[var(--dark2)] dark:bg-gray-700 rounded-full h-2">
                             <div
                               className={`h-2 rounded-full ${
                                 systemMetrics.cpu.usage > 80 ? 'bg-red-600' :
@@ -708,12 +708,12 @@ export default function LaunchInfrastructure({
 
                         <div>
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">Memory Usage</span>
+                            <span className="text-sm text-[var(--text-muted)]">Memory Usage</span>
                             <span className="text-sm font-medium text-gray-900 dark:text-white">
                               {systemMetrics.memory.percentage.toFixed(1)}%
                             </span>
                           </div>
-                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div className="w-full bg-[var(--dark2)] dark:bg-gray-700 rounded-full h-2">
                             <div
                               className={`h-2 rounded-full ${
                                 systemMetrics.memory.percentage > 85 ? 'bg-red-600' :
@@ -727,12 +727,12 @@ export default function LaunchInfrastructure({
 
                         <div>
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">Disk Usage</span>
+                            <span className="text-sm text-[var(--text-muted)]">Disk Usage</span>
                             <span className="text-sm font-medium text-gray-900 dark:text-white">
                               {systemMetrics.disk.percentage.toFixed(1)}%
                             </span>
                           </div>
-                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div className="w-full bg-[var(--dark2)] dark:bg-gray-700 rounded-full h-2">
                             <div
                               className={`h-2 rounded-full ${
                                 systemMetrics.disk.percentage > 90 ? 'bg-red-600' :
@@ -751,42 +751,42 @@ export default function LaunchInfrastructure({
                       
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Requests/sec</span>
+                          <span className="text-sm text-[var(--text-muted)]">Requests/sec</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {systemMetrics.network.requestsPerSecond}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Inbound Traffic</span>
+                          <span className="text-sm text-[var(--text-muted)]">Inbound Traffic</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {formatBytes(systemMetrics.network.inbound)}/s
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Outbound Traffic</span>
+                          <span className="text-sm text-[var(--text-muted)]">Outbound Traffic</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {formatBytes(systemMetrics.network.outbound)}/s
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">DB Connections</span>
+                          <span className="text-sm text-[var(--text-muted)]">DB Connections</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {systemMetrics.database.connections}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Avg Query Time</span>
+                          <span className="text-sm text-[var(--text-muted)]">Avg Query Time</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {systemMetrics.database.queryTime.toFixed(1)}ms
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Cache Hit Rate</span>
+                          <span className="text-sm text-[var(--text-muted)]">Cache Hit Rate</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             {systemMetrics.database.cacheHitRate.toFixed(1)}%
                           </span>
@@ -801,14 +801,14 @@ export default function LaunchInfrastructure({
             {activeTab === 'health' && enableHealthChecks && (
               <div className="space-y-6">
                 {/* Health Checks */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
                     Service Health Checks
                   </h2>
 
                   <div className="space-y-4">
                     {healthChecks.map(check => (
-                      <div key={check.service} className="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-700 rounded">
+                      <div key={check.service} className="flex items-center justify-between p-4 border border-[var(--border)] rounded">
                         <div className="flex items-center space-x-4">
                           <div className={`w-3 h-3 rounded-full ${
                             check.status === 'healthy' ? 'bg-green-500' :
@@ -821,7 +821,7 @@ export default function LaunchInfrastructure({
                             <div className="text-sm font-medium text-gray-900 dark:text-white">
                               {check.service}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                            <div className="text-xs text-[var(--text-muted)]">
                               Response time: {check.responseTime}ms • Last check: {check.lastCheck.toLocaleTimeString()}
                             </div>
                             {check.error && (
@@ -847,7 +847,7 @@ export default function LaunchInfrastructure({
             {activeTab === 'deployments' && enableDeployments && (
               <div className="space-y-6">
                 {/* Deployment Management */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <div className="flex items-center justify-between mb-6">
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                       Deployment Management
@@ -863,13 +863,13 @@ export default function LaunchInfrastructure({
 
                   <div className="space-y-4">
                     {deployments.map(deployment => (
-                      <div key={deployment.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                      <div key={deployment.id} className="border border-[var(--border)] rounded-lg p-4">
                         <div className="flex items-center justify-between mb-4">
                           <div>
                             <h3 className="text-md font-medium text-gray-900 dark:text-white">
                               {deployment.name}
                             </h3>
-                            <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                            <div className="flex items-center space-x-4 text-sm text-[var(--text-muted)]">
                               <span className="capitalize">{deployment.environment}</span>
                               <span>{deployment.version}</span>
                               <span>{deployment.deployedBy}</span>
@@ -893,28 +893,28 @@ export default function LaunchInfrastructure({
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                           <div>
                             <span className="font-medium text-gray-900 dark:text-white">Branch:</span>
-                            <span className="text-gray-600 dark:text-gray-400 ml-2">{deployment.branch}</span>
+                            <span className="text-[var(--text-muted)] ml-2">{deployment.branch}</span>
                           </div>
                           <div>
                             <span className="font-medium text-gray-900 dark:text-white">Commit:</span>
-                            <span className="text-gray-600 dark:text-gray-400 ml-2">{deployment.commit}</span>
+                            <span className="text-[var(--text-muted)] ml-2">{deployment.commit}</span>
                           </div>
                           <div>
                             <span className="font-medium text-gray-900 dark:text-white">Build Time:</span>
-                            <span className="text-gray-600 dark:text-gray-400 ml-2">{deployment.metrics.buildTime}s</span>
+                            <span className="text-[var(--text-muted)] ml-2">{deployment.metrics.buildTime}s</span>
                           </div>
                           <div>
                             <span className="font-medium text-gray-900 dark:text-white">Deploy Time:</span>
-                            <span className="text-gray-600 dark:text-gray-400 ml-2">{deployment.metrics.deployTime}s</span>
+                            <span className="text-[var(--text-muted)] ml-2">{deployment.metrics.deployTime}s</span>
                           </div>
                         </div>
 
                         {deployment.features.length > 0 && (
-                          <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                          <div className="mt-4 pt-4 border-t border-[var(--border)]">
                             <div className="text-sm font-medium text-gray-900 dark:text-white mb-2">Features:</div>
                             <div className="flex flex-wrap gap-2">
                               {deployment.features.map((feature, index) => (
-                                <span key={index} className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-xs text-gray-600 dark:text-gray-400 rounded">
+                                <span key={index} className="px-2 py-1 bg-[var(--dark2)] dark:bg-gray-700 text-xs text-[var(--text-muted)] rounded">
                                   {feature}
                                 </span>
                               ))}
@@ -931,7 +931,7 @@ export default function LaunchInfrastructure({
             {activeTab === 'alerts' && enableAlerts && (
               <div className="space-y-6">
                 {/* Alert Management */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <div className="flex items-center justify-between mb-6">
                     <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                       Alert Management
@@ -941,7 +941,7 @@ export default function LaunchInfrastructure({
                       <span className="px-2 py-1 bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 rounded text-sm">
                         {alerts.filter(a => !a.resolved).length} Active
                       </span>
-                      <span className="px-2 py-1 bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200 rounded text-sm">
+                      <span className="px-2 py-1 bg-[var(--dark2)] text-gray-800 dark:bg-gray-700 dark:text-gray-200 rounded text-sm">
                         {alerts.filter(a => a.resolved).length} Resolved
                       </span>
                     </div>
@@ -949,7 +949,7 @@ export default function LaunchInfrastructure({
 
                   <div className="space-y-4">
                     {alerts.map(alert => (
-                      <div key={alert.id} className={`border ${alert.resolved ? 'border-gray-200 dark:border-gray-700 opacity-60' : 'border-gray-300 dark:border-gray-600'} rounded-lg p-4`}>
+                      <div key={alert.id} className={`border ${alert.resolved ? 'border-[var(--border)] opacity-60' : 'border-[var(--border)]'} rounded-lg p-4`}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center space-x-3">
                             <span className={`text-lg ${getStatusColor(alert.type)}`}>
@@ -959,7 +959,7 @@ export default function LaunchInfrastructure({
                               <h3 className="text-md font-medium text-gray-900 dark:text-white">
                                 {alert.title}
                               </h3>
-                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                              <div className="text-sm text-[var(--text-muted)]">
                                 {alert.service} • {alert.timestamp.toLocaleString()}
                               </div>
                             </div>
@@ -979,12 +979,12 @@ export default function LaunchInfrastructure({
                           </div>
                         </div>
 
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                        <p className="text-sm text-[var(--text-muted)] mb-3">
                           {alert.message}
                         </p>
 
                         <div className="flex items-center justify-between">
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                          <div className="text-xs text-[var(--text-muted)]">
                             Severity: <span className="capitalize">{alert.severity}</span>
                             {alert.acknowledged && ` • Acknowledged by ${alert.acknowledgedBy}`}
                             {alert.resolved && ` • Resolved by ${alert.resolvedBy}`}
@@ -1019,7 +1019,7 @@ export default function LaunchInfrastructure({
             {activeTab === 'performance' && enablePerformance && (
               <div className="space-y-6">
                 {/* Performance Monitoring */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
                     Performance Monitoring
                   </h2>
@@ -1030,28 +1030,28 @@ export default function LaunchInfrastructure({
                       
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">APM Status</span>
+                          <span className="text-sm text-[var(--text-muted)]">APM Status</span>
                           <span className="px-2 py-1 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 rounded text-xs">
                             Active
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Profiling</span>
+                          <span className="text-sm text-[var(--text-muted)]">Profiling</span>
                           <span className="px-2 py-1 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 rounded text-xs">
                             Enabled
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Distributed Tracing</span>
+                          <span className="text-sm text-[var(--text-muted)]">Distributed Tracing</span>
                           <span className="px-2 py-1 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 rounded text-xs">
                             Active
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Synthetic Monitoring</span>
+                          <span className="text-sm text-[var(--text-muted)]">Synthetic Monitoring</span>
                           <span className="px-2 py-1 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 rounded text-xs">
                             Running
                           </span>
@@ -1064,28 +1064,28 @@ export default function LaunchInfrastructure({
                       
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Avg Response Time</span>
+                          <span className="text-sm text-[var(--text-muted)]">Avg Response Time</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             125ms
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">95th Percentile</span>
+                          <span className="text-sm text-[var(--text-muted)]">95th Percentile</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             450ms
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Error Rate</span>
+                          <span className="text-sm text-[var(--text-muted)]">Error Rate</span>
                           <span className="text-sm font-medium text-green-600 dark:text-green-400">
                             0.12%
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          <span className="text-sm text-gray-600 dark:text-gray-400">Throughput</span>
+                          <span className="text-sm text-[var(--text-muted)]">Throughput</span>
                           <span className="text-sm font-medium text-gray-900 dark:text-white">
                             1,234 req/s
                           </span>
@@ -1112,3 +1112,4 @@ export default function LaunchInfrastructure({
     </div>
   )
 }
+

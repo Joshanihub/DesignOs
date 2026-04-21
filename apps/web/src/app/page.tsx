@@ -243,9 +243,11 @@ export default function HomePage() {
       isScrollingDown = currentScrollY > lastScrollY
       lastScrollY = currentScrollY
       
-      if (nav) {
-        nav.classList.toggle('scrolled', window.scrollY > 60)
-      }
+      // Throttle heavy DOM manipulations using requestAnimationFrame
+      requestAnimationFrame(() => {
+        if (nav) {
+          nav.classList.toggle('scrolled', window.scrollY > 60)
+        }
 
       // Cinematic scroll effects
       const scrollY = window.scrollY
@@ -327,9 +329,13 @@ export default function HomePage() {
           figureEyesRef.current.classList.remove('revealed')
         }
       }
-    }
+    })
+  }
 
-    window.addEventListener('scroll', handleScroll, { passive: true })
+    // Defer attaching scroll to let main thread breathe during load
+    const scrollTimer = setTimeout(() => {
+      window.addEventListener('scroll', handleScroll, { passive: true })
+    }, 1000)
 
     // Reveal animations
     const reveals = document.querySelectorAll('.reveal')
@@ -359,6 +365,7 @@ export default function HomePage() {
     }
 
     return () => {
+      clearTimeout(scrollTimer)
       window.removeEventListener('scroll', handleScroll)
     }
   }, [eyeContactTriggered])
@@ -1037,3 +1044,4 @@ export default function HomePage() {
     </div>
   )
 }
+

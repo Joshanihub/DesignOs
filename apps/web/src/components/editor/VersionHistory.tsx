@@ -308,7 +308,7 @@ export function VersionHistory({ canvas, projectData, onVersionRestore }: Versio
       case 'snapshot':
         return 'text-purple-400'
       default:
-        return 'text-gray-400'
+        return 'text-[var(--text-muted)]'
     }
   }
 
@@ -669,3 +669,4 @@ export function VersionHistory({ canvas, projectData, onVersionRestore }: Versio
     </div>
   )
 }
+

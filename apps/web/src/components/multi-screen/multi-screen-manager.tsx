@@ -155,31 +155,31 @@ export default function MultiScreenManager() {
   }, [journey, announce, generator])
   
   return (
-    <div className="w-full h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden">
+    <div className="w-full h-screen bg-[var(--dark)] dark:bg-gray-900 overflow-hidden">
       <SkipLink />
       <Navigation />
       {/* Control Panel */}
       <motion.div
         initial={{ opacity: 0, x: -300 }}
         animate={{ opacity: 1, x: 0 }}
-        className="absolute top-0 left-0 h-full w-80 bg-white dark:bg-gray-800 shadow-lg border-r border-gray-200 dark:border-gray-600 z-50 overflow-y-auto"
+        className="absolute top-0 left-0 h-full w-80 bg-[var(--dark2)] shadow-lg border-r border-[var(--border)] z-50 overflow-y-auto"
       >
         <div className="p-6 space-y-6">
-          <h1 className="text-xl font-bold text-gray-800 dark:text-gray-200 mb-6">
+          <h1 className="text-xl font-bold text-[var(--text)] mb-6">
             Multi-Screen Journey
           </h1>
           
           {/* Journey Generation */}
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Journey Description
               </label>
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="Describe the user journey you want to create..."
-                className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 resize-none"
+                className="w-full p-3 border border-[var(--border)] rounded-md bg-[var(--dark2)] text-[var(--text)] resize-none"
                 rows={4}
                 aria-label="Journey description"
               />
@@ -187,13 +187,13 @@ export default function MultiScreenManager() {
             
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                   Number of Screens
                 </label>
                 <select
                   value={screenCount}
                   onChange={(e) => setScreenCount(Number(e.target.value))}
-                  className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+                  className="w-full p-2 border border-[var(--border)] rounded-md bg-[var(--dark2)] text-[var(--text)]"
                   aria-label="Number of screens to generate"
                 >
                   <option value={3}>3 Screens</option>
@@ -204,13 +204,13 @@ export default function MultiScreenManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                   Target Platform
                 </label>
                 <select
                   value={targetPlatform}
                   onChange={(e) => setTargetPlatform(e.target.value as any)}
-                  className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+                  className="w-full p-2 border border-[var(--border)] rounded-md bg-[var(--dark2)] text-[var(--text)]"
                   aria-label="Target platform"
                 >
                   <option value="mobile">Mobile</option>
@@ -245,7 +245,7 @@ export default function MultiScreenManager() {
           
           {/* Journey Actions */}
           {journey && (
-            <div className="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-600">
+            <div className="space-y-3 pt-4 border-t border-[var(--border)]">
               <button
                 onClick={generateFlows}
                 disabled={isGenerating}
@@ -266,7 +266,7 @@ export default function MultiScreenManager() {
               
               <button
                 onClick={() => setShowFlows(!showFlows)}
-                className="w-full px-3 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors text-sm font-medium"
+                className="w-full px-3 py-2 bg-[var(--dark2)] dark:bg-gray-700 text-[var(--text-muted)] rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors text-sm font-medium"
                 aria-label={showFlows ? 'Hide flows' : 'Show flows'}
               >
                 {showFlows ? 'Hide Flows' : 'Show Flows'}
@@ -276,11 +276,11 @@ export default function MultiScreenManager() {
           
           {/* Journey Info */}
           {journey && (
-            <div className="pt-4 border-t border-gray-200 dark:border-gray-600">
-              <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <div className="pt-4 border-t border-[var(--border)]">
+              <h3 className="text-sm font-medium text-[var(--text-muted)] mb-2">
                 Journey Details
               </h3>
-              <div className="space-y-2 text-xs text-gray-600 dark:text-gray-400">
+              <div className="space-y-2 text-xs text-[var(--text-muted)]">
                 <p>Screens: {journey.screens.length}</p>
                 <p>Flows: {journey.flows.length}</p>
                 <p>Platform: {targetPlatform}</p>
@@ -291,7 +291,7 @@ export default function MultiScreenManager() {
       </motion.div>
       
       {/* Canvas Area */}
-      <div className="flex-1 ml-80 relative overflow-auto bg-gray-100 dark:bg-gray-800">
+      <div className="flex-1 ml-80 relative overflow-auto bg-[var(--dark2)] dark:bg-[var(--dark2)]">
         <div className="relative w-full h-full" style={{ minHeight: '2000px' }}>
           {/* Flow Connections */}
           {showFlows && journey && (
@@ -358,18 +358,18 @@ export default function MultiScreenManager() {
                 className="cursor-pointer"
                 onClick={() => handleCanvasClick(canvas)}
               >
-                <div className={`w-80 h-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border-2 transition-all ${
+                <div className={`w-80 h-56 bg-[var(--dark2)] rounded-lg shadow-lg border-2 transition-all ${
                   selectedScreen === canvas.screen.id
                     ? 'border-gold shadow-gold/20'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gold/50'
+                    : 'border-[var(--border)] hover:border-gold/50'
                 }`}>
                   {/* Screen Header */}
                   <div className={`px-3 py-2 border-b ${
                     selectedScreen === canvas.screen.id
                       ? 'border-gold bg-gold/10'
-                      : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700'
+                      : 'border-[var(--border)] bg-[var(--dark)] dark:bg-gray-700'
                   }`}>
-                    <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                    <h3 className="text-sm font-semibold text-[var(--text)]">
                       {canvas.screen.name}
                     </h3>
                     <span className={`ml-2 px-2 py-1 text-xs rounded ${
@@ -383,13 +383,13 @@ export default function MultiScreenManager() {
                   
                   {/* Screen Content */}
                   <div className="p-3">
-                    <div className="text-xs text-gray-600 dark:text-gray-400 mb-2">
+                    <div className="text-xs text-[var(--text-muted)] mb-2">
                       {canvas.screen.description}
                     </div>
                     
                     {/* Placeholder for screen elements */}
-                    <div className="bg-gray-100 dark:bg-gray-700 rounded p-4">
-                      <div className="text-center text-gray-500 dark:text-gray-400">
+                    <div className="bg-[var(--dark2)] dark:bg-gray-700 rounded p-4">
+                      <div className="text-center text-[var(--text-muted)]">
                         <div className="w-12 h-12 bg-gray-300 dark:bg-gray-600 rounded mx-auto mb-2"></div>
                         <p className="text-sm">Screen Content</p>
                         <p className="text-xs mt-1">Elements: {canvas.screen.elements.length}</p>
@@ -412,3 +412,4 @@ export default function MultiScreenManager() {
     </div>
   )
 }
+

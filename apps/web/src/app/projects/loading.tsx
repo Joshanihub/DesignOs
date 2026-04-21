@@ -82,3 +82,4 @@ export default function ProjectsLoading() {
     </div>
   )
 }
+

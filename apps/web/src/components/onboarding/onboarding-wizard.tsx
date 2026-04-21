@@ -689,3 +689,4 @@ onboardingSteps[2].component = PreferencesStep
 onboardingSteps[3].component = FirstProjectStep
 onboardingSteps[4].component = TeamStep
 onboardingSteps[5].component = ReadyStep
+

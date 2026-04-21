@@ -407,3 +407,4 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
     </Card>
   );
 };
+

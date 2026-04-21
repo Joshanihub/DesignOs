@@ -499,7 +499,7 @@ export default function CookieSettingsPage() {
                           aria-disabled={category.required}
                         >
                           <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                            className={`inline-block h-4 w-4 transform rounded-full bg-[var(--dark2)] transition-transform ${
                               cookie.enabled ? 'translate-x-6' : 'translate-x-1'
                             }`}
                           />
@@ -628,3 +628,4 @@ export default function CookieSettingsPage() {
     </div>
   )
 }
+

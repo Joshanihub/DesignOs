@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { Reorder, AnimatePresence, motion } from 'framer-motion'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -41,33 +41,33 @@ export interface EmailBlock {
 const BLOCK_TEMPLATES: Record<BlockType, EmailBlock> = {
   header: {
     id: '', type: 'header',
-    content: { src: '', alt: 'Logo', text: 'Brand Name' },
-    styles: { backgroundColor: '#ffffff', color: '#000000', padding: '20px', textAlign: 'center' }
+    content: { src: '', alt: 'Logo', text: 'DESIGNOS STUDIO' },
+    styles: { backgroundColor: '#0a0a0a', color: '#D4AF37', padding: '32px 20px', textAlign: 'center' }
   },
   hero: {
     id: '', type: 'hero',
-    content: { src: 'https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=600&auto=format&fit=crop', alt: 'Hero Image' },
-    styles: { backgroundColor: '#f0f0f0', padding: '0px', textAlign: 'center' }
+    content: { src: 'https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?q=80&w=1200&auto=format&fit=crop', alt: 'Hero Elevation' },
+    styles: { backgroundColor: '#0a0a0a', padding: '0px', textAlign: 'center' }
   },
   text: {
     id: '', type: 'text',
-    content: { text: 'Type your message here. Use this block for your main body paragraphs or descriptions.' },
-    styles: { backgroundColor: '#ffffff', color: '#333333', fontSize: '16px', padding: '20px', textAlign: 'left' }
+    content: { text: 'Elevate your communication with DesignOS. This high-fidelity email template is optimized for conversion and brand authority.' },
+    styles: { backgroundColor: '#0a0a0a', color: '#ffffff', fontSize: '16px', padding: '40px 60px', textAlign: 'center' }
   },
   button: {
     id: '', type: 'button',
-    content: { text: 'Click Here', url: 'https://example.com' },
-    styles: { backgroundColor: '#0066cc', color: '#ffffff', fontSize: '16px', padding: '12px 24px', borderRadius: '4px', textAlign: 'center' }
+    content: { text: 'LAUNCH PROJECT', url: '#' },
+    styles: { backgroundColor: '#D4AF37', color: '#000000', fontSize: '14px', padding: '16px 32px', borderRadius: '4px', textAlign: 'center' }
   },
   divider: {
     id: '', type: 'divider',
     content: {},
-    styles: { backgroundColor: '#e2e8f0', padding: '20px' }
+    styles: { backgroundColor: 'rgba(212,175,55,0.2)', padding: '40px 0px' }
   },
   footer: {
     id: '', type: 'footer',
-    content: { text: '© 2024 Your Brand. All rights reserved.\n123 Street Name, City, Country\nUnsubscribe | Privacy Policy' },
-    styles: { backgroundColor: '#f8fafc', color: '#64748b', fontSize: '12px', padding: '30px', textAlign: 'center' }
+    content: { text: '© 2026 DESIGNOS CREATIVE SUITE\nSent with antigravity speed.\nUnsubscribe | Terms of Service' },
+    styles: { backgroundColor: '#050505', color: '#888888', fontSize: '11px', padding: '60px 20px', textAlign: 'center' }
   }
 }
 
@@ -157,8 +157,8 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
         )
       case 'text':
         return (
-          <div style={{ padding: block.styles.padding, backgroundColor: block.styles.backgroundColor, textAlign: block.styles.textAlign }}>
-            <p style={{ color: block.styles.color, fontSize: block.styles.fontSize, margin: 0, lineHeight: '1.6' }}>
+          <div style={{ padding: block.styles.padding, backgroundColor: block.styles.backgroundColor, textAlign: block.styles.textAlign as any }}>
+            <p style={{ color: block.styles.color, fontSize: block.styles.fontSize, margin: 0, lineHeight: '1.8', letterSpacing: '0.025em' }}>
               {block.content.text?.split('\n').map((line, i) => <span key={i}>{line}<br/></span>)}
             </p>
           </div>
@@ -170,8 +170,8 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
               href={block.content.url} 
               style={{ 
                 display: 'inline-block', 
-                backgroundColor: block.styles.color === '#ffffff' && block.styles.backgroundColor !== '#ffffff' ? '#ffffff' : block.styles.color, 
-                color: block.styles.backgroundColor, 
+                backgroundColor: block.styles.backgroundColor, 
+                color: block.styles.color, 
                 padding: block.styles.padding, 
                 borderRadius: block.styles.borderRadius,
                 textDecoration: 'none',
@@ -187,8 +187,8 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
         )
       case 'divider':
         return (
-          <div style={{ padding: block.styles.padding, backgroundColor: '#ffffff' }}>
-            <div style={{ height: '1px', backgroundColor: block.styles.backgroundColor, width: '100%' }} />
+          <div style={{ padding: block.styles.padding, backgroundColor: 'transparent' }}>
+            <div style={{ height: '1px', backgroundColor: block.styles.backgroundColor || 'var(--border)', width: '100%' }} />
           </div>
         )
       case 'footer':
@@ -269,68 +269,69 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
 
 
   return (
-    <div className="flex h-[800px] bg-gray-50 border rounded-xl overflow-hidden mt-6">
+    <div className="flex h-[800px] bg-[var(--dark)] border border-[var(--border)] rounded-3xl overflow-hidden mt-8 shadow-2xl">
       
       {/* LEFT SIDEBAR: Draggable Blocks */}
-      <div className="w-64 bg-white border-r flex flex-col">
-        <div className="p-4 border-b font-medium flex items-center gap-2">
-          <LayoutTemplate className="w-4 h-4"/> 
-          Components
+      <div className="w-64 bg-[var(--dark2)] border-r border-[var(--border)] flex flex-col">
+        <div className="p-6 border-b border-[var(--border)]">
+          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)] flex items-center gap-2">
+            <LayoutTemplate className="w-4 h-4"/> 
+            BUILDER BLOCKS
+          </h3>
         </div>
-        <div className="p-4 flex-1 overflow-y-auto space-y-3">
-          <div draggable onDragStart={(e) => handleDragStart(e, 'header')} className="p-3 border rounded bg-gray-50 cursor-grab active:cursor-grabbing hover:border-blue-400 flex flex-col items-center gap-2 transition-colors">
-            <AlignLeft className="w-6 h-6 text-gray-500" />
-            <span className="text-xs font-medium">Header</span>
-          </div>
-          <div draggable onDragStart={(e) => handleDragStart(e, 'hero')} className="p-3 border rounded bg-gray-50 cursor-grab active:cursor-grabbing hover:border-blue-400 flex flex-col items-center gap-2 transition-colors">
-            <ImageIcon className="w-6 h-6 text-gray-500" />
-            <span className="text-xs font-medium">Hero Image</span>
-          </div>
-          <div draggable onDragStart={(e) => handleDragStart(e, 'text')} className="p-3 border rounded bg-gray-50 cursor-grab active:cursor-grabbing hover:border-blue-400 flex flex-col items-center gap-2 transition-colors">
-            <Type className="w-6 h-6 text-gray-500" />
-            <span className="text-xs font-medium">Text Block</span>
-          </div>
-          <div draggable onDragStart={(e) => handleDragStart(e, 'button')} className="p-3 border rounded bg-gray-50 cursor-grab active:cursor-grabbing hover:border-blue-400 flex flex-col items-center gap-2 transition-colors">
-            <InternalLink className="w-6 h-6 text-gray-500" />
-            <span className="text-xs font-medium">Button</span>
-          </div>
-          <div draggable onDragStart={(e) => handleDragStart(e, 'divider')} className="p-3 border rounded bg-gray-50 cursor-grab active:cursor-grabbing hover:border-blue-400 flex flex-col items-center gap-2 transition-colors">
-            <Minus className="w-6 h-6 text-gray-500" />
-            <span className="text-xs font-medium">Divider</span>
-          </div>
-          <div draggable onDragStart={(e) => handleDragStart(e, 'footer')} className="p-3 border rounded bg-gray-50 cursor-grab active:cursor-grabbing hover:border-blue-400 flex flex-col items-center gap-2 transition-colors">
-            <LayoutTemplate className="w-6 h-6 text-gray-500" />
-            <span className="text-xs font-medium">Footer</span>
-          </div>
+        <div className="p-6 flex-1 overflow-y-auto space-y-4 custom-scrollbar">
+          {[
+            { type: 'header', icon: <AlignLeft />, label: 'Header' },
+            { type: 'hero', icon: <ImageIcon />, label: 'Hero Section' },
+            { type: 'text', icon: <Type />, label: 'Typography' },
+            { type: 'button', icon: <InternalLink />, label: 'Action Button' },
+            { type: 'divider', icon: <Minus />, label: 'Separator' },
+            { type: 'footer', icon: <LayoutTemplate />, label: 'Footer' }
+          ].map((item) => (
+            <div 
+              key={item.type}
+              draggable 
+              onDragStart={(e) => handleDragStart(e, item.type as BlockType)} 
+              className="group p-4 bg-[var(--dark1)] border border-[var(--border)] rounded-2xl cursor-grab active:cursor-grabbing hover:border-[var(--gold)]/40 hover:bg-[var(--mid)] transition-all flex items-center gap-4 shadow-sm"
+            >
+              <div className="p-2 bg-[var(--dark2)] rounded-lg text-[var(--text-muted)] group-hover:text-[var(--gold)] transition-colors">
+                {React.cloneElement(item.icon as React.ReactElement<any>, { className: 'w-5 h-5' })}
+              </div>
+              <span className="text-xs font-bold uppercase tracking-wider">{item.label}</span>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* MIDDLE: Canvas area */}
-      <div className="flex-1 flex flex-col bg-gray-100">
-        <div className="h-14 border-b bg-white flex items-center justify-between px-4">
-          <span className="text-sm font-medium text-gray-500">Visual Editor</span>
+      <div className="flex-1 flex flex-col bg-[var(--dark)]">
+        <div className="h-16 border-b border-[var(--border)] bg-[var(--dark2)]/50 backdrop-blur-md flex items-center justify-between px-6">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleCopyCode}>
-              <Code className="w-4 h-4 mr-2"/> HTML
+            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+            <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">Live Rendering Engine</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={handleCopyCode} className="border-[var(--border)] hover:bg-[var(--mid)] h-9 px-4 rounded-lg text-xs font-bold">
+              <Code className="w-3.5 h-3.5 mr-2 text-[var(--gold)]"/> SOURCE
             </Button>
-            <Button variant="outline" size="sm" onClick={handleTestEmail}>
-              <Send className="w-4 h-4 mr-2"/> Send Test
+            <Button variant="outline" size="sm" onClick={handleTestEmail} className="border-[var(--border)] hover:bg-[var(--mid)] h-9 px-4 rounded-lg text-xs font-bold">
+              <Send className="w-3.5 h-3.5 mr-2 text-[var(--gold)]"/> DISPATCH
             </Button>
-            <Button size="sm" onClick={handleSave} disabled={isSaving}>
-              <Save className="w-4 h-4 mr-2" /> {isSaving ? "Saving..." : "Save Template"}
+            <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)] h-9 px-6 rounded-lg text-xs font-black shadow-[0_0_15px_rgba(212,175,55,0.2)]">
+              <Save className="w-3.5 h-3.5 mr-2" /> {isSaving ? "SYNCING..." : "SYNC CLOUD"}
             </Button>
           </div>
         </div>
         
         <div className="flex-1 overflow-y-auto p-8 relative">
           <div 
-            className="w-[600px] min-h-[500px] mx-auto bg-white shadow-xl isolate"
+            className="w-[600px] min-h-[500px] mx-auto bg-[var(--dark2)] shadow-xl isolate border border-[var(--border)]"
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >
             {blocks.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-200 m-8">
-                <LayoutTemplate className="w-12 h-12 mb-4 text-gray-300" />
+              <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)] border-2 border-dashed border-[var(--border)] m-8">
+                <LayoutTemplate className="w-12 h-12 mb-4 text-[var(--text-muted)]" />
                 <p>Drag blocks from the sidebar to start building.</p>
               </div>
             ) : (
@@ -341,14 +342,14 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
                       key={block.id} 
                       value={block}
                       onClick={() => setSelectedBlockId(block.id)}
-                      className={`relative group cursor-pointer transition-colors ${selectedBlockId === block.id ? 'ring-2 ring-blue-500 z-10' : 'hover:ring-1 hover:ring-gray-300'}`}
+                      className={`relative group cursor-pointer transition-all ${selectedBlockId === block.id ? 'ring-2 ring-[var(--gold)] z-10 scale-[1.01] shadow-2xl' : 'hover:ring-1 hover:ring-[var(--gold)]/20'}`}
                     >
                       {/* Hover Actions */}
                       <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-20">
-                        <button className="p-1.5 bg-white text-gray-600 rounded drop-shadow hover:text-blue-500" onClick={(e) => duplicateBlock(block, e)}>
+                        <button className="p-1.5 bg-[var(--dark2)] text-[var(--text)] rounded drop-shadow hover:text-[var(--gold)]" onClick={(e) => duplicateBlock(block, e)}>
                            <Copy className="w-3.5 h-3.5" />
                         </button>
-                        <button className="p-1.5 bg-white text-gray-600 rounded drop-shadow hover:text-red-500" onClick={(e) => deleteBlock(block.id, e)}>
+                        <button className="p-1.5 bg-[var(--dark2)] text-[var(--text)] rounded drop-shadow hover:text-red-500" onClick={(e) => deleteBlock(block.id, e)}>
                            <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -364,7 +365,7 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
       </div>
 
       {/* RIGHT SIDEBAR: Properties */}
-      <div className="w-80 bg-white border-l flex flex-col">
+      <div className="w-80 bg-[var(--dark2)] border-l flex flex-col">
         <div className="p-4 border-b font-medium">Properties Panel</div>
         <div className="p-4 flex-1 overflow-y-auto">
           {selectedBlock ? (
@@ -372,7 +373,7 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
               
               {/* Content Properties */}
               <div className="space-y-4">
-                <h4 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Content</h4>
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">Content</h4>
                 
                 {selectedBlock.content.text !== undefined && (
                   <div className="space-y-1">
@@ -414,11 +415,11 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
                 )}
               </div>
 
-              <div className="h-px bg-gray-200" />
+              <div className="h-px bg-[var(--dark2)]" />
 
               {/* Style Properties */}
               <div className="space-y-4">
-                <h4 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Styling</h4>
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">Styling</h4>
                 
                 {selectedBlock.styles.backgroundColor !== undefined && (
                   <div className="space-y-1">
@@ -489,7 +490,7 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
 
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center text-gray-400">
+            <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)]">
               <p className="text-sm">Select a block on the canvas to configure it.</p>
             </div>
           )}
@@ -498,3 +499,4 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
     </div>
   )
 }
+

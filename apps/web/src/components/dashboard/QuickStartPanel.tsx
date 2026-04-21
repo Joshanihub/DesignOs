@@ -215,3 +215,4 @@ export function QuickStartPanel({ onCreateProject }: QuickStartPanelProps) {
     </div>
   )
 }
+

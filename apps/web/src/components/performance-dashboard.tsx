@@ -80,10 +80,10 @@ export function PerformanceDashboard({ className }: PerformanceDashboardProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'excellent': return 'text-green-500'
-      case 'good': return 'text-blue-500'
+      case 'good': return 'text-[var(--gold)]'
       case 'warning': return 'text-yellow-500'
       case 'critical': return 'text-red-500'
-      default: return 'text-gray-500'
+      default: return 'text-[var(--text-muted)]'
     }
   }
 
@@ -441,3 +441,4 @@ export function PerformanceDashboard({ className }: PerformanceDashboardProps) {
     </div>
   )
 }
+

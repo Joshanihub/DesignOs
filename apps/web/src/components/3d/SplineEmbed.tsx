@@ -174,7 +174,7 @@ export function SplineGallery({ scenes, className = '', onSelect }: SplineGaller
             className={`p-4 rounded-lg border-2 transition-all ${
               selectedScene.id === scene.id
                 ? 'border-gold bg-gold/10'
-                : 'border-gray-700 hover:border-gray-600 bg-gray-800'
+                : 'border-gray-700 hover:border-gray-600 bg-[var(--dark2)]'
             }`}
           >
             <div className="aspect-video bg-gray-700 rounded mb-2 flex items-center justify-center">
@@ -185,13 +185,13 @@ export function SplineGallery({ scenes, className = '', onSelect }: SplineGaller
                   className="w-full h-full object-cover rounded"
                 />
               ) : (
-                <div className="text-gray-500 text-3xl">🎨</div>
+                <div className="text-[var(--text-muted)] text-3xl">🎨</div>
               )}
             </div>
             <div className="text-left">
               <div className="text-white font-medium text-sm">{scene.title}</div>
               {scene.description && (
-                <div className="text-gray-400 text-xs mt-1 line-clamp-2">
+                <div className="text-[var(--text-muted)] text-xs mt-1 line-clamp-2">
                   {scene.description}
                 </div>
               )}
@@ -361,3 +361,4 @@ export const extractSceneId = (url: string): string => {
     return url.split('/').pop() || url
   }
 }
+

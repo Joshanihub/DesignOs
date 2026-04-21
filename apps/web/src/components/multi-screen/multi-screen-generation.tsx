@@ -304,44 +304,44 @@ export default function MultiScreenGeneration({
   })
 
   return (
-    <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
+    <div className="p-6 bg-[var(--dark)] dark:bg-gray-900 min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
             Multi-Screen Design Generation
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-[var(--text-muted)]">
             Generate responsive designs for multiple screen sizes simultaneously
           </p>
         </div>
 
         {/* Controls */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+        <div className="bg-[var(--dark2)] rounded-lg shadow-lg p-6 mb-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Prompt Input */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Design Prompt
               </label>
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 placeholder="Describe the design you want to generate..."
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
                 rows={3}
               />
             </div>
 
             {/* Sync Mode */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Sync Mode
               </label>
               <select
                 value={syncMode}
                 onChange={(e) => setSyncMode(e.target.value as 'layout' | 'content' | 'style' | 'full')}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
               >
                 <option value="layout">Layout Only</option>
                 <option value="content">Content Only</option>
@@ -386,7 +386,7 @@ export default function MultiScreenGeneration({
 
             <button
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
+              className="px-4 py-2 border border-[var(--border)] rounded-md hover:bg-[var(--dark2)] dark:hover:bg-gray-700 font-medium"
             >
               {showAdvanced ? 'Hide Advanced' : 'Show Advanced'}
             </button>
@@ -401,7 +401,7 @@ export default function MultiScreenGeneration({
                 exit={{ opacity: 0, height: 0 }}
                 className="mt-4"
               >
-                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                <div className="w-full bg-[var(--dark2)] dark:bg-gray-700 rounded-full h-2">
                   <motion.div
                     className="bg-gold h-2 rounded-full"
                     style={{ width: `${generationProgress}%` }}
@@ -409,7 +409,7 @@ export default function MultiScreenGeneration({
                     animate={{ width: `${generationProgress}%` }}
                   />
                 </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                <p className="text-sm text-[var(--text-muted)] mt-2">
                   {Math.round(generationProgress)}% complete
                 </p>
               </motion.div>
@@ -424,7 +424,7 @@ export default function MultiScreenGeneration({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8"
+              className="bg-[var(--dark2)] rounded-lg shadow-lg p-6 mb-8"
             >
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
                 Advanced Options
@@ -439,7 +439,7 @@ export default function MultiScreenGeneration({
                       readOnly
                       className="rounded text-gold focus:ring-gold"
                     />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                    <span className="text-sm text-[var(--text-muted)]">
                       Enable Responsive Generation
                     </span>
                   </label>
@@ -453,14 +453,14 @@ export default function MultiScreenGeneration({
                       readOnly
                       className="rounded text-gold focus:ring-gold"
                     />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                    <span className="text-sm text-[var(--text-muted)]">
                       Enable AI Enhancement
                     </span>
                   </label>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                     Max Screens
                   </label>
                   <input
@@ -469,7 +469,7 @@ export default function MultiScreenGeneration({
                     readOnly
                     min="1"
                     max="10"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                    className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
                   />
                 </div>
               </div>
@@ -478,7 +478,7 @@ export default function MultiScreenGeneration({
         </AnimatePresence>
 
         {/* Screen Templates */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+        <div className="bg-[var(--dark2)] rounded-lg shadow-lg p-6 mb-8">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
             Add Screen Templates
           </h3>
@@ -488,12 +488,12 @@ export default function MultiScreenGeneration({
               <button
                 key={index}
                 onClick={() => addScreen(template)}
-                className="p-3 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 text-left"
+                className="p-3 border border-[var(--border)] rounded-md hover:bg-[var(--dark)] dark:hover:bg-gray-700 text-left"
               >
                 <div className="font-medium text-sm text-gray-900 dark:text-white">
                   {template.name}
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">
+                <div className="text-xs text-[var(--text-muted)]">
                   {template.width} × {template.height}
                 </div>
               </button>
@@ -502,7 +502,7 @@ export default function MultiScreenGeneration({
         </div>
 
         {/* Screens Grid */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+        <div className="bg-[var(--dark2)] rounded-lg shadow-lg p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
               Generated Screens ({screens.length}/{maxScreens})
@@ -520,7 +520,7 @@ export default function MultiScreenGeneration({
 
           {screens.length === 0 ? (
             <div className="text-center py-12">
-              <div className="text-gray-500 dark:text-gray-400 mb-4">
+              <div className="text-[var(--text-muted)] mb-4">
                 No screens generated yet
               </div>
               <button
@@ -551,7 +551,7 @@ export default function MultiScreenGeneration({
                       </div>
                     ) : (
                       <div className="p-2">
-                        <div className="text-xs text-gray-400 mb-1">
+                        <div className="text-xs text-[var(--text-muted)] mb-1">
                           {screen.type} • {screen.width}×{screen.height}
                         </div>
                         {screen.design && (
@@ -571,7 +571,7 @@ export default function MultiScreenGeneration({
                           e.stopPropagation()
                           updateScreen(screen.id, { scale: Math.min(1, screen.scale + 0.1) })
                         }}
-                        className="p-1 bg-white dark:bg-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-600"
+                        className="p-1 bg-[var(--dark2)] rounded hover:bg-[var(--dark2)] dark:hover:bg-gray-600"
                         title="Zoom in"
                       >
                         +
@@ -581,7 +581,7 @@ export default function MultiScreenGeneration({
                           e.stopPropagation()
                           updateScreen(screen.id, { scale: Math.max(0.1, screen.scale - 0.1) })
                         }}
-                        className="p-1 bg-white dark:bg-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-600"
+                        className="p-1 bg-[var(--dark2)] rounded hover:bg-[var(--dark2)] dark:hover:bg-gray-600"
                         title="Zoom out"
                       >
                         -
@@ -604,7 +604,7 @@ export default function MultiScreenGeneration({
                     <div className="font-medium text-sm text-gray-900 dark:text-white">
                       {screen.name}
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                    <div className="text-xs text-[var(--text-muted)]">
                       {screen.type} • {screen.width}×{screen.height}
                     </div>
                   </div>
@@ -626,3 +626,4 @@ export default function MultiScreenGeneration({
     </div>
   )
 }
+

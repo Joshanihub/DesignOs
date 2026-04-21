@@ -1304,7 +1304,7 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
               }}
             >
               <div
-                className="bg-white border border-[var(--border)] shadow-2xl transition-transform"
+                className="bg-[var(--dark2)] border border-[var(--border)] shadow-2xl transition-transform"
                 style={{
                   width: `${state.device.width}px`,
                   height: `${state.device.height}px`,
@@ -1751,3 +1751,4 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
     </div>
   )
 }
+

@@ -92,7 +92,7 @@ export const CanvasScreenCard: React.FC<CanvasScreenCardProps> = ({
       </div>
 
       {/* Screen Content - Scaling an iframe to prevent CSS leaks */}
-      <div className="flex-1 w-full bg-white overflow-hidden relative pointer-events-none">
+      <div className="flex-1 w-full bg-[var(--dark2)] overflow-hidden relative pointer-events-none">
         <iframe 
           title={screen.name}
           srcDoc={`<!DOCTYPE html><html><head><style>body{margin:0;overflow:hidden;}</style></head><body>${htmlContent}</body></html>`}
@@ -116,3 +116,4 @@ export const CanvasScreenCard: React.FC<CanvasScreenCardProps> = ({
     </motion.div>
   );
 };
+

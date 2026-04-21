@@ -34,7 +34,7 @@ export function useBillingData(): UseBillingDataReturn {
       setLoading(true)
       setError(null)
 
-      const response = await fetch('/api/stripe/products', {
+      const response = await fetch('/api/billing/products', {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',

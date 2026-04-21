@@ -454,8 +454,24 @@ export default function EnhancedVoiceCommands({
     initializeVoice()
   }, [settings.language, settings.autoStart, isWakeWordActive, isListening, announce])
   
-  // Process voice commands with pattern matching
-  const processVoiceCommand = useCallback((transcript: string, confidence: number) => {
+  // Text-to-speech feedback
+  const speakFeedback = useCallback((text: string) => {
+    if (!settings.audioFeedback || !synthesisRef.current) return
+    
+    // Cancel any ongoing speech
+    synthesisRef.current.cancel()
+    
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.rate = 1.0
+    utterance.pitch = 1.0
+    utterance.volume = 0.8
+    utterance.lang = settings.language
+    
+    synthesisRef.current.speak(utterance)
+  }, [settings.audioFeedback, settings.language])
+  
+  // Process voice commands with pattern matching and Agentic fallback
+  const processVoiceCommand = useCallback(async (transcript: string, confidence: number) => {
     setIsProcessing(true)
     const normalizedTranscript = transcript.toLowerCase().trim()
     
@@ -471,7 +487,7 @@ export default function EnhancedVoiceCommands({
       }
     }
     
-    // Try pattern matching first (more flexible)
+    // Try pattern matching first (more flexible, strict commands)
     let matched = false
     for (const pattern of voicePatterns) {
       const match = normalizedTranscript.match(pattern.pattern)
@@ -514,14 +530,60 @@ export default function EnhancedVoiceCommands({
       }
     }
     
+    // AGENTIC INTENT API FALLBACK: If command is not matched via Regex but satisfies threshold
     if (!matched && confidence >= settings.confidence) {
-      setFeedback('Command not recognized. Please try again.')
-      announce('Voice command not recognized')
+      setFeedback('Consulting AI Agent on Intent...')
+      
+      try {
+        const response = await fetch('/api/ai/voice-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transcript: normalizedTranscript })
+        })
+        
+        const data = await response.json()
+        
+        if (data.success && data.commands && data.commands.length > 0) {
+           setLastCommand(normalizedTranscript)
+           setCommandHistory(prev => [`[AI] ${normalizedTranscript}`, ...prev.slice(0, 9)])
+           setFeedback(`AI Execution: ${data.feedback}`)
+           
+           if (settings.audioFeedback) {
+             speakFeedback(data.feedback)
+           }
+           
+           // Loop through sequential agentic actions
+           data.commands.forEach((cmd: any, index: number) => {
+             setTimeout(() => {
+               // Standard Dispatch for all studio tools (3D, Canvas, Animation)
+               window.dispatchEvent(new CustomEvent('designos-command', { 
+                 detail: { action: cmd.action, params: cmd.params } 
+               }));
+
+               if (cmd.action === 'generateDesign' || cmd.action === 'improveDesign' || cmd.action === 'suggest') {
+                  onAICommand?.(cmd.action, cmd.params)
+               } else {
+                  onCanvasAction?.(cmd.action, cmd.params)
+               }
+             }, 500 * index)
+           })
+           
+        } else {
+           setFeedback(data.feedback || 'Command not recognized by Agent. Please try again.')
+           announce('Voice command not recognized')
+           if (settings.audioFeedback && data.feedback) {
+              speakFeedback(data.feedback)
+           }
+        }
+      } catch (e) {
+        setFeedback('AI Agent processing failed. Please check network.')
+      }
+
       setIsProcessing(false)
     } else if (!matched) {
       setIsProcessing(false)
     }
-  }, [voicePatterns, voiceCommands, settings.confidence, settings.wakeWord, isWakeWordActive, announce])
+  }, [voicePatterns, voiceCommands, settings.confidence, settings.wakeWord, isWakeWordActive, announce, settings.audioFeedback, speakFeedback, onAICommand, onCanvasAction])
   
   // Toggle voice listening
   const toggleListening = useCallback(() => {
@@ -540,22 +602,6 @@ export default function EnhancedVoiceCommands({
     }
   }, [isListening, isSupported, announce])
   
-  // Text-to-speech feedback
-  const speakFeedback = useCallback((text: string) => {
-    if (!settings.audioFeedback || !synthesisRef.current) return
-    
-    // Cancel any ongoing speech
-    synthesisRef.current.cancel()
-    
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 1.0
-    utterance.pitch = 1.0
-    utterance.volume = 0.8
-    utterance.lang = settings.language
-    
-    synthesisRef.current.speak(utterance)
-  }, [settings.audioFeedback, settings.language])
-  
   // Manual command execution
   const executeCommand = useCallback((commandId: string) => {
     const command = voiceCommands.find(cmd => cmd.id === commandId)
@@ -564,9 +610,36 @@ export default function EnhancedVoiceCommands({
       setCommandHistory(prev => [command.command, ...prev.slice(0, 9)])
       setFeedback(`Executing: ${command.description}`)
       announce(`Manual command: ${command.description}`)
+      
+      // Dispatch for global orchestration
+      window.dispatchEvent(new CustomEvent('designos-command', { 
+        detail: { action: command.id.includes('zoom') ? command.id.replace(/-/g, '') : command.id, params: {} } 
+      }));
+      
       command.action()
     }
   }, [voiceCommands, announce])
+
+  // Acoustic Wave Visualizer Component (Modern World Feature)
+  const VoiceVisualizer = () => (
+    <div className="flex items-end gap-1 h-8 px-4">
+      {[...Array(12)].map((_, i) => (
+        <motion.div
+          key={i}
+          animate={{ 
+            height: isListening ? [8, Math.random() * 24 + 8, 8] : 4 
+          }}
+          transition={{ 
+            duration: 0.5, 
+            repeat: Infinity, 
+            delay: i * 0.05,
+            ease: "easeInOut"
+          }}
+          className="w-1 bg-[var(--gold)] rounded-full opacity-60"
+        />
+      ))}
+    </div>
+  );
   
   // Update settings
   const updateSetting = useCallback((key: keyof VoiceSettings, value: any) => {
@@ -586,13 +659,13 @@ export default function EnhancedVoiceCommands({
   }, [])
   
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-6 max-w-4xl mx-auto">
+    <div className="bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
+          <h2 className="text-xl font-semibold text-[var(--text)]">
             Enhanced Voice Commands
           </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-[var(--text-muted)] mt-1">
             Control your designs with natural voice commands
           </p>
         </div>
@@ -600,10 +673,10 @@ export default function EnhancedVoiceCommands({
         <div className="flex items-center space-x-3">
           <button
             onClick={() => setShowSettings(!showSettings)}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors"
+            className="p-2 hover:bg-[var(--dark2)] dark:hover:bg-gray-700 rounded-md transition-colors"
             aria-label="Voice settings"
           >
-            <svg className="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
@@ -611,10 +684,10 @@ export default function EnhancedVoiceCommands({
           
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors"
+            className="p-2 hover:bg-[var(--dark2)] dark:hover:bg-gray-700 rounded-md transition-colors"
             aria-label="Command history"
           >
-            <svg className="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </button>
@@ -630,19 +703,15 @@ export default function EnhancedVoiceCommands({
                   ? 'bg-red-500 hover:bg-red-600 text-white' 
                   : isProcessing
                   ? 'bg-yellow-500 text-white cursor-not-allowed'
-                  : 'bg-gold hover:bg-gold/90 text-white'
+                  : 'bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)]'
               }`}
               aria-label={isListening ? 'Stop voice commands' : 'Start voice commands'}
             >
               {isListening ? (
-                <span className="flex items-center">
-                  <motion.div
-                    animate={{ scale: [1, 1.2, 1] }}
-                    transition={{ duration: 1, repeat: Infinity }}
-                    className="w-3 h-3 bg-white rounded-full mr-2"
-                  />
-                  Listening
-                </span>
+                <div className="flex items-center">
+                  <VoiceVisualizer />
+                  <span className="ml-2">Listening...</span>
+                </div>
               ) : isProcessing ? (
                 <span className="flex items-center">
                   <motion.div
@@ -650,14 +719,14 @@ export default function EnhancedVoiceCommands({
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                     className="w-3 h-3 border-2 border-white border-t-transparent rounded-full mr-2"
                   />
-                  Processing
+                  Reasoning...
                 </span>
               ) : (
                 'Start Voice Control'
               )}
             </motion.button>
           ) : (
-            <div className="px-4 py-2 bg-gray-300 text-gray-600 rounded-md font-medium">
+            <div className="px-4 py-2 bg-gray-300 text-[var(--text)] rounded-md font-medium">
               Not Supported
             </div>
           )}
@@ -671,21 +740,21 @@ export default function EnhancedVoiceCommands({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg"
+            className="mb-6 p-4 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-lg"
           >
-            <h3 className="text-lg font-medium text-gray-800 dark:text-gray-200 mb-4">
+            <h3 className="text-lg font-medium text-[var(--text)] mb-4">
               Voice Settings
             </h3>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                   Language
                 </label>
                 <select
                   value={settings.language}
                   onChange={(e) => updateSetting('language', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                  className="w-full px-3 py-2 border border-[var(--border)] rounded-md bg-[var(--dark2)] text-[var(--text)]"
                 >
                   <option value="en-US">English (US)</option>
                   <option value="en-GB">English (UK)</option>
@@ -697,7 +766,7 @@ export default function EnhancedVoiceCommands({
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                   Confidence Threshold: {Math.round(settings.confidence * 100)}%
                 </label>
                 <input
@@ -712,7 +781,7 @@ export default function EnhancedVoiceCommands({
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                   Wake Word
                 </label>
                 <input
@@ -720,7 +789,7 @@ export default function EnhancedVoiceCommands({
                   value={settings.wakeWord || ''}
                   onChange={(e) => updateSetting('wakeWord', e.target.value)}
                   placeholder="e.g., DesignOS"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                  className="w-full px-3 py-2 border border-[var(--border)] rounded-md bg-[var(--dark2)] text-[var(--text)]"
                 />
               </div>
               
@@ -732,7 +801,7 @@ export default function EnhancedVoiceCommands({
                     onChange={(e) => updateSetting('autoStart', e.target.checked)}
                     className="rounded"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Auto-restart</span>
+                  <span className="text-sm text-[var(--text-muted)]">Auto-restart</span>
                 </label>
                 
                 <label className="flex items-center space-x-2">
@@ -742,7 +811,7 @@ export default function EnhancedVoiceCommands({
                     onChange={(e) => updateSetting('visualFeedback', e.target.checked)}
                     className="rounded"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Visual feedback</span>
+                  <span className="text-sm text-[var(--text-muted)]">Visual feedback</span>
                 </label>
                 
                 <label className="flex items-center space-x-2">
@@ -752,7 +821,7 @@ export default function EnhancedVoiceCommands({
                     onChange={(e) => updateSetting('audioFeedback', e.target.checked)}
                     className="rounded"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Audio feedback</span>
+                  <span className="text-sm text-[var(--text-muted)]">Audio feedback</span>
                 </label>
               </div>
             </div>
@@ -767,10 +836,10 @@ export default function EnhancedVoiceCommands({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg"
+            className="mb-6 p-4 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-lg"
           >
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-lg font-medium text-gray-800 dark:text-gray-200">
+              <h3 className="text-lg font-medium text-[var(--text)]">
                 Command History
               </h3>
               <button
@@ -786,14 +855,14 @@ export default function EnhancedVoiceCommands({
                 {commandHistory.map((command, index) => (
                   <div
                     key={index}
-                    className="p-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded text-sm text-gray-700 dark:text-gray-300"
+                    className="p-2 bg-[var(--dark2)] border border-[var(--border)] rounded text-sm text-[var(--text-muted)]"
                   >
                     {command}
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-[var(--text-muted)]">
                 No commands executed yet
               </p>
             )}
@@ -817,9 +886,9 @@ export default function EnhancedVoiceCommands({
       
       {/* Last Command */}
       {lastCommand && (
-        <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
-          <p className="text-sm text-gray-600 dark:text-gray-300">
-            Last command: <span className="font-medium text-gray-800 dark:text-gray-200">{lastCommand}</span>
+        <div className="mb-4 p-3 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-lg">
+          <p className="text-sm text-[var(--text-muted)]">
+            Last command: <span className="font-medium text-[var(--text)]">{lastCommand}</span>
           </p>
         </div>
       )}
@@ -831,24 +900,23 @@ export default function EnhancedVoiceCommands({
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="mb-4 p-4 bg-gold/10 dark:bg-gold/5 border border-gold/30 rounded-lg"
+            className="mb-4 p-4 bg-[var(--gold)]/10 border border-[var(--gold)]/30 rounded-lg"
           >
-            <p className="text-sm text-gold/80 dark:text-gold/60">
-              {isWakeWordActive ? (
-                <span className="font-medium text-gold dark:text-gold/40">Wake word active - listening for commands...</span>
-              ) : (
-                <>
-                  Listening: <span className="font-medium text-gold dark:text-gold/40">{interimTranscript || transcript || '...'}</span>
-                </>
-              )}
+            <p className="text-sm text-[var(--gold)]/80">
+              <span className="font-medium text-[var(--gold)]">Wake word active - listening for commands...</span>
             </p>
+            {transcript && (
+              <p className="text-xs text-[var(--text-muted)] mt-1">
+                Listening: <span className="font-medium text-[var(--gold)]">{interimTranscript || transcript || '...'}</span>
+              </p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
       
       {/* Available Commands */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-800 dark:text-gray-200">
+        <h3 className="text-lg font-medium text-[var(--text)]">
           Available Commands
         </h3>
         
@@ -859,26 +927,26 @@ export default function EnhancedVoiceCommands({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => executeCommand(command.id)}
-              className="p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-left hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+              className="p-3 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-lg text-left hover:bg-[var(--dark2)] dark:hover:bg-gray-600 transition-colors"
               aria-label={`Execute command: ${command.description}`}
             >
               <div className="flex items-start space-x-2">
                 <div className={`w-2 h-2 rounded-full mt-1 ${
-                  command.category === 'design' ? 'bg-gold' :
+                  command.category === 'design' ? 'bg-[var(--gold)]' :
                   command.category === 'navigation' ? 'bg-blue-500' :
                   command.category === 'editing' ? 'bg-red-500' :
                   command.category === 'export' ? 'bg-green-500' :
                   'bg-purple-500'
                 }`}></div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                  <p className="text-sm font-medium text-[var(--text)]">
                     {command.command}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
                     {command.description}
                   </p>
                   {command.examples && (
-                    <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                    <p className="text-xs text-[var(--text-muted)] dark:text-[var(--text-muted)] mt-1">
                       e.g., "{command.examples[0]}"
                     </p>
                   )}
@@ -890,11 +958,11 @@ export default function EnhancedVoiceCommands({
       </div>
       
       {/* Natural Language Examples */}
-      <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
-        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+      <div className="mt-6 p-4 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-lg">
+        <h4 className="text-sm font-medium text-[var(--text-muted)] mb-3">
           Natural Language Examples:
         </h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-gray-600 dark:text-gray-400">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-[var(--text-muted)]">
           <div>• "Add a blue button in the center"</div>
           <div>• "Move the selected element up"</div>
           <div>• "Make the text bigger and red"</div>
@@ -907,11 +975,11 @@ export default function EnhancedVoiceCommands({
       </div>
       
       {/* Instructions */}
-      <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
-        <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+      <div className="mt-6 p-4 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-lg">
+        <h4 className="text-sm font-medium text-[var(--text-muted)] mb-3">
           Voice Control Tips:
         </h4>
-        <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+        <ul className="text-xs text-[var(--text-muted)] space-y-1">
           <li>• Speak clearly and naturally</li>
           <li>• Use natural language like "add a blue button" or "move this up"</li>
           <li>• Works best in quiet environments</li>
@@ -960,4 +1028,5 @@ interface SpeechRecognitionErrorEvent {
   error: string
   message?: string
 }
+
 

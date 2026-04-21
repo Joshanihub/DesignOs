@@ -213,9 +213,9 @@ export function ThreeDComponentLibrary({ onComponentSelect }: ThreeDComponentLib
 
           {/* Component Description */}
           {currentComponent && (
-            <div className="p-3 bg-gray-50 rounded-lg">
+            <div className="p-3 bg-[var(--dark)] rounded-lg">
               <h4 className="font-medium mb-2">{currentComponent.name}</h4>
-              <p className="text-sm text-gray-600">{currentComponent.description}</p>
+              <p className="text-sm text-[var(--text)]">{currentComponent.description}</p>
             </div>
           )}
 
@@ -303,3 +303,4 @@ export default function ThreeDComponents() {
 }
 
 // @ts-nocheck
+

@@ -7,6 +7,7 @@ import { GlobalLoadingIndicator } from '@/components/loading/global-loading-indi
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { AuthProvider } from '@/components/providers/auth-provider'
+import { GlobalAgentOverlay } from '@/components/ai/global-agent-overlay'
 
 // Fallback font stack to handle offline environment and stop DNS hangs
 const systemFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
@@ -32,6 +33,7 @@ export default function RootLayout({
             <NavigationRequestCanceller />
             <GlobalLoadingIndicator />
             {children}
+            <GlobalAgentOverlay />
             <Toaster />
           </AuthProvider>
           <Analytics />
@@ -41,3 +43,4 @@ export default function RootLayout({
     </html>
   )
 }
+

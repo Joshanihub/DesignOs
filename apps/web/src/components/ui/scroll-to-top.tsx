@@ -44,7 +44,7 @@ export function ScrollToTop() {
   return (
     <button
       onClick={scrollToTop}
-      className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 bg-gold/90 hover:bg-gold text-dark backdrop-blur-sm rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-gold/50 focus:ring-offset-2 focus:ring-offset-dark"
+      className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 bg-[var(--gold)] text-[var(--dark)] backdrop-blur-sm rounded-full shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-[var(--gold)]/50 focus:ring-offset-2 focus:ring-offset-[var(--dark)]"
       aria-label="Scroll to top of page"
       title="Scroll to top"
     >
@@ -53,3 +53,4 @@ export function ScrollToTop() {
     </button>
   )
 }
+

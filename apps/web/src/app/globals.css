@@ -5,6 +5,61 @@
 
 /* ── IMPORTS ── */
 
+@layer base {
+  :root {
+    --background: 26 33% 1%;
+    --foreground: 0 0% 96%;
+    --card: 26 21% 3%;
+    --card-foreground: 0 0% 96%;
+    --popover: 26 21% 3%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 40 45% 61%;
+    --primary-foreground: 26 33% 1%;
+    --secondary: 26 33% 12%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 26 33% 8%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 40 45% 61%;
+    --accent-foreground: 26 33% 1%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 26 33% 12%;
+    --input: 26 33% 12%;
+    --ring: 40 45% 61%;
+    --radius: 0.5rem;
+  }
+  .dark {
+    --background: 26 33% 1%;
+    --foreground: 0 0% 96%;
+    --card: 26 21% 3%;
+    --card-foreground: 0 0% 96%;
+    --popover: 26 21% 3%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 40 45% 61%;
+    --primary-foreground: 26 33% 1%;
+    --secondary: 26 33% 12%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 26 33% 8%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 40 45% 61%;
+    --accent-foreground: 26 33% 1%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 26 33% 12%;
+    --input: 26 33% 12%;
+    --ring: 40 45% 61%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
 /* ── CSS VARIABLES ── */
 :root {
   --font-ui: 'Montserrat', system-ui, -apple-system, sans-serif;

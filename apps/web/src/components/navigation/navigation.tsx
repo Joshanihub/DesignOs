@@ -87,3 +87,4 @@ export function Navigation({ isScrolled }: NavigationProps) {
     </nav>
   )
 }
+

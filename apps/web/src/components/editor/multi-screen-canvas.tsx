@@ -1,220 +1,282 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { CanvasEngine, ScreenState, ViewportState } from '@/lib/canvas/canvas-engine';
-import { CanvasScreenCard } from './canvas-screen-card';
-import { ZoomIn, ZoomOut, Maximize, Plus, Navigation } from 'lucide-react';
-import { useSafeFetch } from '@/hooks/use-safe-fetch';
-
-interface ProjectScreen {
-  id: string;
-  name: string;
-  htmlContent: string;
-  canvasPosition: any;
-}
+import { CanvasEngine, CanvasElement } from '@/lib/canvas/canvas-engine';
+import { CanvasViewport, ToolType } from './canvas-engine/CanvasViewport';
+import { 
+  MousePointer2, Hand, Square, Type, Frame, Bot, 
+  Layers, Settings2, Plus, Trash2, ZoomIn, ZoomOut, Maximize,
+  Copy, BringToFront, SendToBack, Sparkles
+} from 'lucide-react';
 
 export const MultiScreenCanvas = ({ projectId }: { projectId?: string }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
-  const { safeFetch } = useSafeFetch('MultiScreenCanvas');
-
   const [engine] = useState(() => new CanvasEngine());
-  const [viewport, setViewport] = useState<ViewportState>({ x: 0, y: 0, zoom: 0.5 });
-  const [screens, setScreens] = useState<ScreenState[]>([]);
-  const [screenContents, setScreenContents] = useState<Record<string, string>>({});
-  const [selectedScreenId, setSelectedScreenId] = useState<string | null>(null);
+  const [activeTool, setActiveTool] = useState<ToolType>('SELECT');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  
+  // Triggers React re-render when engine elements change
+  const [, setTick] = useState(0);
+  const triggerUpdate = useCallback(() => setTick(t => t + 1), []);
 
-  // Initialize and load screens
   useEffect(() => {
-    if (projectId) {
-      loadScreens(projectId);
-    } else {
-      // Mock data for demo if no projectId
-      const mockScreens: ScreenState[] = [
-        { id: 's1', x: 0, y: 0, width: 1440, height: 900 },
-        { id: 's2', x: 1600, y: 0, width: 375, height: 812 },
-        { id: 's3', x: 0, y: 1000, width: 1440, height: 900 },
-      ];
-      mockScreens.forEach(s => engine.addScreen(s));
-      setScreens(engine.getScreens());
-      setScreenContents({
-        s1: '<div style="background:#040302;color:#c9a96e;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:4rem;">Homepage</div>',
-        s2: '<div style="background:#1a120a;color:#c9a96e;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:2rem;">Mobile</div>',
-        s3: '<div style="background:#0a0806;color:#c9a96e;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:4rem;">About</div>',
+    // Initial demo setup
+    if (!projectId) {
+      engine.addElement({
+        id: 'frame_1', type: 'FRAME', name: 'Homepage AI', x: 100, y: 100, width: 1440, height: 900, fill: '#0a0a0a', stroke: '#c9a96e'
       });
-      engine.setViewport({ x: window.innerWidth / 2 - 500, y: window.innerHeight / 2 - 300, zoom: 0.25 });
-      setViewport(engine.getViewport());
+      engine.addElement({
+        id: 'rect_1', type: 'RECTANGLE', name: 'Hero Background', x: 200, y: 200, width: 1240, height: 400, fill: '#1f1a10', strokeWidth: 1, stroke: '#c9a96e'
+      });
+      engine.addElement({
+        id: 'text_1', type: 'TEXT', name: 'Header Text', x: 300, y: 350, width: 600, height: 100, text: 'Design The Future', fontSize: 64, fill: '#ffffff', fontWeight: 'bold'
+      });
+      engine.addElement({
+        id: 'ai_1', type: 'AI_NODE', name: 'Layout Generator', x: -400, y: 100, width: 350, height: 250, text: 'Scanning Frame "Homepage AI"...\nSuggestions ready for hero section.'
+      });
+      engine.setViewport({ x: 300, y: 100, zoom: 0.5 });
+      triggerUpdate();
+    } else {
+      // Logic for loading projectId from API
     }
-  }, [projectId]);
+  }, [projectId, engine, triggerUpdate]);
 
-  const loadScreens = async (pid: string) => {
-    try {
-      const res = await safeFetch(`/api/projects/${pid}/screens`);
-      if (res.ok) {
-        const data = await res.json();
-        const loadedScreens = data.screens as ProjectScreen[];
-        const contents: Record<string, string> = {};
-        
-        loadedScreens.forEach((s, idx) => {
-          const pos = s.canvasPosition || { x: idx * 1600, y: 0, width: 1440, height: 900 };
-          const screenState = { id: s.id, x: pos.x, y: pos.y, width: pos.width, height: pos.height, name: s.name };
-          engine.addScreen(screenState);
-          contents[s.id] = s.htmlContent || '';
-        });
-        
-        setScreens(engine.getScreens());
-        setScreenContents(contents);
-        
-        if (data.project?.canvasState) {
-          engine.setViewport(data.project.canvasState);
-        } else {
-          engine.setViewport({ x: window.innerWidth / 2, y: window.innerHeight / 2, zoom: 0.5 });
-        }
-        setViewport(engine.getViewport());
-      }
-    } catch (e) {
-      console.error(e);
+  const elements = engine.getElements();
+  const selectedElement = selectedIds.length === 1 ? elements.find(e => e.id === selectedIds[0]) : null;
+
+  const handlePropertyChange = (key: keyof CanvasElement, value: any) => {
+    if (selectedElement) {
+      engine.updateElement(selectedElement.id, { [key]: value });
+      triggerUpdate();
     }
   };
 
-  // Canvas interaction hooks for Wheel Pan & Zoom
+  const Minimap = () => {
+    const vp = engine.getViewport();
+    // Assuming a roughly 10000x10000 virtual space to map onto 150x100
+    const mapScale = 0.015;
+    return (
+      <div className="absolute bottom-4 left-4 w-[160px] h-[100px] bg-black/60 backdrop-blur border border-white/10 rounded-lg overflow-hidden shadow-2xl z-30 pointer-events-none">
+        {elements.map(el => (
+          <div key={`mini_${el.id}`} style={{
+            position: 'absolute',
+            left: 80 + el.x * mapScale,
+            top: 50 + el.y * mapScale,
+            width: Math.max(2, el.width * mapScale),
+            height: Math.max(2, el.height * mapScale),
+            backgroundColor: el.id === selectedElement?.id ? 'var(--gold)' : 'rgba(255,255,255,0.4)',
+          }} />
+        ))}
+        {/* Viewport Indicator */}
+        <div style={{
+          position: 'absolute',
+          left: 80 + (-vp.x / vp.zoom) * mapScale,
+          top: 50 + (-vp.y / vp.zoom) * mapScale,
+          width: (containerWidth / vp.zoom) * mapScale,
+          height: (containerHeight / vp.zoom) * mapScale,
+          border: '1px solid var(--gold)',
+          backgroundColor: 'rgba(212, 175, 55, 0.1)'
+        }} />
+      </div>
+    );
+  };
+
+  // Rough window bounds tracking
+  const [containerWidth, setContainerWidth] = useState(1000);
+  const [containerHeight, setContainerHeight] = useState(800);
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      if (e.ctrlKey || e.metaKey) {
-        // Zoom
-        const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-        setViewport(engine.zoom(zoomFactor, e.clientX, e.clientY));
-      } else {
-        // Pan
-        setViewport(engine.pan(-e.deltaX, -e.deltaY));
-      }
-    };
-
-    el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
-  }, [engine]);
-
-  // Canvas Mouse Pan (middle click or spacebar drag)
-  const isDraggingCanvas = useRef(false);
-  const lastMousePos = useRef({ x: 0, y: 0 });
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.button === 1 || e.shiftKey) {
-      isDraggingCanvas.current = true;
-      lastMousePos.current = { x: e.clientX, y: e.clientY };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } else {
-      setSelectedScreenId(null);
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (isDraggingCanvas.current) {
-      const dx = e.clientX - lastMousePos.current.x;
-      const dy = e.clientY - lastMousePos.current.y;
-      setViewport(engine.pan(dx, dy));
-      lastMousePos.current = { x: e.clientX, y: e.clientY };
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent) => {
-    isDraggingCanvas.current = false;
-    e.currentTarget.releasePointerCapture(e.pointerId);
-  };
-
-  const updateScreen = useCallback((id: string, updates: Partial<ScreenState>) => {
-    engine.updateScreen(id, updates);
-    setScreens(engine.getScreens());
-  }, [engine]);
-
-  const addScreen = useCallback(() => {
-    const id = `s${Date.now()}`;
-    const newScreen = {
-      id,
-      x: (-viewport.x + window.innerWidth / 2) / viewport.zoom,
-      y: (-viewport.y + window.innerHeight / 2) / viewport.zoom,
-      width: 1440,
-      height: 900
-    };
-    engine.addScreen(newScreen);
-    setScreens(engine.getScreens());
-    setScreenContents(prev => ({ ...prev, [id]: '<div style="background:#fff;width:100%;height:100%;">New Screen</div>' }));
-    setSelectedScreenId(id);
-  }, [engine, viewport]);
-
-  const handleEditScreen = useCallback((id: string) => {
-    if (projectId) {
-      router.push(`/editor/${projectId}?screen=${id}`);
-    } else {
-      router.push(`/editor/demo?screen=${id}`);
-    }
-  }, [projectId, router]);
-
-  const handleDeleteScreen = useCallback((id: string) => {
-    // In real app, call API. Here we just update local state
-    setScreens(prev => prev.filter(s => s.id !== id));
+    setContainerWidth(window.innerWidth);
+    setContainerHeight(window.innerHeight);
+    const cb = () => { setContainerWidth(window.innerWidth); setContainerHeight(window.innerHeight); };
+    window.addEventListener('resize', cb);
+    return () => window.removeEventListener('resize', cb);
   }, []);
 
+  const ToolBtn = ({ tool, icon: Icon, label }: { tool: ToolType; icon: any; label: string }) => (
+    <button
+      onClick={() => setActiveTool(tool)}
+      className={`p-2 rounded-lg flex items-center justify-center transition-all ${
+        activeTool === tool ? 'bg-[var(--gold)] text-black' : 'text-[var(--text-muted)] hover:bg-[var(--dark-lighter)] hover:text-[var(--text)]'
+      }`}
+      title={label}
+    >
+      <Icon size={18} />
+    </button>
+  );
+
   return (
-    <div className="w-full h-screen overflow-hidden bg-[var(--dark2)] relative" id="infinite-canvas-root">
+    <div className="w-full h-screen flex flex-col bg-[var(--dark)] text-[var(--text)] overflow-hidden font-sans">
       
-      {/* Background Grid Pattern */}
-      <div 
-        className="absolute inset-0 pointer-events-none opacity-20"
-        style={{
-          backgroundSize: `${100 * viewport.zoom}px ${100 * viewport.zoom}px`,
-          backgroundImage: `linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)`,
-          backgroundPosition: `${viewport.x}px ${viewport.y}px`
-        }}
-      />
-
-      <div 
-        ref={containerRef}
-        className="w-full h-full relative cursor-grab active:cursor-grabbing touch-none select-none"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-      >
-        {screens.map(s => (
-          <CanvasScreenCard
-            key={s.id}
-            screen={s}
-            htmlContent={screenContents[s.id] || ''}
-            isSelected={selectedScreenId === s.id}
-            onSelect={setSelectedScreenId}
-            onUpdate={updateScreen}
-            onEdit={handleEditScreen}
-            onDelete={handleDeleteScreen}
-            panX={viewport.x}
-            panY={viewport.y}
-            zoom={viewport.zoom}
-          />
-        ))}
-      </div>
-
-      {/* Floating Toolbar */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 p-2 bg-[#0a0806]/90 backdrop-blur border border-[#2a1f15] rounded-full shadow-2xl z-50">
-        <button className="p-3 text-[var(--gold)] hover:bg-[var(--border)] rounded-full transition-colors" title="Zoom Out" onClick={() => setViewport(engine.zoom(0.8, window.innerWidth/2, window.innerHeight/2))}>
-          <ZoomOut size={20} />
-        </button>
-        <div className="w-16 text-center text-xs font-mono text-[var(--text)]">
-          {Math.round(viewport.zoom * 100)}%
+      {/* Top Toolbar */}
+      <div className="h-14 border-b border-white/5 bg-[var(--dark)] flex items-center justify-between px-4 z-20">
+        <div className="flex items-center gap-4">
+          <div className="font-bold text-[var(--gold)]">Infinite Canvas</div>
+          <div className="flex items-center gap-1 bg-[var(--dark-lighter)] p-1 rounded-xl border border-white/5">
+            <ToolBtn tool="SELECT" icon={MousePointer2} label="Select" />
+            <ToolBtn tool="HAND" icon={Hand} label="Pan (Hand)" />
+            <div className="w-px h-4 bg-white/10 mx-1" />
+            <ToolBtn tool="FRAME" icon={Frame} label="Frame" />
+            <ToolBtn tool="RECTANGLE" icon={Square} label="Rectangle" />
+            <ToolBtn tool="TEXT" icon={Type} label="Text" />
+            <div className="w-px h-4 bg-white/10 mx-1" />
+            <ToolBtn tool="AI_NODE" icon={Bot} label="AI Agent Node" />
+          </div>
         </div>
-        <button className="p-3 text-[var(--gold)] hover:bg-[var(--border)] rounded-full transition-colors" title="Zoom In" onClick={() => setViewport(engine.zoom(1.2, window.innerWidth/2, window.innerHeight/2))}>
-          <ZoomIn size={20} />
-        </button>
-        <div className="h-6 w-px bg-[var(--border)] mx-1" />
-        <button className="p-3 text-[var(--text)] hover:text-[var(--gold)] hover:bg-[var(--border)] rounded-full transition-colors flex gap-2 items-center" title="Add Screen" onClick={addScreen}>
-          <Plus size={20} />
-          <span className="text-xs font-medium uppercase tracking-wider pr-2">Add Screen</span>
-        </button>
+
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-[var(--text-muted)] font-mono">
+            {Math.round(engine.getViewport().zoom * 100)}%
+          </div>
+          <button className="px-4 py-1.5 bg-[var(--gold)] text-black rounded-full font-bold text-sm hover:opacity-90 transition-opacity">
+            Share
+          </button>
+        </div>
       </div>
-      
+
+      <div className="flex flex-1 overflow-hidden relative">
+        {/* Left Sidebar - Layers */}
+        <div className="w-64 border-r border-white/5 bg-[#0a0a0a] flex flex-col z-10">
+          <div className="p-3 border-b border-white/5 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">
+            <Layers size={14} /> Elements
+          </div>
+          <div className="flex-1 overflow-y-auto p-2 scrollbar-thin">
+            {elements.slice().reverse().map(el => (
+              <div 
+                key={el.id}
+                onClick={() => setSelectedIds([el.id])}
+                className={`px-3 py-2 text-sm rounded-lg cursor-pointer mb-1 flex items-center justify-between group ${
+                  selectedIds.includes(el.id) ? 'bg-[var(--gold)]/10 text-[var(--gold)]' : 'hover:bg-white/5'
+                }`}
+              >
+                <div className="truncate flex-1">{el.name || el.type}</div>
+                {selectedIds.includes(el.id) && (
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); engine.removeElement(el.id); setSelectedIds([]); triggerUpdate(); }}
+                    className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Main Canvas Viewport */}
+        <div className="flex-1 relative overflow-hidden">
+          <CanvasViewport 
+            engine={engine}
+            activeTool={activeTool}
+            onSelectionChange={setSelectedIds}
+            onElementsChange={triggerUpdate}
+            selectedIds={selectedIds}
+          />
+          <Minimap />
+          
+          {/* Floating Context Menu */}
+          {selectedElement && (
+            <div 
+              style={{
+                position: 'absolute',
+                left: engine.canvasToScreen(selectedElement.x, selectedElement.y).x,
+                top: engine.canvasToScreen(selectedElement.x, selectedElement.y).y - 48, // slightly above
+              }}
+              className="bg-[#1a1a1a] border border-[#333] rounded-lg shadow-2xl flex items-center p-1 gap-1 z-40 animate-in fade-in zoom-in-95 duration-200"
+            >
+              <button className="p-1.5 text-xs text-[var(--text-muted)] hover:bg-white/10 hover:text-white rounded" title="Duplicate"><Copy size={14} /></button>
+              <button className="p-1.5 text-xs text-[var(--text-muted)] hover:bg-white/10 hover:text-white rounded" title="Bring to Front"><BringToFront size={14} /></button>
+              <button className="p-1.5 text-xs text-[var(--text-muted)] hover:bg-white/10 hover:text-white rounded" title="Send to Back"><SendToBack size={14} /></button>
+              <div className="w-px h-4 bg-white/10 mx-1" />
+              <button className="p-1.5 text-xs text-[var(--gold)] hover:bg-[var(--gold)]/20 rounded flex items-center gap-1 font-bold" title="AI Magic"><Sparkles size={14} /> AI</button>
+            </div>
+          )}
+        </div>
+
+        {/* Right Sidebar - Properties */}
+        <div className="w-72 border-l border-white/5 bg-[#0a0a0a] flex flex-col z-10">
+          <div className="p-3 border-b border-white/5 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">
+            <Settings2 size={14} /> Properties
+          </div>
+          
+          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+            {!selectedElement ? (
+              <div className="text-sm text-[var(--text-muted)] italic text-center mt-10">No element selected</div>
+            ) : (
+              <>
+                {/* Layout Properties */}
+                <div className="space-y-3">
+                  <div className="font-bold text-xs uppercase text-[var(--text-muted)]">Layout</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-[var(--text-muted)] uppercase">X</label>
+                      <input type="number" value={Math.round(selectedElement.x)} onChange={e => handlePropertyChange('x', Number(e.target.value))} className="w-full bg-[#1a1a1a] rounded p-1.5 text-sm border border-transparent focus:border-[var(--gold)] outline-none" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-[var(--text-muted)] uppercase">Y</label>
+                      <input type="number" value={Math.round(selectedElement.y)} onChange={e => handlePropertyChange('y', Number(e.target.value))} className="w-full bg-[#1a1a1a] rounded p-1.5 text-sm border border-transparent focus:border-[var(--gold)] outline-none" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-[var(--text-muted)] uppercase">Width</label>
+                      <input type="number" value={Math.round(selectedElement.width)} onChange={e => handlePropertyChange('width', Number(e.target.value))} className="w-full bg-[#1a1a1a] rounded p-1.5 text-sm border border-transparent focus:border-[var(--gold)] outline-none" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-[var(--text-muted)] uppercase">Height</label>
+                      <input type="number" value={Math.round(selectedElement.height)} onChange={e => handlePropertyChange('height', Number(e.target.value))} className="w-full bg-[#1a1a1a] rounded p-1.5 text-sm border border-transparent focus:border-[var(--gold)] outline-none" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Appearance Properties */}
+                <div className="space-y-3">
+                  <div className="font-bold text-xs uppercase text-[var(--text-muted)]">Appearance</div>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <div className="w-6 h-6 rounded border border-white/20" style={{ backgroundColor: selectedElement.fill || 'transparent' }}></div>
+                      <input type="text" value={selectedElement.fill || ''} onChange={e => handlePropertyChange('fill', e.target.value)} className="flex-1 bg-[#1a1a1a] rounded p-1.5 text-sm border border-transparent focus:border-[var(--gold)] outline-none font-mono" placeholder="hex/rgba" />
+                    </div>
+                    
+                    <div className="flex flex-col space-y-1">
+                      <label className="text-[10px] text-[var(--text-muted)] uppercase">Opacity</label>
+                      <input type="range" min="0" max="1" step="0.1" value={selectedElement.opacity ?? 1} onChange={e => handlePropertyChange('opacity', Number(e.target.value))} className="w-full accent-[var(--gold)]" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Text Properties */}
+                {selectedElement.type === 'TEXT' && (
+                  <div className="space-y-3">
+                    <div className="font-bold text-xs uppercase text-[var(--text-muted)]">Text</div>
+                    <div className="space-y-2">
+                      <textarea value={selectedElement.text || ''} onChange={e => handlePropertyChange('text', e.target.value)} className="w-full bg-[#1a1a1a] rounded p-2 text-sm border border-transparent focus:border-[var(--gold)] outline-none min-h-[80px]" />
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[10px] text-[var(--text-muted)] uppercase">Size</label>
+                          <input type="number" value={selectedElement.fontSize || 16} onChange={e => handlePropertyChange('fontSize', Number(e.target.value))} className="w-full bg-[#1a1a1a] rounded p-1.5 text-sm border border-transparent focus:border-[var(--gold)] outline-none" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* AI Node Content */}
+                {selectedElement.type === 'AI_NODE' && (
+                  <div className="space-y-3">
+                    <div className="font-bold text-xs uppercase text-[var(--gold)] flex items-center gap-2">
+                      <Bot size={14} /> Agent Instructions
+                    </div>
+                    <div className="space-y-2">
+                      <textarea value={selectedElement.text || ''} onChange={e => handlePropertyChange('text', e.target.value)} className="w-full bg-yellow-900/10 text-yellow-500 rounded p-2 text-sm border border-[var(--gold)]/20 outline-none min-h-[120px]" placeholder="Ask the agent to do something..." />
+                      <button className="w-full py-2 bg-[var(--gold)] text-black font-bold rounded-lg hover:opacity-90 text-sm">
+                        Run Agent
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 };

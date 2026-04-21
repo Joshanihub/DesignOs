@@ -319,19 +319,19 @@ export default function SettingsPage() {
                   <div className="text-sm text-[var(--text-muted)]">No Limits</div>
                 </div>
               </div>
-              <div className="p-4 bg-green-500/10 rounded-lg border border-green-500/30">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                    <Check className="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium text-[var(--text)]">Unlimited AI Generation Enabled</h4>
-                    <p className="text-sm text-[var(--text-muted)]">
-                      Generate as many designs as you want with no usage restrictions. Add your own API keys for better performance and reliability.
-                    </p>
-                  </div>
-                </div>
-              </div>
+               <div className="p-4 bg-[var(--gold)]/5 rounded-lg border border-[var(--gold)]/20">
+                 <div className="flex items-center gap-3">
+                   <div className="w-8 h-8 bg-[var(--gold)] rounded-full flex items-center justify-center">
+                     <Check className="w-5 h-5 text-[var(--dark)]" />
+                   </div>
+                   <div>
+                     <h4 className="font-medium text-[var(--text)]">Unlimited AI Generation Enabled</h4>
+                     <p className="text-sm text-[var(--text-muted)]">
+                       Generate as many designs as you want with no usage restrictions. Add your own API keys for better performance and reliability.
+                     </p>
+                   </div>
+                 </div>
+               </div>
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1 border-[var(--border)] bg-[var(--dark2)]/50 text-[var(--text)] hover:bg-[var(--mid)] hover:text-[var(--text)]" onClick={() => router.push('/billing')}>
                   <Download className="w-4 h-4 mr-2" />
@@ -346,46 +346,47 @@ export default function SettingsPage() {
           </Card>
 
           {/* Danger Zone */}
-          <Card className="border-red-800/50 bg-red-900/20">
-            <CardHeader>
-              <CardTitle className="flex items-center text-red-600">
-                <Shield className="w-5 h-5 mr-2" />
-                Danger Zone
-              </CardTitle>
-              <CardDescription>
-                Irreversible actions for your account
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-red-900/30 rounded-lg">
-                <div>
-                  <h4 className="font-medium text-red-300">Sign Out</h4>
-                  <p className="text-sm text-red-400">
-                    Sign out of your account and return to homepage
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => window.location.href = '/api/auth/logout'}>
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Sign Out
-                </Button>
-              </div>
-              <div className="flex items-center justify-between p-4 bg-red-900/30 rounded-lg">
-                <div>
-                  <h4 className="font-medium text-red-300">Delete Account</h4>
-                  <p className="text-sm text-red-400">
-                    Permanently delete your account and all data
-                  </p>
-                </div>
-                <Button variant="destructive" size="sm" onClick={handleDeleteAccount}>
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Delete Account
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+           <Card className="border-rose-900/40 bg-rose-900/10">
+             <CardHeader>
+               <CardTitle className="flex items-center text-rose-500">
+                 <Shield className="w-5 h-5 mr-2" />
+                 Danger Zone
+               </CardTitle>
+               <CardDescription className="text-rose-400/70">
+                 Irreversible actions for your account
+               </CardDescription>
+             </CardHeader>
+             <CardContent className="space-y-4">
+               <div className="flex items-center justify-between p-4 bg-rose-950/20 rounded-lg border border-rose-900/20">
+                 <div>
+                   <h4 className="font-medium text-rose-300">Sign Out</h4>
+                   <p className="text-sm text-rose-400/80">
+                     Sign out of your account and return to homepage
+                   </p>
+                 </div>
+                 <Button variant="outline" size="sm" className="border-rose-900/30 text-rose-400 hover:bg-rose-900/20" onClick={() => window.location.href = '/api/auth/logout'}>
+                   <LogOut className="w-4 h-4 mr-2" />
+                   Sign Out
+                 </Button>
+               </div>
+               <div className="flex items-center justify-between p-4 bg-rose-950/20 rounded-lg border border-rose-900/20">
+                 <div>
+                   <h4 className="font-medium text-rose-300">Delete Account</h4>
+                   <p className="text-sm text-rose-400/80">
+                     Permanently delete your account and all data
+                   </p>
+                 </div>
+                 <Button variant="destructive" size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={handleDeleteAccount}>
+                   <Trash2 className="w-4 h-4 mr-2" />
+                   Delete Account
+                 </Button>
+               </div>
+             </CardContent>
+           </Card>
         </div>
       </div>
     </div>
     </RouteGuard>
   )
 }
+

@@ -94,7 +94,7 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
     return (
       <div className="flex flex-col items-center gap-3">
         <div
-          className="relative bg-white rounded-lg shadow-2xl overflow-hidden"
+          className="relative bg-[var(--dark2)] rounded-lg shadow-2xl overflow-hidden"
           style={{
             width: `${previewFrame.width * previewFrame.scale}px`,
             height: `${previewFrame.height * previewFrame.scale}px`,
@@ -107,7 +107,7 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
           )}
 
           <div
-            className="bg-white overflow-hidden"
+            className="bg-[var(--dark2)] overflow-hidden"
             style={{
               width: `${previewDimensions.width * previewDimensions.scale}px`,
               height: `${previewDimensions.height * previewDimensions.scale}px`,
@@ -204,7 +204,7 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
       </CardHeader>
 
       <CardContent className="p-0">
-        <div className="relative bg-gray-100 rounded-lg overflow-hidden" style={{ height: isFullscreen ? '100vh' : '600px' }}>
+        <div className="relative bg-[var(--dark2)] rounded-lg overflow-hidden" style={{ height: isFullscreen ? '100vh' : '600px' }}>
           {/* Device Frame */}
           <div 
             className="absolute inset-0 flex items-center justify-center"
@@ -235,3 +235,4 @@ export function DevicePreview({ htmlContent, className = "" }: DevicePreviewProp
     </Card>
   )
 }
+

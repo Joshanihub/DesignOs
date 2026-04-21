@@ -163,3 +163,4 @@ export const DesignMdPanel: React.FC<DesignMdPanelProps> = ({
     </div>
   );
 };
+

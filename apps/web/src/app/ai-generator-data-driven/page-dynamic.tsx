@@ -676,7 +676,7 @@ export default function AIGeneratorDataDrivenPage() {
                     <iframe
                       ref={iframeRef}
                       srcDoc={generatedCode}
-                      className="w-full h-96 bg-white"
+                      className="w-full h-96 bg-[var(--dark2)]"
                       title="Design Preview"
                     />
                   </div>
@@ -762,7 +762,7 @@ export default function AIGeneratorDataDrivenPage() {
                     {generatedCode ? (
                       <div className="flex justify-center">
                         <div 
-                          className="bg-white border border-gold/30 transition-all duration-300"
+                          className="bg-[var(--dark2)] border border-gold/30 transition-all duration-300"
                           style={{
                             width: currentDevice?.width || '1280px',
                             height: currentDevice?.height || '720px',
@@ -854,3 +854,4 @@ export default function AIGeneratorDataDrivenPage() {
     </div>
   )
 }
+

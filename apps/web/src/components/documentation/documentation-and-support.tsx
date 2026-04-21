@@ -727,11 +727,11 @@ If you've forgotten your password, you can easily reset it using the following s
                     <div key={section.id} className="bg-[var(--dark2)] rounded-lg border border-[var(--border)] hover:border-[var(--gold)] transition-colors">
                       <div className="p-6">
                         <div className="flex items-center justify-between mb-4">
-                          <span className={`px-2 py-1 text-xs rounded ${
-                            section.difficulty === 'beginner' ? 'bg-green-900/30 text-green-400' :
-                            section.difficulty === 'intermediate' ? 'bg-yellow-900/30 text-yellow-400' :
-                            'bg-red-900/30 text-red-400'
-                          }`}>
+                          <span className={`px-2 py-1 text-xs rounded font-medium ${
+                             section.difficulty === 'beginner' ? 'bg-emerald-950/30 text-emerald-400' :
+                             section.difficulty === 'intermediate' ? 'bg-[var(--gold)]/10 text-[var(--gold)]' :
+                             'bg-rose-950/30 text-rose-400'
+                           }`}>
                             {section.difficulty}
                           </span>
                           <span className="text-xs text-[var(--text-muted)]">
@@ -800,23 +800,23 @@ If you've forgotten your password, you can easily reset it using the following s
                           </div>
                           
                           <div className="flex items-center space-x-2">
-                            <span className={`px-2 py-1 text-xs rounded ${
-                              ticket.priority === 'urgent' ? 'bg-red-900/30 text-red-400' :
-                              ticket.priority === 'high' ? 'bg-orange-900/30 text-orange-400' :
-                              ticket.priority === 'medium' ? 'bg-yellow-900/30 text-yellow-400' :
-                              'bg-[var(--mid)] text-[var(--text-muted)]'
-                            }`}>
-                              {ticket.priority}
-                            </span>
-                            
-                            <span className={`px-2 py-1 text-xs rounded ${
-                              ticket.status === 'open' ? 'bg-blue-900/30 text-blue-400' :
-                              ticket.status === 'in-progress' ? 'bg-yellow-900/30 text-yellow-400' :
-                              ticket.status === 'resolved' ? 'bg-green-900/30 text-green-400' :
-                              'bg-[var(--mid)] text-[var(--text-muted)]'
-                            }`}>
-                              {ticket.status}
-                            </span>
+                             <span className={`px-2 py-1 text-xs rounded font-medium ${
+                               ticket.priority === 'urgent' ? 'bg-rose-950/30 text-rose-400' :
+                               ticket.priority === 'high' ? 'bg-orange-950/30 text-orange-400' :
+                               ticket.priority === 'medium' ? 'bg-[var(--gold)]/10 text-[var(--gold)]' :
+                               'bg-[var(--mid)] text-[var(--text-muted)]'
+                             }`}>
+                               {ticket.priority}
+                             </span>
+                             
+                             <span className={`px-2 py-1 text-xs rounded font-medium ${
+                               ticket.status === 'open' ? 'bg-sky-950/30 text-sky-400' :
+                               ticket.status === 'in-progress' ? 'bg-[var(--gold)]/10 text-[var(--gold)]' :
+                               ticket.status === 'resolved' ? 'bg-emerald-950/30 text-emerald-400' :
+                               'bg-[var(--mid)] text-[var(--text-muted)]'
+                             }`}>
+                               {ticket.status}
+                             </span>
                           </div>
                         </div>
 
@@ -966,3 +966,4 @@ If you've forgotten your password, you can easily reset it using the following s
     </div>
   )
 }
+

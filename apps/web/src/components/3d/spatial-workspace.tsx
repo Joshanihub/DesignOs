@@ -1,21 +1,31 @@
-// @ts-nocheck
 'use client'
 
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react'
+import React, { useState, useCallback, useRef, useEffect, useMemo, Suspense } from 'react'
 import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber'
-import { OrbitControls, PerspectiveCamera, Environment, Grid, Box, Sphere, Cylinder, Cone, Torus, Text3D, Center } from '@react-three/drei'
+import { 
+  OrbitControls, PerspectiveCamera, Environment, Grid, Box, Sphere, Cylinder, Cone, Torus, 
+  Text3D, Center, TransformControls, GizmoHelper, GizmoViewport, AccumulativeShadows, 
+  RandomizedLight, ContactShadows, Float, PresentationControls
+} from '@react-three/drei'
+import { EffectComposer, Bloom, SelectiveBloom, Noise, Vignette } from '@react-three/postprocessing'
+import { Physics, RigidBody, CuboidCollider } from '@react-three/rapier'
 import { motion, AnimatePresence } from 'framer-motion'
 import * as THREE from 'three'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { useToast } from '@/hooks/use-toast'
-import { Sparkles, Save, Download, Settings as SettingsIcon, Layers, Box as BoxIcon, Info } from 'lucide-react'
+import { 
+  Sparkles, Save, Download, Settings as SettingsIcon, Layers, Box as BoxIcon, 
+  Info, Move, RotateCw, Maximize, MousePointer2, Eye, EyeOff, Lock, Unlock, 
+  Trash2, Zap, Play, Pause, Monitor, Cpu, Globe, Palette, Bot
+} from 'lucide-react'
 import { Navigation } from '@/components/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { usePerformance } from '@/lib/performance-manager'
 
 interface SpatialObject {
   id: string
   name: string
-  type: 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'text' | 'custom'
+  type: 'box' | 'sphere' | 'cylinder' | 'cone' | 'torus' | 'text' | 'ai-agent' | 'custom'
   position: [number, number, number]
   rotation: [number, number, number]
   scale: [number, number, number]
@@ -27,6 +37,8 @@ interface SpatialObject {
   wireframe: boolean
   text?: string
   customGeometry?: any
+  physics?: boolean
+  animation?: 'none' | 'float' | 'spin' | 'bounce'
 }
 
 interface SpatialLayer {
@@ -56,6 +68,9 @@ interface SpatialScene {
     divisions: number
     color: string
   }
+  physicsEnabled: boolean
+  bloomIntensity: number
+  exposure: number
 }
 
 interface SpatialWorkspaceProps {
@@ -67,23 +82,16 @@ interface SpatialWorkspaceProps {
 }
 
 // 3D Object Component
-function SpatialObject3D({ object, isSelected, onSelect, onUpdate }: {
+function SpatialObject3D({ object, isSelected, onSelect, onUpdate, transformMode }: {
   object: SpatialObject
   isSelected: boolean
   onSelect: (id: string) => void
   onUpdate: (id: string, updates: Partial<SpatialObject>) => void
+  transformMode: 'translate' | 'rotate' | 'scale' | 'none'
 }) {
   const meshRef = useRef<THREE.Mesh>(null)
   const [hovered, setHovered] = useState(false)
-
-  useFrame((state) => {
-    if (meshRef.current && !object.locked) {
-      // Add subtle animation when selected
-      if (isSelected) {
-        meshRef.current.rotation.y += 0.01
-      }
-    }
-  })
+  const { capabilities } = usePerformance()
 
   const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
@@ -92,102 +100,111 @@ function SpatialObject3D({ object, isSelected, onSelect, onUpdate }: {
 
   const geometry = useMemo(() => {
     switch (object.type) {
-      case 'box':
-        return <boxGeometry args={[1, 1, 1]} />
-      case 'sphere':
-        return <sphereGeometry args={[0.5, 32, 32]} />
-      case 'cylinder':
-        return <cylinderGeometry args={[0.5, 0.5, 1, 32]} />
-      case 'cone':
-        return <coneGeometry args={[0.5, 1, 32]} />
-      case 'torus':
-        return <torusGeometry args={[0.5, 0.2, 16, 100]} />
-      case 'text':
-        return null // Text handled separately
-      default:
-        return <boxGeometry args={[1, 1, 1]} />
+      case 'box': return <boxGeometry args={[1, 1, 1]} />
+      case 'sphere': return <sphereGeometry args={[0.5, 32, 32]} />
+      case 'cylinder': return <cylinderGeometry args={[0.5, 0.5, 1, 32]} />
+      case 'cone': return <coneGeometry args={[0.5, 1, 32]} />
+      case 'torus': return <torusGeometry args={[0.5, 0.2, 16, 100]} />
+      case 'ai-agent': return <octahedronGeometry args={[0.5, 0]} />
+      default: return <boxGeometry args={[1, 1, 1]} />
     }
   }, [object.type])
 
   const material = useMemo(() => {
+    const isEmissive = object.color.toLowerCase() === '#c9a96e' || object.color.toLowerCase() === 'var(--gold)'
     const materialProps = {
       color: object.color,
       opacity: object.opacity,
       transparent: object.opacity < 1,
-      wireframe: object.wireframe
+      wireframe: object.wireframe,
+      emissive: isEmissive ? object.color : '#000000',
+      emissiveIntensity: isEmissive && capabilities.bloom ? 2 : 0,
+      metalness: 0.8,
+      roughness: 0.2,
     }
 
     switch (object.material) {
-      case 'basic':
-        return <meshBasicMaterial {...materialProps} />
-      case 'standard':
-        return <meshStandardMaterial {...materialProps} />
-      case 'physical':
-        return <meshPhysicalMaterial {...materialProps} />
-      case 'toon':
-        return <meshToonMaterial {...materialProps} />
-      default:
-        return <meshStandardMaterial {...materialProps} />
+      case 'basic': return <meshBasicMaterial {...materialProps} />
+      case 'standard': return <meshStandardMaterial {...materialProps} />
+      case 'physical': return <meshPhysicalMaterial {...materialProps} />
+      case 'toon': return <meshToonMaterial {...materialProps} />
+      default: return <meshStandardMaterial {...materialProps} />
     }
-  }, [object.color, object.opacity, object.wireframe, object.material])
+  }, [object.color, object.opacity, object.wireframe, object.material, capabilities.bloom])
 
-  if (!object.visible) return null
-
-  if (object.type === 'text' && object.text) {
-    return (
-      <Center position={object.position}>
-        <Text3D
-          ref={meshRef}
-          font="/fonts/helvetiker_regular.typeface.json"
-          size={0.5}
-          height={0.2}
-          curveSegments={12}
-          bevelEnabled
-          bevelThickness={0.02}
-          bevelSize={0.02}
-          bevelOffset={0}
-          bevelSegments={5}
-          onClick={handleClick}
-          onPointerOver={() => setHovered(true)}
-          onPointerOut={() => setHovered(false)}
-        >
-          {object.text}
-          {material}
-        </Text3D>
-      </Center>
-    )
-  }
-
-  return (
+  const content = (
     <mesh
       ref={meshRef}
-      position={object.position}
+      position={object.type === 'text' ? [0,0,0] : object.position}
       rotation={object.rotation}
       scale={object.scale}
       onClick={handleClick}
       onPointerOver={() => setHovered(true)}
       onPointerOut={() => setHovered(false)}
+      castShadow
+      receiveShadow
     >
-      {geometry}
-      {material}
-      {isSelected && (
+      {object.type === 'text' && object.text ? (
+        <Center>
+          <Text3D
+            font="https://threejs.org/examples/fonts/helvetiker_regular.typeface.json"
+            size={0.5}
+            height={0.2}
+            curveSegments={12}
+            bevelEnabled
+            bevelThickness={0.02}
+            bevelSize={0.02}
+          >
+            {object.text}
+            {material}
+          </Text3D>
+        </Center>
+      ) : (
+        <>
+          {geometry}
+          {material}
+        </>
+      )}
+      
+      {isSelected && transformMode === 'none' && (
         <lineSegments>
-          <edgesGeometry args={[new THREE.BoxGeometry(1.1, 1.1, 1.1)]} />
-          <lineBasicMaterial color="#c9a96e" linewidth={2} />
+          <edgesGeometry args={[
+            object.type === 'sphere' ? new THREE.SphereGeometry(0.55, 16, 16) :
+            object.type === 'cylinder' ? new THREE.CylinderGeometry(0.55, 0.55, 1.1, 16) :
+            new THREE.BoxGeometry(1.1, 1.1, 1.1)
+          ]} />
+          <lineBasicMaterial color="var(--gold)" linewidth={2} />
         </lineSegments>
       )}
     </mesh>
   )
+
+  if (object.physics) {
+    return (
+      <RigidBody colliders="cuboid" position={object.position} rotation={object.rotation}>
+        {content}
+      </RigidBody>
+    )
+  }
+
+  if (object.animation === 'float') {
+    return <Float speed={2} rotationIntensity={0.5} floatIntensity={1}>{content}</Float>
+  }
+
+  return content
 }
 
 // Scene Component
-function SpatialScene3D({ scene, selectedObject, onSelect, onUpdate }: {
+function SpatialScene3D({ scene, selectedObject, onSelect, onUpdate, transformMode }: {
   scene: SpatialScene
   selectedObject: string | null
   onSelect: (id: string) => void
   onUpdate: (id: string, updates: Partial<SpatialObject>) => void
+  transformMode: 'translate' | 'rotate' | 'scale' | 'none'
 }) {
   const { camera } = useThree()
+  const orbitRef = useRef<any>(null)
+  const { capabilities } = usePerformance()
 
   useEffect(() => {
     if (camera && camera instanceof THREE.PerspectiveCamera) {
@@ -197,75 +214,119 @@ function SpatialScene3D({ scene, selectedObject, onSelect, onUpdate }: {
     }
   }, [camera, scene.camera])
 
+  const selectedObj = scene.objects.find(o => o.id === selectedObject)
+
   return (
     <>
-      {/* Camera */}
       <PerspectiveCamera makeDefault position={scene.camera.position} fov={scene.camera.fov} />
+      <OrbitControls 
+        ref={orbitRef}
+        target={scene.camera.target} 
+        enableDamping 
+        dampingFactor={0.05} 
+        makeDefault
+      />
       
-      {/* Controls */}
-      <OrbitControls target={scene.camera.target} enableDamping dampingFactor={0.05} />
+      <ambientLight intensity={0.4} />
+      <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={2} castShadow={capabilities.shadows} />
+      <pointLight position={[-10, -10, -10]} intensity={1} />
       
-      {/* Environment */}
-      <Environment preset={scene.environment} />
-      
-      {/* Grid */}
+      <Suspense fallback={null}>
+        <Physics debug={false} gravity={[0, -9.81, 0]}>
+          {scene.objects.map((object) => (
+            <SpatialObject3D
+              key={object.id}
+              object={object}
+              isSelected={selectedObject === object.id}
+              onSelect={onSelect}
+              onUpdate={onUpdate}
+              transformMode={transformMode}
+            />
+          ))}
+
+          {/* Floor for physics */}
+          <RigidBody type="fixed">
+             <CuboidCollider args={[100, 0.1, 100]} position={[0, -0.1, 0]} />
+          </RigidBody>
+        </Physics>
+      </Suspense>
+
       {scene.grid.visible && (
         <Grid
-          args={[scene.grid.size, scene.grid.divisions]}
-          cellColor={scene.grid.color}
-          sectionColor={scene.grid.color}
-          fadeDistance={50}
-          fadeStrength={1}
-          followCamera={false}
-          infiniteGrid={true}
+          infiniteGrid
+          fadeDistance={30}
+          fadeStrength={5}
+          cellSize={0.5}
+          sectionSize={2.5}
+          sectionColor="var(--gold)"
+          cellColor="var(--border)"
         />
       )}
-      
-      {/* Lighting */}
-      {scene.lighting === 'basic' && (
-        <>
-          <ambientLight intensity={0.5} />
-          <directionalLight position={[10, 10, 5]} intensity={1} />
-        </>
-      )}
-      
-      {scene.lighting === 'three-point' && (
-        <>
-          <ambientLight intensity={0.3} />
-          <directionalLight position={[10, 10, 5]} intensity={0.8} />
-          <directionalLight position={[-10, -10, -5]} intensity={0.4} />
-          <directionalLight position={[0, 10, 0]} intensity={0.6} />
-        </>
-      )}
-      
-      {scene.lighting === 'studio' && (
-        <>
-          <ambientLight intensity={0.2} />
-          <directionalLight position={[5, 5, 5]} intensity={1} castShadow />
-          <directionalLight position={[-5, 5, -5]} intensity={0.5} />
-          <pointLight position={[0, 10, 0]} intensity={0.8} />
-        </>
-      )}
-      
-      {scene.lighting === 'natural' && (
-        <>
-          <ambientLight intensity={0.4} />
-          <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow />
-          <directionalLight position={[-10, 5, -10]} intensity={0.3} color="#87CEEB" />
-        </>
-      )}
-      
-      {/* Objects */}
-      {scene.objects.map(object => (
-        <SpatialObject3D
-          key={object.id}
-          object={object}
-          isSelected={selectedObject === object.id}
-          onSelect={onSelect}
-          onUpdate={onUpdate}
+
+      {selectedObj && transformMode !== 'none' && (
+        <TransformControls
+          position={selectedObj.position}
+          rotation={selectedObj.rotation}
+          scale={selectedObj.scale}
+          mode={transformMode as any}
+          {...({
+            onDraggingChanged: (e: any) => {
+              if (orbitRef.current) orbitRef.current.enabled = !e?.value
+            }
+          } as any)}
+          onObjectChange={(e: any) => {
+            if (e?.target?.object) {
+              const { position, rotation, scale } = e.target.object
+              onUpdate(selectedObj.id, {
+                position: [position.x, position.y, position.z],
+                rotation: [rotation.x, rotation.y, rotation.z],
+                scale: [scale.x, scale.y, scale.z]
+              })
+            }
+          }}
         />
-      ))}
+      )}
+
+      <Environment preset={scene.environment as any} />
+      
+      {capabilities.shadows && (
+        <ContactShadows resolution={1024} scale={20} blur={2} opacity={0.25} far={10} color="#000000" />
+      )}
+
+      {capabilities.bloom && (
+        <EffectComposer enableNormalPass={false}>
+          <SelectiveBloom 
+            intensity={scene.bloomIntensity || 1.5} 
+            luminanceThreshold={0.2} 
+            luminanceSmoothing={0.9} 
+            mipmapBlur
+          />
+          <Noise opacity={0.02} />
+          <Vignette eskil={false} offset={0.1} darkness={1.1} />
+        </EffectComposer>
+      )}
+
+      <GizmoHelper alignment="bottom-right" margin={[80, 80]}>
+        <GizmoViewport axisColors={['#c9a96e', '#8a7146', '#4a3d26']} labelColor="white" />
+      </GizmoHelper>
     </>
+  )
+}
+
+function TransformButton({ icon, active, onClick, label }: { icon: React.ReactNode, active: boolean, onClick: () => void, label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`p-2 rounded-md transition-all flex items-center gap-2 px-3 ${
+        active 
+          ? 'bg-[var(--gold)] text-[var(--dark)] shadow-[0_0_15px_rgba(212,175,55,0.4)]' 
+          : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10'
+      }`}
+      title={label}
+    >
+      {icon}
+      {active && <span className="text-xs font-bold uppercase tracking-wider">{label}</span>}
+    </button>
   )
 }
 
@@ -285,6 +346,9 @@ export default function SpatialWorkspace({
       layers: [],
       environment: 'studio',
       lighting: 'three-point',
+      physicsEnabled: true,
+      bloomIntensity: 1.5,
+      exposure: 1,
       camera: {
         position: [5, 5, 5],
         target: [0, 0, 0],
@@ -294,7 +358,7 @@ export default function SpatialWorkspace({
         visible: true,
         size: 10,
         divisions: 10,
-        color: '#444444'
+        color: 'var(--border)'
       }
     }
   )
@@ -302,6 +366,7 @@ export default function SpatialWorkspace({
   const [isSaving, setIsSaving] = useState(false)
   const [docId, setDocId] = useState<string | null>(initialData?.id || null)
   const [selectedObject, setSelectedObject] = useState<string | null>(null)
+  const [transformMode, setTransformMode] = useState<'translate' | 'rotate' | 'scale' | 'none'>('none')
   const { toast } = useToast()
   const [selectedLayer, setSelectedLayer] = useState<string | null>(null)
   const [showProperties, setShowProperties] = useState(true)
@@ -310,6 +375,78 @@ export default function SpatialWorkspace({
   const [activeTab, setActiveTab] = useState<'objects' | 'layers' | 'settings'>('objects')
   
   const { announce } = useScreenReader()
+
+  // Global Command Bus for Agentic Orchestration across all Studio tools
+  useEffect(() => {
+    const handleGlobalCommand = (e: any) => {
+      const { action, params } = e.detail || {}
+      if (!action) return
+
+      console.log(`[3D/Agentic] Executing: ${action}`, params)
+
+      switch (action) {
+        case 'addObject':
+        case 'addElement':
+          const type = params?.type || 'box'
+          const newObj: SpatialObject = {
+            id: `obj-${Date.now()}`,
+            name: `${type.charAt(0).toUpperCase() + type.slice(1)} ${currentScene.objects.length + 1}`,
+            type: type as any,
+            position: [0, 0, 0],
+            rotation: [0, 0, 0],
+            scale: [1, 1, 1],
+            color: params?.color || '#c9a96e',
+            opacity: 1,
+            visible: true,
+            locked: false,
+            material: 'standard',
+            wireframe: false,
+            animation: 'none'
+          }
+          setCurrentScene(prev => ({ ...prev, objects: [...prev.objects, newObj] }))
+          setSelectedObject(newObj.id)
+          break
+        
+        case 'changeEnvironment':
+          if (params?.preset) {
+            setCurrentScene(prev => ({ ...prev, environment: params.preset as any }))
+          }
+          break
+        
+        case 'resetView':
+          setCurrentScene(prev => ({
+            ...prev,
+            camera: { position: [10, 10, 10], target: [0, 0, 0], fov: (prev as any).camera?.fov || 75 }
+          }))
+          break
+
+        case 'changeStyle':
+          if (selectedObject && params?.property === 'color') {
+             setCurrentScene(prev => ({
+               ...prev,
+               objects: prev.objects.map(obj => obj.id === selectedObject ? { ...obj, color: params.value } : obj)
+             }))
+          }
+          break
+
+        case 'deleteSelected':
+          if (selectedObject) {
+            setCurrentScene(prev => ({
+              ...prev,
+              objects: prev.objects.filter(obj => obj.id !== selectedObject)
+            }))
+            setSelectedObject(null)
+          }
+          break
+
+        default:
+          console.warn(`[3D/Agentic] Action "${action}" not implemented for 3D Studio.`)
+      }
+    }
+
+    window.addEventListener('designos-command', handleGlobalCommand)
+    return () => window.removeEventListener('designos-command', handleGlobalCommand)
+  }, [selectedObject, currentScene.objects.length])
 
   // Update scene
   const updateScene = useCallback((updates: Partial<SpatialScene>) => {
@@ -485,14 +622,43 @@ export default function SpatialWorkspace({
               type="text"
               value={currentScene.name}
               onChange={(e) => updateScene({ name: e.target.value })}
-              className="px-3 py-1 bg-gray-700 border border-gray-600 rounded text-sm text-[var(--text)] focus:border-[var(--gold)] outline-none"
+              className="px-3 py-1 bg-[var(--dark)] border border-[var(--border)] rounded text-sm text-[var(--text)] focus:border-[var(--gold)] outline-none"
+            />
+          </div>
+
+          {/* Transform Toolbar */}
+          <div className="flex items-center gap-1 bg-[var(--dark)]/50 p-1 rounded-lg border border-[var(--border)]">
+             <TransformButton 
+              icon={<MousePointer2 className="w-4 h-4" />} 
+              active={transformMode === 'none'} 
+              onClick={() => setTransformMode('none')} 
+              label="Select"
+            />
+            <div className="w-px h-4 bg-[var(--border)] mx-1" />
+            <TransformButton 
+              icon={<Move className="w-4 h-4" />} 
+              active={transformMode === 'translate'} 
+              onClick={() => setTransformMode('translate')} 
+              label="Move"
+            />
+            <TransformButton 
+              icon={<RotateCw className="w-4 h-4" />} 
+              active={transformMode === 'rotate'} 
+              onClick={() => setTransformMode('rotate')} 
+              label="Rotate"
+            />
+            <TransformButton 
+              icon={<Maximize className="w-4 h-4" />} 
+              active={transformMode === 'scale'} 
+              onClick={() => setTransformMode('scale')} 
+              label="Scale"
             />
           </div>
 
           <div className="flex items-center space-x-2">
             <button
               onClick={() => setShowSettings(!showSettings)}
-              className={`p-2 rounded transition-colors ${showSettings ? 'bg-[var(--gold)] text-[var(--dark)]' : 'bg-gray-700 text-gray-300 hover:bg-gray-650'}`}
+              className={`p-2 rounded transition-colors ${showSettings ? 'bg-[var(--gold)] text-[var(--dark)]' : 'bg-[var(--dark)] text-[var(--text-muted)] hover:bg-[var(--mid)] border border-[var(--border)]'}`}
               title="Global Settings"
             >
               <SettingsIcon className="w-4 h-4" />
@@ -513,7 +679,7 @@ export default function SpatialWorkspace({
 
             <button
               onClick={exportScene}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-[var(--text)] rounded text-sm transition-colors border border-gray-600"
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--dark1)] hover:bg-[var(--mid)] text-[var(--text)] rounded text-sm transition-colors border border-[var(--border)]"
             >
               <Download className="w-4 h-4" />
               Export
@@ -526,29 +692,29 @@ export default function SpatialWorkspace({
       <div className="flex-1 flex">
         {/* Left Sidebar - Objects & Layers */}
         {(showLayers || showProperties) && (
-          <div className="w-80 bg-gray-800 border-r border-gray-700 flex flex-col">
+          <div className="w-80 bg-[var(--dark2)] border-r border-[var(--border)] flex flex-col">
             {/* Tab Navigation */}
-            <div className="flex border-b border-gray-700">
+            <div className="flex border-b border-[var(--border)]">
               <button
                 onClick={() => setActiveTab('objects')}
-                className={`flex-1 px-4 py-2 text-sm ${
-                  activeTab === 'objects' ? 'bg-gray-700' : 'bg-gray-800'
+                className={`flex-1 px-4 py-2 text-sm transition-colors ${
+                  activeTab === 'objects' ? 'bg-[var(--dark1)] text-[var(--gold)] border-b border-[var(--gold)]' : 'bg-[var(--dark2)] text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
                 Objects
               </button>
               <button
                 onClick={() => setActiveTab('layers')}
-                className={`flex-1 px-4 py-2 text-sm ${
-                  activeTab === 'layers' ? 'bg-gray-700' : 'bg-gray-800'
+                className={`flex-1 px-4 py-2 text-sm transition-colors ${
+                  activeTab === 'layers' ? 'bg-[var(--dark1)] text-[var(--gold)] border-b border-[var(--gold)]' : 'bg-[var(--dark2)] text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
                 Layers
               </button>
               <button
                 onClick={() => setActiveTab('settings')}
-                className={`flex-1 px-4 py-2 text-sm ${
-                  activeTab === 'settings' ? 'bg-gray-700' : 'bg-gray-800'
+                className={`flex-1 px-4 py-2 text-sm transition-colors ${
+                  activeTab === 'settings' ? 'bg-[var(--dark1)] text-[var(--gold)] border-b border-[var(--gold)]' : 'bg-[var(--dark2)] text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
                 Settings
@@ -563,13 +729,22 @@ export default function SpatialWorkspace({
                   <div>
                     <h3 className="text-sm font-medium mb-3">Add Object</h3>
                     <div className="grid grid-cols-2 gap-2">
-                      {['box', 'sphere', 'cylinder', 'cone', 'torus', 'text'].map(type => (
+                      {[
+                        { type: 'box', icon: <BoxIcon className="w-4 h-4" /> },
+                        { type: 'sphere', icon: <Globe className="w-4 h-4" /> },
+                        { type: 'cylinder', icon: <BoxIcon className="w-4 h-4" /> },
+                        { type: 'cone', icon: <BoxIcon className="w-4 h-4" /> },
+                        { type: 'torus', icon: <BoxIcon className="w-4 h-4" /> },
+                        { type: 'text', icon: <Sparkles className="w-4 h-4" /> },
+                        { type: 'ai-agent', icon: <Bot className="w-4 h-4" /> }
+                      ].map(({ type, icon }) => (
                         <button
                           key={type}
-                          onClick={() => addObject(type as SpatialObject['type'])}
-                          className="px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded text-sm"
+                          onClick={() => addObject(type as any)}
+                          className="flex items-center gap-2 px-3 py-2 bg-[var(--dark1)] hover:bg-[var(--mid)] rounded text-sm transition-colors border border-[var(--border)]"
                         >
-                          {type.charAt(0).toUpperCase() + type.slice(1)}
+                          {icon}
+                          <span className="capitalize">{type}</span>
                         </button>
                       ))}
                     </div>
@@ -582,8 +757,10 @@ export default function SpatialWorkspace({
                       {currentScene.objects.map(object => (
                         <div
                           key={object.id}
-                          className={`p-3 rounded cursor-pointer ${
-                            selectedObject === object.id ? 'bg-gray-700' : 'bg-gray-800'
+                          className={`p-3 rounded cursor-pointer transition-all border ${
+                            selectedObject === object.id 
+                              ? 'bg-[var(--dark1)] border-[var(--gold)]/50' 
+                              : 'bg-[var(--dark2)] border-[var(--border)] hover:border-[var(--gold)]/20'
                           }`}
                           onClick={() => setSelectedObject(object.id === selectedObject ? null : object.id)}
                         >
@@ -597,7 +774,7 @@ export default function SpatialWorkspace({
                                 }}
                                 className="text-xs"
                               >
-                                {object.visible ? '👁️' : '👁️‍🗨️'}
+                                {object.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                               </button>
                               
                               <button
@@ -605,9 +782,9 @@ export default function SpatialWorkspace({
                                   e.stopPropagation()
                                   updateObject(object.id, { locked: !object.locked })
                                 }}
-                                className="text-xs"
+                                className={`p-1 rounded transition-colors ${object.locked ? 'text-[var(--gold)] bg-[var(--gold)]/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
                               >
-                                {object.locked ? '🔒' : '🔓'}
+                                {object.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                               </button>
                               
                               <button
@@ -617,7 +794,7 @@ export default function SpatialWorkspace({
                                 }}
                                 className="text-xs text-red-400"
                               >
-                                🗑️
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
@@ -644,8 +821,10 @@ export default function SpatialWorkspace({
                     {currentScene.layers.map(layer => (
                       <div
                         key={layer.id}
-                        className={`p-3 rounded cursor-pointer ${
-                          selectedLayer === layer.id ? 'bg-gray-700' : 'bg-gray-800'
+                        className={`p-3 rounded cursor-pointer border transition-all ${
+                          selectedLayer === layer.id 
+                            ? 'bg-[var(--dark1)] border-[var(--gold)]/50' 
+                            : 'bg-[var(--dark2)] border-[var(--border)] hover:border-[var(--gold)]/20'
                         }`}
                         onClick={() => setSelectedLayer(layer.id === selectedLayer ? null : layer.id)}
                       >
@@ -657,9 +836,9 @@ export default function SpatialWorkspace({
                                 e.stopPropagation()
                                 updateLayer(layer.id, { visible: !layer.visible })
                               }}
-                              className="text-xs"
+                              className={`p-1 rounded transition-colors ${layer.visible ? 'text-[var(--gold)]' : 'text-[var(--text-muted)]'}`}
                             >
-                              {layer.visible ? '👁️' : '👁️‍🗨️'}
+                              {layer.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                             </button>
                             
                             <button
@@ -667,9 +846,9 @@ export default function SpatialWorkspace({
                                 e.stopPropagation()
                                 updateLayer(layer.id, { locked: !layer.locked })
                               }}
-                              className="text-xs"
+                              className={`p-1 rounded transition-colors ${layer.locked ? 'text-[var(--gold)] bg-[var(--gold)]/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
                             >
-                              {layer.locked ? '🔒' : '🔓'}
+                              {layer.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                             </button>
                             
                             <button
@@ -677,9 +856,9 @@ export default function SpatialWorkspace({
                                 e.stopPropagation()
                                 deleteLayer(layer.id)
                               }}
-                              className="text-xs text-red-400"
+                              className="p-1 rounded hover:bg-rose-500/10 text-rose-500 transition-colors"
                             >
-                              🗑️
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
@@ -692,94 +871,118 @@ export default function SpatialWorkspace({
               {activeTab === 'settings' && (
                 <div className="space-y-4">
                   <div>
-                    <h3 className="text-sm font-medium mb-3">Environment</h3>
-                    <select
-                      value={currentScene.environment}
-                      onChange={(e) => updateScene({ environment: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm"
-                    >
-                      <option value="studio">Studio</option>
-                      <option value="city">City</option>
-                      <option value="dawn">Dawn</option>
-                      <option value="forest">Forest</option>
-                      <option value="sunset">Sunset</option>
-                      <option value="night">Night</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <h3 className="text-sm font-medium mb-3">Lighting</h3>
-                    <select
-                      value={currentScene.lighting}
-                      onChange={(e) => updateScene({ lighting: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm"
-                    >
-                      <option value="basic">Basic</option>
-                      <option value="three-point">Three Point</option>
-                      <option value="studio">Studio</option>
-                      <option value="natural">Natural</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <h3 className="text-sm font-medium mb-3">Grid</h3>
-                    <div className="space-y-2">
-                      <label className="flex items-center space-x-2">
-                        <input
-                          type="checkbox"
-                          checked={currentScene.grid.visible}
-                          onChange={(e) => updateScene({
-                            grid: { ...currentScene.grid, visible: e.target.checked }
-                          })}
-                          className="rounded"
-                        />
-                        <span className="text-sm">Show Grid</span>
-                      </label>
-                      
-                      <div>
-                        <label className="block text-xs text-gray-400 mb-1">Grid Size</label>
-                        <input
-                          type="number"
-                          value={currentScene.grid.size}
-                          onChange={(e) => updateScene({
-                            grid: { ...currentScene.grid, size: parseFloat(e.target.value) }
-                          })}
-                          className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
-                          min="1"
-                          max="50"
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="block text-xs text-gray-400 mb-1">Grid Color</label>
-                        <input
-                          type="color"
-                          value={currentScene.grid.color}
-                          onChange={(e) => updateScene({
-                            grid: { ...currentScene.grid, color: e.target.value }
-                          })}
-                          className="w-full h-8 bg-gray-700 border border-gray-600 rounded"
-                        />
-                      </div>
+                    <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+                       <Monitor className="w-4 h-4 text-[var(--gold)]" />
+                       Graphics Performance
+                    </h3>
+                    <div className="space-y-3 p-3 bg-[var(--dark1)] border border-[var(--border)] rounded-lg">
+                       <div className="flex items-center justify-between">
+                          <span className="text-xs text-[var(--text-muted)]">Device Tier</span>
+                          <span className="text-xs font-bold uppercase text-[var(--gold)]">
+                            {usePerformance.getState().qualityTier}
+                          </span>
+                       </div>
+                       <div className="grid grid-cols-3 gap-1">
+                          {(['low', 'medium', 'high'] as const).map(tier => (
+                            <button
+                              key={tier}
+                              onClick={() => usePerformance.getState().setQualityTier(tier)}
+                              className={`px-2 py-1 text-[10px] rounded border transition-all ${
+                                usePerformance.getState().qualityTier === tier 
+                                  ? 'bg-[var(--gold)] text-[var(--dark)] border-[var(--gold)]' 
+                                  : 'bg-[var(--dark2)] text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--gold)]/50'
+                              }`}
+                            >
+                              {tier.toUpperCase()}
+                            </button>
+                          ))}
+                       </div>
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="text-sm font-medium mb-3">Camera</h3>
-                    <div className="space-y-2">
-                      <div>
-                        <label className="block text-xs text-gray-400 mb-1">Field of View</label>
-                        <input
-                          type="range"
-                          value={currentScene.camera.fov}
-                          onChange={(e) => updateScene({
-                            camera: { ...currentScene.camera, fov: parseFloat(e.target.value) }
-                          })}
-                          className="w-full"
-                          min="30"
-                          max="120"
-                        />
-                        <div className="text-xs text-gray-400 text-center">{currentScene.camera.fov}°</div>
+                  <div className="space-y-6">
+                    <div>
+                      <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+                        <Globe className="w-4 h-4 text-[var(--gold)]" />
+                        Environment
+                      </h3>
+                      
+                      <div className="space-y-4 pl-4 border-l border-[var(--border)]">
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">Lighting</h4>
+                          <select
+                            value={currentScene.lighting}
+                            onChange={(e) => updateScene({ lighting: e.target.value as any })}
+                            className="w-full px-3 py-2 bg-[var(--dark)] border border-[var(--border)] text-[var(--text)] rounded-lg text-sm"
+                          >
+                            <option value="basic">Basic Lighting</option>
+                            <option value="three-point">Three Point Studio</option>
+                            <option value="studio">Production Studio</option>
+                            <option value="natural">Natural Daylight</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">Grid System</h4>
+                          <div className="space-y-3">
+                            <label className="flex items-center space-x-3 cursor-pointer group">
+                              <input
+                                type="checkbox"
+                                checked={currentScene.grid.visible}
+                                onChange={(e) => updateScene({
+                                  grid: { ...currentScene.grid, visible: e.target.checked }
+                                })}
+                                className="w-4 h-4 rounded border-[var(--border)] bg-[var(--dark)] text-[var(--gold)] focus:ring-[var(--gold)]"
+                              />
+                              <span className="text-sm group-hover:text-[var(--gold)] transition-colors">Show Grid Helper</span>
+                            </label>
+                            
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-[10px] uppercase font-black tracking-widest text-[var(--text-muted)] mb-1">Scale</label>
+                                <input
+                                  type="number"
+                                  value={currentScene.grid.size}
+                                  onChange={(e) => updateScene({
+                                    grid: { ...currentScene.grid, size: parseFloat(e.target.value) }
+                                  })}
+                                  className="w-full px-3 py-2 bg-[var(--dark)] border border-[var(--border)] text-[var(--text)] rounded-lg text-sm"
+                                  min="1"
+                                  max="50"
+                                />
+                              </div>
+                              
+                              <div>
+                                <label className="block text-[10px] uppercase font-black tracking-widest text-[var(--text-muted)] mb-1">Chroma</label>
+                                <input
+                                  type="color"
+                                  value={currentScene.grid.color}
+                                  onChange={(e) => updateScene({
+                                    grid: { ...currentScene.grid, color: e.target.value }
+                                  })}
+                                  className="w-full h-9 bg-[var(--dark1)] border border-[var(--border)] rounded-lg cursor-pointer"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)] mb-3">Optics</h4>
+                          <div>
+                            <label className="block text-[10px] uppercase font-black tracking-widest text-[var(--text-muted)] mb-1 text-center">FOV: {currentScene.camera.fov}°</label>
+                            <input
+                              type="range"
+                              value={currentScene.camera.fov}
+                              onChange={(e) => updateScene({
+                                camera: { ...currentScene.camera, fov: parseFloat(e.target.value) }
+                              })}
+                              className="w-full accent-[var(--gold)] h-1.5 bg-[var(--dark1)] rounded-lg appearance-none cursor-pointer"
+                              min="30"
+                              max="120"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -791,21 +994,49 @@ export default function SpatialWorkspace({
 
         {/* 3D Canvas */}
         <div className="flex-1 relative">
-          <Canvas
-            shadows
-            camera={{ position: currentScene.camera.position, fov: currentScene.camera.fov }}
-            className="bg-gradient-to-b from-gray-900 to-gray-800"
-          >
-            <SpatialScene3D
-              scene={currentScene}
-              selectedObject={selectedObject}
-              onSelect={setSelectedObject}
-              onUpdate={updateObject}
-            />
-          </Canvas>
+          {currentScene && currentScene.camera ? (
+            <Suspense fallback={
+              <div className="absolute inset-0 flex items-center justify-center bg-gray-900 text-[var(--gold)]">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="w-8 h-8 border-4 border-[var(--gold)] border-t-transparent rounded-full animate-spin" />
+                  <p className="text-sm font-medium animate-pulse">Initializing Neural Engine...</p>
+                </div>
+              </div>
+            }>
+              <Canvas
+                shadows
+                camera={{ 
+                  position: currentScene.camera.position || [5, 5, 5], 
+                  fov: currentScene.camera.fov || 75 
+                }}
+                gl={{ 
+                  antialias: true, 
+                  alpha: true, 
+                  powerPreference: 'high-performance',
+                  preserveDrawingBuffer: true
+                }}
+                className="bg-gradient-to-b from-gray-900 to-gray-800"
+                onCreated={({ gl }) => {
+                  gl.setClearColor('#0a0806', 0)
+                }}
+              >
+                <SpatialScene3D
+                  scene={currentScene}
+                  selectedObject={selectedObject}
+                  onSelect={setSelectedObject}
+                  onUpdate={updateObject}
+                  transformMode={transformMode}
+                />
+              </Canvas>
+            </Suspense>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center bg-gray-900">
+              <p className="text-red-400">Error: Scene data corrupted.</p>
+            </div>
+          )}
 
           {/* Canvas Controls */}
-          <div className="absolute top-4 left-4 bg-gray-800 bg-opacity-90 rounded-lg p-3">
+          <div className="absolute top-4 left-4 bg-[var(--dark2)] bg-opacity-90 rounded-lg p-3">
             <div className="text-xs text-gray-300 space-y-1">
               <div>🖱️ Left Click: Select object</div>
               <div>🖱️ Right Drag: Rotate camera</div>
@@ -817,7 +1048,7 @@ export default function SpatialWorkspace({
 
         {/* Right Sidebar - Properties */}
         {showProperties && selectedObject && (
-          <div className="w-80 bg-gray-800 border-l border-gray-700 p-4">
+          <div className="w-80 bg-[var(--dark2)] border-l border-gray-700 p-4">
             <h3 className="text-sm font-medium mb-4">Object Properties</h3>
             
             {(() => {
@@ -827,21 +1058,21 @@ export default function SpatialWorkspace({
               return (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Name</label>
+                    <label className="block text-xs text-[var(--text-muted)] mb-1">Name</label>
                     <input
                       type="text"
                       value={object.name}
                       onChange={(e) => updateObject(object.id, { name: e.target.value })}
-                      className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                      className="w-full px-2 py-1 bg-[var(--dark)] border-[var(--border)] text-[var(--text)]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Type</label>
+                    <label className="block text-xs text-[var(--text-muted)] mb-1">Type</label>
                     <select
                       value={object.type}
                       onChange={(e) => updateObject(object.id, { type: e.target.value as any })}
-                      className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                      className="w-full px-2 py-1 bg-[var(--dark)] border-[var(--border)] text-[var(--text)]"
                     >
                       <option value="box">Box</option>
                       <option value="sphere">Sphere</option>
@@ -849,15 +1080,16 @@ export default function SpatialWorkspace({
                       <option value="cone">Cone</option>
                       <option value="torus">Torus</option>
                       <option value="text">Text</option>
+                      <option value="ai-agent">AI Agent Object</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Material</label>
+                    <label className="block text-xs text-[var(--text-muted)] mb-1">Material</label>
                     <select
                       value={object.material}
                       onChange={(e) => updateObject(object.id, { material: e.target.value as any })}
-                      className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                      className="w-full px-2 py-1 bg-[var(--dark)] border-[var(--border)] text-[var(--text)]"
                     >
                       <option value="basic">Basic</option>
                       <option value="standard">Standard</option>
@@ -867,7 +1099,7 @@ export default function SpatialWorkspace({
                   </div>
 
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Color</label>
+                    <label className="block text-xs text-[var(--text-muted)] mb-1">Color</label>
                     <input
                       type="color"
                       value={object.color}
@@ -877,7 +1109,7 @@ export default function SpatialWorkspace({
                   </div>
 
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Opacity</label>
+                    <label className="block text-xs text-[var(--text-muted)] mb-1">Opacity</label>
                     <input
                       type="range"
                       value={object.opacity}
@@ -887,11 +1119,11 @@ export default function SpatialWorkspace({
                       max="1"
                       step="0.1"
                     />
-                    <div className="text-xs text-gray-400 text-center">{Math.round(object.opacity * 100)}%</div>
+                    <div className="text-xs text-[var(--text-muted)] text-center">{Math.round(object.opacity * 100)}%</div>
                   </div>
 
                   <div>
-                    <label className="block text-xs text-gray-400 mb-1">Wireframe</label>
+                    <label className="block text-xs text-[var(--text-muted)] mb-1">Wireframe</label>
                     <label className="flex items-center space-x-2">
                       <input
                         type="checkbox"
@@ -905,12 +1137,12 @@ export default function SpatialWorkspace({
 
                   {object.type === 'text' && (
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">Text Content</label>
+                      <label className="block text-xs text-[var(--text-muted)] mb-1">Text Content</label>
                       <input
                         type="text"
                         value={object.text || ''}
                         onChange={(e) => updateObject(object.id, { text: e.target.value })}
-                        className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                        className="w-full px-2 py-1 bg-[var(--dark)] border-[var(--border)] text-[var(--text)]"
                       />
                     </div>
                   )}
@@ -920,7 +1152,7 @@ export default function SpatialWorkspace({
                     <div className="grid grid-cols-3 gap-2">
                       {['x', 'y', 'z'].map((axis, index) => (
                         <div key={axis}>
-                          <label className="block text-xs text-gray-400 mb-1">{axis.toUpperCase()}</label>
+                          <label className="block text-xs text-[var(--text-muted)] mb-1">{axis.toUpperCase()}</label>
                           <input
                             type="number"
                             value={object.position[index]}
@@ -929,7 +1161,7 @@ export default function SpatialWorkspace({
                               newPosition[index] = parseFloat(e.target.value)
                               updateObject(object.id, { position: newPosition })
                             }}
-                            className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                            className="w-full px-2 py-1 bg-[var(--dark)] border-[var(--border)] text-[var(--text)]"
                             step="0.1"
                           />
                         </div>
@@ -942,7 +1174,7 @@ export default function SpatialWorkspace({
                     <div className="grid grid-cols-3 gap-2">
                       {['x', 'y', 'z'].map((axis, index) => (
                         <div key={axis}>
-                          <label className="block text-xs text-gray-400 mb-1">{axis.toUpperCase()}</label>
+                          <label className="block text-xs text-[var(--text-muted)] mb-1">{axis.toUpperCase()}</label>
                           <input
                             type="number"
                             value={object.rotation[index]}
@@ -951,7 +1183,7 @@ export default function SpatialWorkspace({
                               newRotation[index] = parseFloat(e.target.value)
                               updateObject(object.id, { rotation: newRotation })
                             }}
-                            className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                            className="w-full px-2 py-1 bg-[var(--dark)] border-[var(--border)] text-[var(--text)]"
                             step="0.1"
                           />
                         </div>
@@ -964,7 +1196,7 @@ export default function SpatialWorkspace({
                     <div className="grid grid-cols-3 gap-2">
                       {['x', 'y', 'z'].map((axis, index) => (
                         <div key={axis}>
-                          <label className="block text-xs text-gray-400 mb-1">{axis.toUpperCase()}</label>
+                          <label className="block text-xs text-[var(--text-muted)] mb-1">{axis.toUpperCase()}</label>
                           <input
                             type="number"
                             value={object.scale[index]}
@@ -973,7 +1205,7 @@ export default function SpatialWorkspace({
                               newScale[index] = parseFloat(e.target.value)
                               updateObject(object.id, { scale: newScale })
                             }}
-                            className="w-full px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm"
+                            className="w-full px-2 py-1 bg-[var(--dark)] border-[var(--border)] text-[var(--text)]"
                             step="0.1"
                             min="0.1"
                           />
@@ -996,3 +1228,4 @@ export default function SpatialWorkspace({
     </div>
   )
 }
+

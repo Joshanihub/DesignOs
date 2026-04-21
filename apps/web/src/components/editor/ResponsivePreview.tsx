@@ -278,7 +278,7 @@ export function ResponsivePreview({ canvas, projectData, onExport }: ResponsiveP
     return (
       <div className="flex flex-col items-center justify-center p-8">
         <div
-          className="relative bg-white border-2 border-[var(--border)] rounded-lg shadow-2xl transition-all"
+          className="relative bg-[var(--dark2)] border-2 border-[var(--border)] rounded-lg shadow-2xl transition-all"
           style={{
             width: `${dimensions.width * scale}px`,
             height: `${dimensions.height * scale}px`,
@@ -290,7 +290,7 @@ export function ResponsivePreview({ canvas, projectData, onExport }: ResponsiveP
           <div className="absolute inset-0 bg-gradient-to-br from-[var(--dark)] to-[var(--dark2)] rounded-lg">
             {/* Screen */}
             <div 
-              className="absolute inset-2 bg-white rounded overflow-hidden"
+              className="absolute inset-2 bg-[var(--dark2)] rounded overflow-hidden"
               dangerouslySetInnerHTML={{ __html: generateHTML() }}
             />
           </div>
@@ -313,7 +313,7 @@ export function ResponsivePreview({ canvas, projectData, onExport }: ResponsiveP
         {devicesToShow.map((device, index) => (
           <div key={device.name} className="flex flex-col items-center">
             <div
-              className="relative bg-white border-2 border-[var(--border)] rounded-lg shadow-xl"
+              className="relative bg-[var(--dark2)] border-2 border-[var(--border)] rounded-lg shadow-xl"
               style={{
                 width: `${Math.min(device.width * 0.4, 400)}px`,
                 height: `${Math.min(device.height * 0.4, 300)}px`
@@ -321,7 +321,7 @@ export function ResponsivePreview({ canvas, projectData, onExport }: ResponsiveP
             >
               <div className="absolute inset-0 bg-gradient-to-br from-[var(--dark)] to-[var(--dark2)] rounded-lg">
                 <div 
-                  className="absolute inset-2 bg-white rounded overflow-hidden"
+                  className="absolute inset-2 bg-[var(--dark2)] rounded overflow-hidden"
                   dangerouslySetInnerHTML={{ __html: generateHTML() }}
                 />
               </div>
@@ -339,7 +339,7 @@ export function ResponsivePreview({ canvas, projectData, onExport }: ResponsiveP
   const renderBreakpointsView = () => {
     return (
       <div className="p-8">
-        <div className="relative bg-white border-2 border-[var(--border)] rounded-lg shadow-2xl" style={{ height: '600px' }}>
+        <div className="relative bg-[var(--dark2)] border-2 border-[var(--border)] rounded-lg shadow-2xl" style={{ height: '600px' }}>
           {/* Breakpoint indicators */}
           {showBreakpoints && (
             <div className="absolute inset-0 pointer-events-none">
@@ -402,7 +402,7 @@ export function ResponsivePreview({ canvas, projectData, onExport }: ResponsiveP
   const renderFluidView = () => {
     return (
       <div className="p-8">
-        <div className="bg-white border-2 border-[var(--border)] rounded-lg shadow-2xl" style={{ height: '600px' }}>
+        <div className="bg-[var(--dark2)] border-2 border-[var(--border)] rounded-lg shadow-2xl" style={{ height: '600px' }}>
           {/* Resize handles */}
           <div className="relative h-full">
             {/* Left resize handle */}
@@ -648,3 +648,4 @@ export function ResponsivePreview({ canvas, projectData, onExport }: ResponsiveP
     </div>
   )
 }
+

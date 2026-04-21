@@ -385,7 +385,7 @@ function GenerationResults({
       {/* Content */}
       <div className="p-6">
         {activeTab === 'preview' ? (
-          <div className="bg-white rounded-lg overflow-hidden" style={{ height: '600px' }}>
+          <div className="bg-[var(--dark2)] rounded-lg overflow-hidden" style={{ height: '600px' }}>
             <iframe
               srcDoc={results.html}
               className="w-full h-full"
@@ -466,7 +466,7 @@ function DevicePreview({ html }: { html: string }) {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg overflow-hidden mx-auto" style={deviceSizes[device]}>
+      <div className="bg-[var(--dark2)] rounded-lg overflow-hidden mx-auto" style={deviceSizes[device]}>
         <iframe
           srcDoc={html}
           className="w-full h-full"
@@ -760,3 +760,4 @@ export default function GeneratedDesign() {
     </div>
   )
 }
+

@@ -97,6 +97,8 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
   
   const canvasRef = useRef<HTMLDivElement>(null)
   const { announce } = useScreenReader()
+
+
   
   // Enhanced element management
   const addElement = useCallback((type: CanvasElement['type'], position?: { x: number, y: number }) => {
@@ -444,12 +446,12 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
     return (
       <>
         {/* Horizontal ruler */}
-        <div className="absolute top-0 left-20 right-0 h-5 bg-gray-100 dark:bg-gray-800 border-b border-gray-300 dark:border-gray-600">
+        <div className="absolute top-0 left-20 right-0 h-5 bg-[var(--dark2)] dark:bg-[var(--dark2)] border-b border-[var(--border)]">
           <div className="relative h-full">
             {Array.from({ length: Math.ceil(window.innerWidth / 100) }).map((_, i) => (
               <div
                 key={i}
-                className="absolute top-0 text-xs text-gray-500 dark:text-gray-400"
+                className="absolute top-0 text-xs text-[var(--text-muted)]"
                 style={{ left: `${i * 100}px` }}
               >
                 {Math.round((i * 100 - viewport.x) / viewport.scale)}
@@ -459,12 +461,12 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
         </div>
         
         {/* Vertical ruler */}
-        <div className="absolute top-5 left-0 bottom-0 w-5 bg-gray-100 dark:bg-gray-800 border-r border-gray-300 dark:border-gray-600">
+        <div className="absolute top-5 left-0 bottom-0 w-5 bg-[var(--dark2)] dark:bg-[var(--dark2)] border-r border-[var(--border)]">
           <div className="relative w-full">
             {Array.from({ length: Math.ceil(window.innerHeight / 100) }).map((_, i) => (
               <div
                 key={i}
-                className="absolute left-0 text-xs text-gray-500 dark:text-gray-400"
+                className="absolute left-0 text-xs text-[var(--text-muted)]"
                 style={{ top: `${i * 100}px`, transform: 'rotate(-90deg) transform-origin: left center' }}
               >
                 {Math.round((i * 100 - viewport.y) / viewport.scale)}
@@ -488,11 +490,11 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="absolute bottom-4 right-4 w-48 h-36 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg overflow-hidden"
+        className="absolute bottom-4 right-4 w-48 h-36 bg-[var(--dark2)] border border-[var(--border)] rounded-lg shadow-lg overflow-hidden"
       >
         <div className="relative w-full h-full">
           {/* Minimap content */}
-          <div className="absolute inset-0 bg-gray-50 dark:bg-gray-900">
+          <div className="absolute inset-0 bg-[var(--dark)] dark:bg-gray-900">
             {elements.map(element => (
               <div
                 key={element.id}
@@ -523,8 +525,66 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
     )
   }
 
+  // Global Command Bus Listener for Multi-Agent Orchestration
+  useEffect(() => {
+    const handleGlobalCommand = (e: any) => {
+      const { action, params } = e.detail || {}
+      if (!action) return
+
+      console.log(`[Canvas/Agentic] Executing: ${action}`, params)
+
+      switch (action) {
+        case 'zoomIn':
+          setViewport(prev => ({ ...prev, scale: Math.min(10, prev.scale * 1.2) }))
+          break
+        case 'zoomOut':
+          setViewport(prev => ({ ...prev, scale: Math.max(0.05, prev.scale * 0.8) }))
+          break
+        case 'zoomTo':
+          setViewport(prev => ({ ...prev, scale: (params?.level || 100) / 100 }))
+          break
+        case 'pan':
+          const dist = 100
+          if (params?.direction === 'up') setViewport(prev => ({ ...prev, y: prev.y + dist }))
+          if (params?.direction === 'down') setViewport(prev => ({ ...prev, y: prev.y - dist }))
+          if (params?.direction === 'left') setViewport(prev => ({ ...prev, x: prev.x + dist }))
+          if (params?.direction === 'right') setViewport(prev => ({ ...prev, x: prev.x - dist }))
+          break
+        case 'resetView':
+          setViewport({ x: 0, y: 0, scale: 1, rotation: 0 })
+          break
+        case 'addElement':
+          addElement(params?.type || 'shape')
+          break
+        case 'changeStyle':
+          if (selectedElements.size > 0 && params?.property && params?.value) {
+            setElements(prev => prev.map(el => 
+              selectedElements.has(el.id) 
+                ? { ...el, style: { ...el.style, [params.property]: params.value } } 
+                : el
+            ))
+          }
+          break
+        case 'deleteSelected':
+          if (selectedElements.size > 0) {
+            setElements(prev => prev.filter(el => !selectedElements.has(el.id)))
+            setSelectedElements(new Set())
+          }
+          break
+        case 'save':
+          handleCloudSave()
+          break
+        default:
+          console.warn(`[Canvas/Agentic] Unknown action: ${action}`)
+      }
+    }
+
+    window.addEventListener('designos-command', handleGlobalCommand)
+    return () => window.removeEventListener('designos-command', handleGlobalCommand)
+  }, [selectedElements, addElement, handleCloudSave])
+
   return (
-    <div className="w-full h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden relative">
+    <div className="w-full h-screen bg-[var(--dark)] dark:bg-gray-900 overflow-hidden relative">
       <SkipLink />
       <Navigation />
       
@@ -532,9 +592,9 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
       <motion.div
         initial={{ opacity: 0, y: -50 }}
         animate={{ opacity: 1, y: 0 }}
-        className="absolute top-20 left-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4 space-y-3"
+        className="absolute top-20 left-4 z-50 bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-4 space-y-3"
       >
-        <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <div className="text-sm font-medium text-[var(--text-muted)] mb-2">
           Canvas Tools
         </div>
         
@@ -588,7 +648,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
           </button>
         </div>
 
-        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 space-y-2">
+        <div className="pt-2 border-t border-[var(--border)] space-y-2">
           <button
             onClick={undo}
             disabled={historyIndex <= 0}
@@ -621,7 +681,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
           </button>
         </div>
 
-        <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
+        <div className="pt-2 border-t border-[var(--border)]">
           <label className="flex items-center space-x-2 text-sm">
             <input
               type="checkbox"
@@ -632,7 +692,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
               }}
               className="rounded"
             />
-            <span className="text-gray-700 dark:text-gray-300">Snap to Grid</span>
+            <span className="text-[var(--text-muted)]">Snap to Grid</span>
           </label>
           
           <label className="flex items-center space-x-2 text-sm mt-2">
@@ -642,7 +702,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
               onChange={(e) => setGridSettings(prev => ({ ...prev, enabled: e.target.checked }))}
               className="rounded"
             />
-            <span className="text-gray-700 dark:text-gray-300">Show Grid</span>
+            <span className="text-[var(--text-muted)]">Show Grid</span>
           </label>
           
           <label className="flex items-center space-x-2 text-sm mt-2">
@@ -652,7 +712,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
               onChange={(e) => setShowRulers(e.target.checked)}
               className="rounded"
             />
-            <span className="text-gray-700 dark:text-gray-300">Show Rulers</span>
+            <span className="text-[var(--text-muted)]">Show Rulers</span>
           </label>
           
           <label className="flex items-center space-x-2 text-sm mt-2">
@@ -662,11 +722,11 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
               onChange={(e) => setMiniMap(prev => ({ ...prev, visible: e.target.checked }))}
               className="rounded"
             />
-            <span className="text-gray-700 dark:text-gray-300">Show Minimap</span>
+            <span className="text-[var(--text-muted)]">Show Minimap</span>
           </label>
         </div>
 
-        <div className="pt-2 border-t border-gray-200 dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400">
+        <div className="pt-2 border-t border-[var(--border)] text-xs text-[var(--text-muted)]">
           <div>Zoom: {Math.round(viewport.scale * 100)}%</div>
           <div>Position: ({Math.round(-viewport.x)}, {Math.round(-viewport.y)})</div>
           <div>Elements: {elements.length}</div>
@@ -678,9 +738,9 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
       <motion.div
         initial={{ opacity: 0, x: 50 }}
         animate={{ opacity: 1, x: 0 }}
-        className="absolute top-4 right-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4 w-64"
+        className="absolute top-4 right-4 z-50 bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-4 w-64"
       >
-        <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+        <div className="text-sm font-medium text-[var(--text-muted)] mb-3">
           Layers
         </div>
         
@@ -691,7 +751,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
               className={`p-2 rounded-md border ${
                 layer.id === activeLayer 
                   ? 'border-gold bg-gold/10' 
-                  : 'border-gray-200 dark:border-gray-600'
+                  : 'border-[var(--border)]'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -700,7 +760,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
                   className="flex items-center space-x-2 flex-1 text-left"
                 >
                   <span className="text-sm font-medium">{layer.name}</span>
-                  <span className="text-xs text-gray-500">({layer.elements.length})</span>
+                  <span className="text-xs text-[var(--text-muted)]">({layer.elements.length})</span>
                 </button>
                 
                 <div className="flex items-center space-x-1">
@@ -710,7 +770,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
                         l.id === layer.id ? { ...l, visible: !l.visible } : l
                       ))
                     }}
-                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                    className="p-1 hover:bg-[var(--dark2)] dark:hover:bg-gray-700 rounded"
                     aria-label={layer.visible ? 'Hide layer' : 'Show layer'}
                   >
                     {layer.visible ? '👁️' : '🙈'}
@@ -722,7 +782,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
                         l.id === layer.id ? { ...l, locked: !l.locked } : l
                       ))
                     }}
-                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+                    className="p-1 hover:bg-[var(--dark2)] dark:hover:bg-gray-700 rounded"
                     aria-label={layer.locked ? 'Unlock layer' : 'Lock layer'}
                   >
                     {layer.locked ? '🔒' : '🔓'}
@@ -773,7 +833,7 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
             transform: `translate(${-viewport.x}px, ${-viewport.y}px) rotate(${viewport.rotation}deg)`,
             transformOrigin: '0 0'
           }}
-          className="relative bg-white dark:bg-gray-800 shadow-2xl"
+          className="relative bg-[var(--dark2)] shadow-2xl"
         >
           {/* Grid */}
           {renderGrid()}
@@ -833,10 +893,10 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
                       : '0 0 10px rgba(0, 0, 0, 0.1)'
                   }}
                   onClick={(e) => handleElementClick(element.id, e)}
-                  className={`bg-white dark:bg-gray-800 rounded-lg shadow-lg border ${
+                  className={`bg-[var(--dark2)] rounded-lg shadow-lg border ${
                     selectedElements.has(element.id) 
                       ? 'border-gold border-2' 
-                      : 'border-gray-200 dark:border-gray-600'
+                      : 'border-[var(--border)]'
                   } ${element.locked ? 'opacity-60' : ''}`}
                 >
                   {element.type === 'component' && (
@@ -848,15 +908,15 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
                   
                   {element.type === 'text' && (
                     <div className="p-4">
-                      <p className="text-gray-800 dark:text-gray-200 font-medium">
+                      <p className="text-[var(--text)] font-medium">
                         {element.content || 'Sample Text'}
                       </p>
                     </div>
                   )}
                   
                   {element.type === 'image' && (
-                    <div className="w-full h-full bg-gray-200 dark:bg-gray-600 flex items-center justify-center">
-                      <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-full h-full bg-[var(--dark2)] dark:bg-gray-600 flex items-center justify-center">
+                      <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0l4.586 4.586M4 16l4.586 4.586a2 2 0 012.828 0l4.586-4.586M12 4l4 4 4 4 0 00-4-4" />
                       </svg>
                     </div>
@@ -874,13 +934,13 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
                   
                   {element.type === 'frame' && (
                     <div className="w-full h-full border-2 border-dashed border-gray-400 dark:border-gray-500 rounded-lg flex items-center justify-center">
-                      <span className="text-gray-500 dark:text-gray-400 text-sm">Frame</span>
+                      <span className="text-[var(--text-muted)] text-sm">Frame</span>
                     </div>
                   )}
                   
                   {element.type === 'group' && (
-                    <div className="w-full h-full border border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center">
-                      <span className="text-gray-500 dark:text-gray-400 text-sm">Group</span>
+                    <div className="w-full h-full border border-[var(--border)] rounded-lg flex items-center justify-center">
+                      <span className="text-[var(--text-muted)] text-sm">Group</span>
                     </div>
                   )}
                 </motion.div>
@@ -905,3 +965,4 @@ export default forwardRef(function EnhancedInfiniteCanvas({ initialData }: { ini
     </div>
   )
 })
+
