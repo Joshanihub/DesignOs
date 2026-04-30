@@ -13,6 +13,8 @@ import { AgentMemoryManager } from './memory/memory-manager';
 import { ProgressStreamManager } from './progress/progress-stream';
 import { CustomSkillManager } from './skills/custom-skills';
 import { exampleSkills } from './skills/example-skills';
+import { HumanMessage } from '@langchain/core/messages';
+import { cognitiveGraph } from './orchestration/graph';
 
 // Re-export types for convenience
 export type {
@@ -140,10 +142,10 @@ class DesignOSAgentSystem {
    */
   async initializeForUser(user_id: string, sessionId: string): Promise<void> {
     // Load or create user memory
-    let memory = this.memoryManager.getMemory(userId);
+    let memory = await this.memoryManager.getMemory(user_id);
     if (!memory) {
-      memory = await this.memoryManager.updateMemory(userId, {
-        userId,
+      memory = await this.memoryManager.updateMemory(user_id, {
+        user_id: user_id,
         preferences: {
           styles: ['modern', 'minimal'],
           industries: ['technology', 'business'],
@@ -159,14 +161,14 @@ class DesignOSAgentSystem {
     }
 
     // Load user's custom skills
-    const userSkills = this.customSkillManager.getUserSkills(userId);
+    const userSkills = this.customSkillManager.getUserSkills(user_id);
     userSkills.forEach(skill => {
       this.agent.addSkill(this.customSkillManager.toAgentSkill(skill));
     });
 
     // Update agent context
     this.agent.updateMemory(memory as any);
-    this.agent.getContext().user_id = userId;
+    this.agent.getContext().user_id = user_id;
     this.agent.getContext().sessionId = sessionId;
   }
 
@@ -185,13 +187,13 @@ class DesignOSAgentSystem {
     } = {}
   ): Promise<any> {
     // Initialize for user if needed
-    await this.initializeForUser(userId, sessionId);
+    await this.initializeForUser(user_id, sessionId);
 
     // Check for custom skill trigger
     if (options.customSkillId) {
       const customSkill = this.customSkillManager.getSkill(options.customSkillId);
       if (customSkill && this.matchesTrigger(request, customSkill.trigger_patterns)) {
-        return await this.executeCustomSkill(customSkill, request, userId, sessionId);
+        return await this.executeCustomSkill(customSkill, request, user_id, sessionId);
       }
     }
 
@@ -199,13 +201,13 @@ class DesignOSAgentSystem {
     if (options.useChains) {
       const matchingChain = this.findMatchingChain(request);
       if (matchingChain) {
-        return await this.executeChain(matchingChain.id, userId, sessionId);
+        return await this.executeChain(matchingChain.id, user_id, sessionId);
       }
     }
 
     // Default autonomous execution
     if (options.autonomous) {
-      return await this.executeAutonomously(request, userId, sessionId);
+      return await this.executeAutonomously(request, user_id, sessionId);
     }
 
     // Simple processing
@@ -227,7 +229,7 @@ class DesignOSAgentSystem {
     await this.customSkillManager.updateSkillUsage(skill.id, true);
 
     // Create progress stream
-    const stream = this.progressManager.createStream(sessionId, userId, skill.custom_steps?.length);
+    const stream = this.progressManager.createStream(sessionId, user_id, skill.custom_steps?.length);
 
     // Execute custom steps
     const results = [];
@@ -289,7 +291,7 @@ class DesignOSAgentSystem {
   ): Promise<any> {
     console.log(`Executing chain: ${chainId}`);
 
-    const stream = this.progressManager.createStream(sessionId, userId);
+    const stream = this.progressManager.createStream(sessionId, user_id);
     
     try {
       const execution = await this.chainManager.executeChain(chainId, this.agent.getContext(), (progress) => {
@@ -310,27 +312,28 @@ class DesignOSAgentSystem {
   }
 
   /**
-   * Execute autonomously
+   * Default autonomous execution via LangGraph
    */
-  private async executeAutonomously(
-    request: string,
-    user_id: string,
-    sessionId: string
-  ): Promise<any> {
-    console.log(`Executing autonomously: ${request}`);
-
-    const stream = this.progressManager.createStream(sessionId, userId);
-
+  private async executeAutonomously(request: string, user_id: string, sessionId: string): Promise<any> {
+    console.log(`Executing autonomously via Cognitive Graph: ${request}`);
+    const stream = this.progressManager.createStream(sessionId, user_id);
+    
     try {
-      const plan = await this.agent.processRequest(request);
-      if (plan && plan.steps.length > 0) {
-        this.progressManager.startExecution(stream.id, 'autonomous');
-        
-        await this.agent.executePlan(plan);
-        
-        this.progressManager.completeExecution(stream.id, { results: [] });
-        return { results: [] };
-      }
+      const config = { configurable: { thread_id: sessionId } };
+      const userMemory = await this.memoryManager.getMemory(user_id);
+      
+      const initialState = {
+        messages: [new HumanMessage(request)],
+        user_context: { user_id, sessionId, memory: userMemory },
+        scene_graph: userMemory?.context?.scene_graph || [],
+        viewport: userMemory?.context?.viewport || {},
+        iteration_count: 0
+      };
+
+      const result = await cognitiveGraph.invoke(initialState, config);
+      
+      this.progressManager.completeExecution(stream.id, { result });
+      return result;
     } catch (error) {
       this.progressManager.failExecution(stream.id, error as Error);
       throw error;
@@ -391,29 +394,29 @@ class DesignOSAgentSystem {
   /**
    * Get user memory
    */
-  getUserMemory(user_id: string): any {
-    return this.memoryManager.getMemory(userId);
+  async getUserMemory(user_id: string): Promise<any> {
+    return await this.memoryManager.getMemory(user_id);
   }
 
   /**
    * Update user memory
    */
   async updateUserMemory(user_id: string, updates: any): Promise<any> {
-    return await this.memoryManager.updateMemory(userId, updates);
+    return await this.memoryManager.updateMemory(user_id, updates);
   }
 
   /**
    * Get custom skills
    */
   getCustomSkills(user_id: string): any[] {
-    return this.customSkillManager.getUserSkills(userId);
+    return this.customSkillManager.getUserSkills(user_id);
   }
 
   /**
    * Create custom skill
    */
   async createCustomSkill(user_id: string, skillData: any): Promise<any> {
-    return this.customSkillManager.createSkill(userId, skillData);
+    return this.customSkillManager.createSkill(user_id, skillData);
   }
 
   /**
@@ -433,8 +436,8 @@ class DesignOSAgentSystem {
   /**
    * Get system statistics
    */
-  getSystemStats(userId?: string): any {
-    const memoryStats = userId ? this.memoryManager.getMemoryStats(userId) : null;
+  async getSystemStats(userId?: string): Promise<any> {
+    const memoryStats = userId ? await this.memoryManager.getMemoryStats(userId) : null;
     const skillStats = { total_skills: 0, public_skills: 0, private_skills: 0 };
     const activeStreams = this.progressManager.getActiveStreams();
 
@@ -461,4 +464,5 @@ class DesignOSAgentSystem {
   }
 }
 
+export { DesignOSAgentSystem };
 export default DesignOSAgentSystem;

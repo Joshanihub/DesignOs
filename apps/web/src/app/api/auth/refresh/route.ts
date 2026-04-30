@@ -44,8 +44,8 @@ export async function POST(req: NextRequest) {
     const supabase = createAdminClient()
     const { data: user, error: userError } = await supabase
       .from('users')
-      .select('uuid, email, name, plan, emailverified')
-      .eq('uuid', decoded.user_id)
+      .select('id, uuid, email, name, plan, emailverified')
+      .or(`id.eq.${decoded.user_id},uuid.eq.${decoded.user_id}`)
       .single()
 
     if (userError || !user) {
@@ -60,12 +60,12 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate new access token
-    const newAccessToken = await generateAccessToken(user.uuid, user.email)
+    const newAccessToken = await generateAccessToken(user.id, user.email)
 
     // Set new access token cookie
     const response = NextResponse.json({
       user: {
-        id: user.uuid,
+        id: user.id,
         email: user.email,
         name: user.name,
         plan: user.plan,

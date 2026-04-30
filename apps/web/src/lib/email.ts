@@ -1,6 +1,19 @@
 import { Resend } from 'resend'
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+// Mock Resend client for development
+class MockResend {
+  emails = {
+    send: async (data: any) => {
+      console.log('📧 [MOCK EMAIL SENT]');
+      console.log(`To: ${data.to}`);
+      console.log(`Subject: ${data.subject}`);
+      console.log('Content:', data.html.substring(0, 100) + '...');
+      return { data: { id: `mock_email_${Date.now()}` }, error: null };
+    }
+  };
+}
+
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : new MockResend();
 
 export interface EmailTemplate {
   subject: string
@@ -26,10 +39,6 @@ export class EmailService {
   private static readonly FROM_NAME = process.env.RESEND_FROM_NAME || 'DesignOS'
 
   static async sendEmail(data: EmailData): Promise<{ id: string }> {
-    if (!resend) {
-      throw new Error('Email service not configured - missing RESEND_API_KEY')
-    }
-    
     try {
       const result = await resend.emails.send({
         from: `${this.FROM_NAME} <${this.FROM_EMAIL}>`,

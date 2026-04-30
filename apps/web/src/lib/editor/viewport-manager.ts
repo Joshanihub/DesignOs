@@ -1,12 +1,12 @@
-import * as fabric from 'fabric';
+import { Canvas, Point } from 'fabric';
 
 export class ViewportManager {
-  private canvas: fabric.Canvas;
+  private canvas: Canvas;
   private isPanning: boolean = false;
   private lastPosX: number = 0;
   private lastPosY: number = 0;
 
-  constructor(canvas: fabric.Canvas) {
+  constructor(canvas: Canvas) {
     this.canvas = canvas;
     this.setupInfiniteCanvas();
   }
@@ -20,7 +20,7 @@ export class ViewportManager {
       if (zoom > 20) zoom = 20;
       if (zoom < 0.01) zoom = 0.01;
       
-      this.canvas.zoomToPoint(new fabric.Point(opt.e.offsetX, opt.e.offsetY), zoom);
+      this.canvas.zoomToPoint(new Point(opt.e.offsetX, opt.e.offsetY), zoom);
       opt.e.preventDefault();
       opt.e.stopPropagation();
     });
@@ -60,13 +60,13 @@ export class ViewportManager {
   public zoomIn(point?: { x: number, y: number }) {
     const zoom = Math.min(this.canvas.getZoom() * 1.1, 20);
     const center = point || this.canvas.getVpCenter();
-    this.canvas.zoomToPoint(new fabric.Point(center.x, center.y), zoom);
+    this.canvas.zoomToPoint(new Point(center.x, center.y), zoom);
   }
 
   public zoomOut(point?: { x: number, y: number }) {
     const zoom = Math.max(this.canvas.getZoom() / 1.1, 0.01);
     const center = point || this.canvas.getVpCenter();
-    this.canvas.zoomToPoint(new fabric.Point(center.x, center.y), zoom);
+    this.canvas.zoomToPoint(new Point(center.x, center.y), zoom);
   }
 
   public resetZoom() {
@@ -86,7 +86,7 @@ export class ViewportManager {
     // In Fabric v7, we can get the bounding box of a collection of objects
     // For now, we'll just center on the workspace
     const center = this.canvas.getVpCenter();
-    this.canvas.zoomToPoint(new fabric.Point(center.x, center.y), 1);
+    this.canvas.zoomToPoint(new Point(center.x, center.y), 1);
     this.canvas.requestRenderAll();
   }
 }

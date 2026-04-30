@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { stripe, isStripeConfigured } from '@/lib/stripe';
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
-export async function GET(request: NextRequest) {
+export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     if (!isStripeConfigured || !stripe) {
       return NextResponse.json({ 
@@ -18,8 +16,15 @@ export async function GET(request: NextRequest) {
       }, { status: 200 });
     }
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user || !user.stripeCustomerId) {
+    const { data: user, error } = await SupabaseDB.db
+      .from('users')
+      .select('stripecustomerid')
+      .eq('id', userId)
+      .single();
+
+    if (error) throw error;
+
+    if (!user || !user.stripecustomerid) {
       return NextResponse.json({ 
         subscriptions: [],
         invoices: [],
@@ -29,14 +34,14 @@ export async function GET(request: NextRequest) {
 
     // Fetch subscriptions
     const subscriptions = await stripe.subscriptions.list({
-      customer: user.stripeCustomerId,
+      customer: user.stripecustomerid,
       status: 'all',
       expand: ['data.default_payment_method', 'data.items.data.price.product'],
     });
 
     // Fetch invoices
     const invoices = await stripe.invoices.list({
-      customer: user.stripeCustomerId,
+      customer: user.stripecustomerid,
       limit: 12,
     });
 
@@ -45,11 +50,16 @@ export async function GET(request: NextRequest) {
       invoices: invoices.data,
     });
   } catch (error) {
-    console.error('Failed to fetch subscription data:', error);
+    console.error('[BILLING_SUBSCRIPTIONS_ERROR]:', error);
+    
+    // Provide more context in the response for debugging (dev only ideally, but useful here)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    
     return NextResponse.json({ 
       error: 'Internal server error',
+      details: errorMessage,
       subscriptions: [],
       invoices: []
     }, { status: 500 });
   }
-}
+});

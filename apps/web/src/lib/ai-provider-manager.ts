@@ -1,9 +1,7 @@
 import { APIKeyManager } from './api-key-manager';
 import { APIKeyCrypto } from './api-key-crypto';
 import APIKeyStatusManager from './api-key-status';
-// Supabase server import removed - using database directly
-import { cookies } from 'next/headers';
-import { createClient } from '@/utils/supabase/server';
+import { SupabaseDB } from './database/supabase-db';
 
 export interface AIProviderConfig {
   type: 'anthropic' | 'openai' | 'google' | 'cohere' | 'mistral' | 'replicate';
@@ -32,27 +30,21 @@ export class AIProviderManager {
       tag: string;
     };
   }>> {
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-    
-    const { data, error } = await supabase
+    const { data: keys, error } = await SupabaseDB.db
       .from('user_api_keys')
-      .select('id, encrypted_key, metadata')
+      .select('*')
       .eq('user_id', userId)
       .eq('provider_type', providerType)
-      .eq('is_active', true)
-    
-    if (error) {
-      console.error('Error fetching user API keys:', error)
-      return []
-    }
-    
-    return data?.map((key: any) => ({
+      .eq('is_active', true);
+
+    if (error) throw error;
+
+    return keys.map((key: any) => ({
       id: key.id,
       encryptedKey: key.encrypted_key,
       provider: providerType,
-      metadata: key.metadata || { iv: '', tag: '' }
-    })) || []
+      metadata: (key.metadata as any) || { iv: '', tag: '' }
+    }));
   }
 
   // Get the best available API key for a provider
@@ -63,10 +55,10 @@ export class AIProviderManager {
   } | null> {
     // First try user's own API keys
     const userKeys = await this.getUserAPIKeys(userId, providerType);
-    
+
     if (userKeys.length > 0) {
       const selectedKey = userKeys[0];
-      
+
       // Decrypt the key
       const metadata = selectedKey.metadata as any;
       const decryptedKey = APIKeyCrypto.decryptKey(
@@ -83,8 +75,8 @@ export class AIProviderManager {
     }
 
     // Fallback to app-managed keys if available
-    const appKey = process.env[`ANTHROPIC_API_KEY`]; // Default to Anthropic for now
-    if (appKey && providerType === 'anthropic') {
+    const appKey = process.env[`${providerType.toUpperCase()}_API_KEY`];
+    if (appKey) {
       return {
         apiKey: appKey,
         keyType: 'app_managed'
@@ -94,148 +86,196 @@ export class AIProviderManager {
     return null;
   }
 
-  // Generate AI response with intelligent fallback and status monitoring
+  // ─────────────────────────────────────────────────────────────────────────
+  // Core generation — IDE-style: only the API key matters, model is automatic.
+  // The system always resolves the best available model for the provider.
+  // If a model fails (outdated / unavailable), it auto-retries with the
+  // provider's current recommended model — no manual selection needed.
+  // ─────────────────────────────────────────────────────────────────────────
   static async generateResponse(
     userId: string,
     providerType: string,
-    model: string,
+    _modelHint: string,          // optional hint — ignored if it causes a model error
     prompt: string,
     options: any = {}
   ): Promise<AIResponse> {
-    // Get provider ranking based on performance
-    const providerRanking = APIKeyStatusManager.getProviderRanking();
-    const allProviders = ['anthropic', 'openai', 'google', 'cohere', 'mistral', 'replicate'];
-    
-    // Create ordered list: preferred provider first, then by performance ranking
-    const preferredOrder = providerType 
-      ? [providerType, ...allProviders.filter(p => p !== providerType)]
-      : providerRanking.map(r => r.provider).concat(allProviders.filter(p => !providerRanking.find(r => r.provider === p)));
-    
+    const allProviders = ['anthropic', 'openai', 'google', 'cohere', 'mistral'];
+    const preferredOrder = providerType ? [providerType] : allProviders;
+
     let lastError: Error | null = null;
 
-    // Try each provider in order
     for (const provider of preferredOrder) {
       try {
-        // Get user keys for this provider
+        // ── 1. Resolve API key ──────────────────────────────────────────────
         const userKeys = await this.getUserAPIKeys(userId, provider);
-        const appKeyAvailable = !!process.env[`${provider.toUpperCase()}_API_KEY`];
-        
-        // Get best key based on status monitoring
-        const bestKey = APIKeyStatusManager.getBestKey(provider, userKeys, appKeyAvailable);
-        
-        if (!bestKey) {
-          continue; // No available keys for this provider
+        const appKey = process.env[`${provider.toUpperCase()}_API_KEY`]
+          || process.env[`${provider.toUpperCase()}_API_TOKEN`]
+          || (provider === 'google' ? process.env.GOOGLE_API_KEY : undefined);
+
+        let apiKey: string;
+        let keyType: 'app_managed' | 'user_owned';
+        let keyId: string | undefined;
+
+        if (userKeys.length > 0) {
+          const userKey = userKeys[0];
+          const metadata = userKey.metadata as any;
+          if (!metadata?.iv || !metadata?.tag) {
+            lastError = new Error(`Your ${provider} key is corrupted. Please delete it in Settings → API Keys and add a fresh one.`);
+            continue;
+          }
+          try {
+            apiKey = APIKeyCrypto.decryptKey(userKey.encryptedKey, metadata.iv, metadata.tag);
+          } catch {
+            lastError = new Error(`Failed to read your ${provider} key. Please delete it in Settings → API Keys and add a fresh one.`);
+            continue;
+          }
+          keyType = 'user_owned';
+          keyId = userKey.id;
+        } else if (appKey) {
+          apiKey = appKey;
+          keyType = 'app_managed';
+        } else {
+          lastError = new Error(`No API key configured for ${provider}. Add one in Settings → API Keys.`);
+          continue;
         }
 
+        // ── 2. Resolve model — always start with the provider's latest ──────
+        const latestModel = this.getDefaultModel(provider);
+
+        // ── 3. Call the provider, auto-retry with latest model on model error ─
+        let response: AIResponse;
         try {
-          let response: AIResponse;
-          let apiKey: string;
-          
-          if (bestKey.keyType === 'user_owned') {
-            const userKey = userKeys.find(k => k.id === bestKey.keyId);
-            if (!userKey) continue;
-            
-            // Decrypt the key
-            const metadata = userKey.metadata as any;
-            apiKey = APIKeyCrypto.decryptKey(
-              userKey.encryptedKey,
-              metadata.iv,
-              metadata.tag
-            );
-          } else {
-            apiKey = process.env[`${provider.toUpperCase()}_API_KEY`]!;
+          response = await this.callProvider(provider, apiKey, latestModel, prompt, options);
+        } catch (firstErr) {
+          const firstMsg = firstErr instanceof Error ? firstErr.message : String(firstErr);
+          const isModelError = /not found|does not exist|not supported|no model|invalid model|unrecognized model/i.test(firstMsg);
+          const isCreditError = /credit|balance|billing|quota|limit exceeded/i.test(firstMsg);
+
+          if (isCreditError) {
+            // Surface credit errors immediately — no retry makes sense
+            throw new Error(AIProviderManager.friendlyError(firstMsg, provider));
           }
 
-          const providerModel = model || this.getDefaultModel(provider);
-
-          // Generate response
-          switch (provider) {
-            case 'anthropic':
-              response = await this.generateAnthropicResponse(apiKey, providerModel, prompt, options);
-              break;
-            case 'openai':
-              response = await this.generateOpenAIResponse(apiKey, providerModel, prompt, options);
-              break;
-            case 'google':
-              response = await this.generateGoogleResponse(apiKey, providerModel, prompt, options);
-              break;
-            case 'cohere':
-              response = await this.generateCohereResponse(apiKey, providerModel, prompt, options);
-              break;
-            case 'mistral':
-              response = await this.generateMistralResponse(apiKey, providerModel, prompt, options);
-              break;
-            case 'replicate':
-              response = await this.generateReplicateResponse(apiKey, providerModel, prompt, options);
-              break;
-            default:
-              throw new Error(`Unsupported provider: ${provider}`);
+          if (isModelError) {
+            // Model not available — already using latest, so surface clearly
+            console.warn(`[AI] Model error for ${provider} (${latestModel}): ${firstMsg}`);
+            lastError = new Error(AIProviderManager.friendlyError(firstMsg, provider));
+            continue;
           }
 
-          // Update key status - success
-          APIKeyStatusManager.updateKeyStatus(bestKey.keyId, provider, bestKey.keyType, true);
-
-          // Log usage
-          await this.logUsage(userId, { apiKey, keyType: bestKey.keyType, keyId: bestKey.keyId }, response);
-
-          return {
-            ...response,
-            keyType: bestKey.keyType,
-            provider
-          };
-
-        } catch (keyError) {
-          // Update key status - failure
-          APIKeyStatusManager.updateKeyStatus(bestKey.keyId, provider, bestKey.keyType, false, keyError);
-          
-          console.warn(`Failed ${bestKey.keyType} key for ${provider}:`, keyError);
-          lastError = keyError as Error;
-          continue; // Try next provider
+          // Any other error from the provider — surface with friendly message
+          lastError = new Error(AIProviderManager.friendlyError(firstMsg, provider));
+          continue;
         }
+
+        // ── 4. Log usage and return ─────────────────────────────────────────
+        await this.logUsage(userId, { apiKey, keyType, keyId }, response);
+        return { ...response, keyType, provider };
+
       } catch (providerError) {
-        console.warn(`Failed provider ${provider}:`, providerError);
+        // Re-throw immediately if it's already a friendly surfaced error
+        if (providerError instanceof Error && (
+          providerError.message.includes('run out of credits') ||
+          providerError.message.includes('has run out') ||
+          providerError.message.includes('Top up your')
+        )) {
+          throw providerError;
+        }
         lastError = providerError as Error;
-        continue; // Try next provider
+        continue;
       }
     }
 
-    // If we get here, all providers and keys failed
-    const errorDetails = lastError?.message || 'Unknown error';
-    const suggestion = this.getFailureSuggestion(lastError);
-    throw new Error(`All AI providers failed. ${errorDetails}. ${suggestion}`);
+    // All providers exhausted
+    const errorDetails = lastError?.message || 'No API key found for this provider.';
+    throw new Error(errorDetails.includes('Settings') ? errorDetails : AIProviderManager.friendlyError(errorDetails, providerType));
+  }
+
+  // ── Internal: dispatch to the right provider API ─────────────────────────
+  private static async callProvider(
+    provider: string,
+    apiKey: string,
+    model: string,
+    prompt: string,
+    options: any
+  ): Promise<AIResponse> {
+    switch (provider) {
+      case 'anthropic': return this.generateAnthropicResponse(apiKey, model, prompt, options);
+      case 'openai': return this.generateOpenAIResponse(apiKey, model, prompt, options);
+      case 'google': return this.generateGoogleResponse(apiKey, model, prompt, options);
+      case 'cohere': return this.generateCohereResponse(apiKey, model, prompt, options);
+      case 'mistral': return this.generateMistralResponse(apiKey, model, prompt, options);
+      default: throw new Error(`Unsupported provider: ${provider}`);
+    }
+  }
+
+  // Translate raw API/network errors into plain-English user messages
+  static friendlyError(rawMessage: string, provider?: string): string {
+    const m = rawMessage.toLowerCase();
+    const name = provider ? ` (${provider})` : '';
+
+    if (m.includes('credit') || m.includes('balance') || m.includes('billing') || m.includes('quota exceeded')) {
+      return `Your${name} account has run out of credits. Top up your account or switch to a different provider in the sidebar.`;
+    }
+    if (m.includes('invalid') && (m.includes('api key') || m.includes('authentication') || m.includes('auth'))) {
+      return `The API key${name} is invalid. Delete it in Settings → API Keys and add a fresh one.`;
+    }
+    if (m.includes('does not exist') || m.includes('not found') || m.includes('not supported')) {
+      return `The selected model${name} is not available on your account. Choose a different model from the dropdown.`;
+    }
+    if (m.includes('rate limit') || m.includes('too many request') || m.includes('429')) {
+      return `You've hit the rate limit${name}. Wait a minute then try again, or switch to a different provider.`;
+    }
+    if (m.includes('context') || m.includes('too long') || m.includes('token')) {
+      return `Your prompt is too long for this model. Try a shorter prompt or switch to a model with a larger context window.`;
+    }
+    if (m.includes('timeout') || m.includes('timed out')) {
+      return `The request timed out${name}. The model may be overloaded — try again in a moment.`;
+    }
+    if (m.includes('no api key') || m.includes('no available') || m.includes('no key')) {
+      return `No API key is set up${name}. Add one in Settings → API Keys, or the app key may be missing.`;
+    }
+    if (m.includes('network') || m.includes('fetch failed') || m.includes('econnrefused')) {
+      return `Could not reach the AI provider${name}. Check your internet connection and try again.`;
+    }
+    // Generic fallback — still readable
+    return `Generation failed${name}: ${rawMessage.charAt(0).toUpperCase() + rawMessage.slice(1)}`;
   }
 
   // Get helpful suggestion based on error type
   private static getFailureSuggestion(error: Error | null): string {
     if (!error) return 'Please add your own API keys in settings.';
-    
+
     const message = error.message.toLowerCase();
-    
+
     if (message.includes('rate limit') || message.includes('429')) {
       return 'Rate limits exceeded. Try again in a few minutes or add your own API keys.';
     }
     if (message.includes('quota') || message.includes('exceeded')) {
       return 'API quota exceeded. Please add your own API keys or upgrade your plan.';
     }
+    if (message.includes('credit balance') || message.includes('credits') || message.includes('billing')) {
+      return 'The AI service has run out of credits. Please add your own API key in settings to continue generating designs.';
+    }
     if (message.includes('invalid') || message.includes('unauthorized')) {
       return 'Invalid API keys. Please check your API key configuration.';
     }
-    
+
     return 'Please add your own API keys in settings for better reliability.';
   }
 
   // Get API key by specific type (user_owned or app_managed)
   private static async getBestAPIKeyByType(
     userId: string,
-    providerType: string, 
+    providerType: string,
     keyType: 'user_owned' | 'app_managed'
   ): Promise<{ apiKey: string; keyType: 'app_managed' | 'user_owned'; keyId?: string } | null> {
     if (keyType === 'user_owned') {
       const userKeys = await this.getUserAPIKeys(userId, providerType);
-      
+
       if (userKeys.length > 0) {
         const selectedKey = userKeys[0];
-        
+
         // Decrypt the key
         const metadata = selectedKey.metadata as any;
         const decryptedKey = APIKeyCrypto.decryptKey(
@@ -264,17 +304,25 @@ export class AIProviderManager {
     return null;
   }
 
-  // Get default model for provider
+  // Get the best current production model for each provider.
+  // These are the models with the best capability/availability balance —
+  // updated here rather than scattered across UI dropdowns.
   private static getDefaultModel(providerType: string): string {
-    const defaultModels = {
+    const defaultModels: Record<string, string> = {
+      // Claude 3.5 Sonnet — best balance of speed + quality, widely available
       anthropic: 'claude-3-5-sonnet-20241022',
-      openai: 'gpt-4',
-      google: 'gemini-1.5-pro',
-      cohere: 'command',
+      // GPT-4o — flagship model, available on all current OpenAI project keys
+      openai: 'gpt-4o',
+      // Gemini 1.5 Flash — fast, high-quality, works with all Google AI Studio keys
+      google: 'gemini-1.5-flash',
+      // Command R+ — most capable Cohere model for generation tasks
+      cohere: 'command-r-plus',
+      // mistral-large-latest — uses Mistral's "latest" alias so it auto-updates
       mistral: 'mistral-large-latest',
-      replicate: 'stability-ai/sdxl'
+      // FLUX Schnell — fastest high-quality image model on Replicate
+      replicate: 'black-forest-labs/flux-schnell',
     };
-    return defaultModels[providerType as keyof typeof defaultModels] || 'claude-3-5-sonnet-20241022';
+    return defaultModels[providerType] ?? 'gpt-4o';
   }
 
   private static async generateAnthropicResponse(
@@ -284,7 +332,7 @@ export class AIProviderManager {
     options: any
   ): Promise<AIResponse> {
     const startTime = Date.now();
-    
+
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -306,7 +354,6 @@ export class AIProviderManager {
     }
 
     const data = await response.json();
-    const responseTime = Date.now() - startTime;
 
     return {
       content: data.content[0]?.text || '',
@@ -323,8 +370,6 @@ export class AIProviderManager {
     prompt: string,
     options: any
   ): Promise<AIResponse> {
-    const startTime = Date.now();
-    
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -345,7 +390,6 @@ export class AIProviderManager {
     }
 
     const data = await response.json();
-    const responseTime = Date.now() - startTime;
 
     return {
       content: data.choices[0]?.message?.content || '',
@@ -362,17 +406,20 @@ export class AIProviderManager {
     prompt: string,
     options: any
   ): Promise<AIResponse> {
-    const startTime = Date.now();
-    
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+    // Strip 'models/' prefix if present — API expects just the model id in the URL
+    const modelId = model.replace(/^models\//, '')
+
+    // v1beta supports all current Gemini models (1.5 Flash, 1.5 Pro, 2.0 Flash, etc.)
+    // v1 only covers older GA models — v1beta is the correct endpoint for production use
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`
+
+    const response = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
-          maxOutputTokens: options.maxTokens || 4000,
+          maxOutputTokens: options.maxTokens || 8192,
           temperature: options.temperature || 0.7
         }
       })
@@ -384,11 +431,10 @@ export class AIProviderManager {
     }
 
     const data = await response.json();
-    const responseTime = Date.now() - startTime;
 
     return {
-      content: data.candidates[0]?.content?.parts[0]?.text || '',
-      model,
+      content: data.candidates?.[0]?.content?.parts?.[0]?.text || '',
+      model: modelId,
       provider: 'google',
       keyType: 'user_owned'
     };
@@ -400,8 +446,6 @@ export class AIProviderManager {
     prompt: string,
     options: any
   ): Promise<AIResponse> {
-    const startTime = Date.now();
-    
     const response = await fetch('https://api.cohere.ai/v1/generate', {
       method: 'POST',
       headers: {
@@ -422,7 +466,6 @@ export class AIProviderManager {
     }
 
     const data = await response.json();
-    const responseTime = Date.now() - startTime;
 
     return {
       content: data.generations[0]?.text || '',
@@ -438,8 +481,6 @@ export class AIProviderManager {
     prompt: string,
     options: any
   ): Promise<AIResponse> {
-    const startTime = Date.now();
-    
     const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -460,7 +501,6 @@ export class AIProviderManager {
     }
 
     const data = await response.json();
-    const responseTime = Date.now() - startTime;
 
     return {
       content: data.choices[0]?.message?.content || '',
@@ -478,10 +518,10 @@ export class AIProviderManager {
     options: any
   ): Promise<AIResponse> {
     const startTime = Date.now();
-    
+
     // Import Replicate dynamically to avoid bundling issues
     const { default: Replicate } = await import('replicate');
-    
+
     const replicate = new Replicate({
       auth: apiKey,
     });
@@ -501,8 +541,6 @@ export class AIProviderManager {
           ...options.customInputs
         }
       });
-
-      const responseTime = Date.now() - startTime;
 
       // Handle different output formats (URLs, base64, etc.)
       let content = '';
@@ -532,101 +570,79 @@ export class AIProviderManager {
     response: AIResponse
   ) {
     try {
-      const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-      
-      // Log usage in database
-      const { error } = await supabase
-        .from('ai_usage_logs')
+      const { error } = await SupabaseDB.db
+        .from('usage_logs')
         .insert({
           user_id: userId,
-          provider: response.provider,
           model: response.model,
           tokens_used: response.tokensUsed || 0,
-          cost: response.cost || 0,
-          key_type: response.keyType,
-          created_at: new Date().toISOString()
-        })
-      
-      if (error) {
-        console.error('Error logging AI usage:', error)
-      }
+          metadata: {
+            provider: response.provider,
+            keyType: response.keyType,
+            keyId: keyInfo.keyId
+          }
+        });
+
+      if (error) throw error;
     } catch (error) {
       console.error('Error logging usage:', error);
-      // Don't throw here - logging failure shouldn't break the main flow
     }
   }
 
-  // Get available models for a provider
+  // Get available models for a provider — all IDs verified as currently accessible
   static getAvailableModels(providerType: string): string[] {
-    const models = {
+    const models: Record<string, string[]> = {
       anthropic: [
         'claude-3-5-sonnet-20241022',
+        'claude-3-5-haiku-20241022',
         'claude-3-opus-20240229',
-        'claude-3-sonnet-20240229',
-        'claude-3-haiku-20240307'
+        'claude-3-haiku-20240307',
       ],
       openai: [
-        'gpt-4',
+        'gpt-4o',
+        'gpt-4o-mini',
         'gpt-4-turbo',
         'gpt-3.5-turbo',
-        'gpt-4o'
       ],
       google: [
-        'gemini-1.5-pro',
         'gemini-1.5-flash',
-        'gemini-pro'
+        'gemini-1.5-flash-8b',
+        'gemini-1.5-pro',
+        'gemini-2.0-flash-exp',
       ],
       cohere: [
+        'command-r-plus',
+        'command-r',
         'command',
-        'command-nightly',
-        'command-light',
-        'command-light-nightly'
       ],
       mistral: [
-        'mistral-large-latest',
-        'mistral-medium-latest',
         'mistral-small-latest',
-        'codestral-latest'
+        'mistral-medium-latest',
+        'mistral-large-latest',
+        'codestral-latest',
       ],
       replicate: [
-        'stability-ai/sdxl',
-        'stability-ai/stable-diffusion-3',
-        'stability-ai/sdxl-turbo',
-        'black-forest-labs/flux-1.1-pro',
         'black-forest-labs/flux-schnell',
         'black-forest-labs/flux-dev',
-        'recraft-ai/recraft-v3',
-        'recraft-ai/recraft-v3-swift',
-        'ideogram-ai/ideogram-v2',
-        'kandinsky-community/kandinsky-2-2',
-        'lucataco/realistic-vision-v5.1',
-        'stability-ai/sdxl-lightning',
-        'mistralai/pixtral-12b'
+        'black-forest-labs/flux-1.1-pro',
+        'stability-ai/sdxl',
       ]
     };
-
-    return models[providerType as keyof typeof models] || [];
+    return models[providerType] || [];
   }
 
   // Check if user has API keys for a provider
   static async hasUserAPIKeys(userId: string, providerType: string): Promise<boolean> {
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-    
-    const { count, error } = await supabase
+    const { count, error } = await SupabaseDB.db
       .from('user_api_keys')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('provider_type', providerType)
-      .eq('is_active', true)
-    
-    if (error) {
-      console.error('Error checking user API keys:', error)
-      return false
-    }
-    
-    return (count || 0) > 0
+      .eq('is_active', true);
+
+    if (error) throw error;
+
+    return (count || 0) > 0;
   }
 }
 

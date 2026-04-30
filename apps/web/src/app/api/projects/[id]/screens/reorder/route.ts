@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/security';
 
@@ -22,11 +22,13 @@ export async function POST(
     const clientIp = getClientIp(request);
     await rateLimit(`project_screen_reorder:${userId}:${clientIp}`, 'API_DEFAULT');
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId }
-    });
+    const { data: project, error: projectError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', projectId)
+      .single();
 
-    if (!project || project.userId !== userId) {
+    if (projectError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
@@ -34,13 +36,15 @@ export async function POST(
     const validatedInput = ReorderScreensSchema.parse(body);
 
     const updatePromises = validatedInput.screenIds.map((screenId, index) => 
-      prisma.projectScreen.update({
-        where: { id: screenId },
-        data: { screenOrder: index }
-      })
+      SupabaseDB.db
+        .from('project_screens')
+        .update({ screen_order: index })
+        .eq('id', screenId)
     );
 
-    await prisma.$transaction(updatePromises);
+    const results = await Promise.all(updatePromises);
+    const errors = results.filter(r => r.error);
+    if (errors.length > 0) throw errors[0].error;
 
     return NextResponse.json({ success: true });
   } catch (error) {

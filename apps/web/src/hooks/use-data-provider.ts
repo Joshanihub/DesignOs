@@ -52,7 +52,7 @@ export const useDataProvider = () => {
     }
 
     return fetchData(async () => {
-      return await safeFetch('/api/designs', {
+      const response = await safeFetch('/api/designs', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -65,6 +65,9 @@ export const useDataProvider = () => {
         operationId: 'save-design',
         timeout: 15000
       })
+      
+      // Extract the project data from the API response
+      return response?.data?.project || null
     }, 'Failed to save design')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
 
@@ -84,12 +87,12 @@ export const useDataProvider = () => {
       if (filters?.category) params.append('category', filters.category)
       if (filters?.limit) params.append('limit', filters.limit.toString())
 
-      const data = await safeFetch(`/api/designs?${params.toString()}`, {
+      const response = await safeFetch(`/api/designs?${params.toString()}`, {
         operationId: 'load-designs',
         timeout: 20000
       })
       
-      return data.designs || []
+      return response?.data?.designs || []
     }, 'Failed to load designs')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
 
@@ -99,11 +102,14 @@ export const useDataProvider = () => {
     }
 
     return fetchData(async () => {
-      return await safeFetch(`/api/designs/${designId}`, {
+      const response = await safeFetch(`/api/designs/${designId}`, {
         method: 'DELETE',
         operationId: 'delete-design',
         timeout: 10000
       })
+      
+      // Extract success status from the API response
+      return response?.success || false
     }, 'Failed to delete design')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
 
@@ -113,7 +119,7 @@ export const useDataProvider = () => {
     }
 
     return fetchData(async () => {
-      return await safeFetch(`/api/designs/${designId}`, {
+      const response = await safeFetch(`/api/designs/${designId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -122,6 +128,9 @@ export const useDataProvider = () => {
         operationId: 'update-design',
         timeout: 15000
       })
+      
+      // Extract the project data from the API response
+      return response?.data?.project || null
     }, 'Failed to update design')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
 
@@ -132,7 +141,7 @@ export const useDataProvider = () => {
     }
 
     return fetchData(async () => {
-      return await safeFetch('/api/projects', {
+      const response = await safeFetch('/api/projects', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -145,8 +154,30 @@ export const useDataProvider = () => {
         operationId: 'save-project',
         timeout: 15000
       })
+      
+      // Extract the project data from the API response
+      return response?.data?.project || null
     }, 'Failed to save project')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
+
+  const loadProject = useCallback(async (projectId: string) => {
+    if (!isSignedIn || !user?.id) {
+      throw new Error('User must be authenticated to load projects')
+    }
+
+    return fetchData(async () => {
+      const response = await safeFetch(`/api/projects/${projectId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        operationId: 'load-project',
+        timeout: 15000
+      })
+      
+      return response?.data?.project || null
+    }, 'Failed to load project')
+  }, [isSignedIn, user?.id, safeFetch])
 
   // Gallery and featured content
   const getGalleryData = useCallback(async () => {
@@ -185,6 +216,7 @@ export const useDataProvider = () => {
     
     // Project operations
     saveProject,
+    loadProject,
     
     // Content operations
     getGalleryData,

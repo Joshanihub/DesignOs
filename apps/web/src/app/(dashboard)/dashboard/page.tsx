@@ -13,7 +13,7 @@ import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { Navigation } from '@/components/navigation'
 import { useFlowManager } from '@/lib/flow-system'
-import { RouteGuard } from '@/components/auth/route-guard'
+import { ProtectedRoute } from '@/components/auth/protected-route'
 import { Footer } from '@/components/footer'
 import { ProjectGridWithFolders } from '@/components/dashboard/ProjectGridWithFolders'
 import { ShufflePanel } from '@/components/shuffle/ShufflePanel'
@@ -51,9 +51,9 @@ import {
 
 export default function DashboardPage() {
   return (
-    <RouteGuard>
+    <ProtectedRoute requireAuth={true} requireOnboarding={false}>
       <DashboardContent />
-    </RouteGuard>
+    </ProtectedRoute>
   )
 }
 
@@ -1108,31 +1108,45 @@ function DashboardContent() {
                     Notifications
                   </Button>
                   
-                  <div className="flex items-center gap-1 bg-[var(--dark)] border border-[var(--border)] rounded-lg p-1">
+                  <div className="flex items-center gap-3">
+                    {/* AI Generator Quick Access */}
                     <Button
-                      variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                      variant="outline"
                       size="sm"
-                      className={viewMode === 'grid' ? 'bg-[var(--gold)] text-[var(--dark)]' : 'text-[var(--text-muted)]'}
-                      onClick={() => {
-                        setViewMode('grid')
-                        announce('Switched to grid view')
-                      }}
-                      aria-label="Grid view"
+                      className="flex items-center gap-2 bg-gradient-to-r from-[var(--gold)]/10 to-[var(--gold-light)]/10 border-[var(--gold)]/30 text-[var(--gold)] hover:from-[var(--gold)]/20 hover:to-[var(--gold-light)]/20 hover:border-[var(--gold)]/50 transition-all duration-300"
+                      onClick={() => router.push('/ai-generator')}
+                      aria-label="Open AI Generator"
                     >
-                      <Grid3x3 className="w-4 h-4" />
+                      <Sparkles className="w-4 h-4" />
+                      <span className="hidden md:inline">AI Generator</span>
                     </Button>
-                    <Button
-                      variant={viewMode === 'list' ? 'default' : 'ghost'}
-                      size="sm"
-                      className={viewMode === 'list' ? 'bg-[var(--gold)] text-[var(--dark)]' : 'text-[var(--text-muted)]'}
-                      onClick={() => {
-                        setViewMode('list')
-                        announce('Switched to list view')
-                      }}
-                      aria-label="List view"
-                    >
-                      <List className="w-4 h-4" />
-                    </Button>
+                    
+                    <div className="flex items-center gap-1 bg-[var(--dark)] border border-[var(--border)] rounded-lg p-1">
+                      <Button
+                        variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                        size="sm"
+                        className={viewMode === 'grid' ? 'bg-[var(--gold)] text-[var(--dark)]' : 'text-[var(--text-muted)]'}
+                        onClick={() => {
+                          setViewMode('grid')
+                          announce('Switched to grid view')
+                        }}
+                        aria-label="Grid view"
+                      >
+                        <Grid3x3 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant={viewMode === 'list' ? 'default' : 'ghost'}
+                        size="sm"
+                        className={viewMode === 'list' ? 'bg-[var(--gold)] text-[var(--dark)]' : 'text-[var(--text-muted)]'}
+                        onClick={() => {
+                          setViewMode('list')
+                          announce('Switched to list view')
+                        }}
+                        aria-label="List view"
+                      >
+                        <List className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -21,7 +21,7 @@ import {
   Download,
   RefreshCw
 } from 'lucide-react'
-import { designIntelligence, UserStyleProfile, DesignRecommendation } from '@/lib/ai/design-intelligence'
+import { UserStyleProfile, DesignRecommendation } from '@/lib/ai/design-intelligence'
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
 
 export default function DesignIntelligenceDashboard() {
@@ -43,13 +43,14 @@ export default function DesignIntelligenceDashboard() {
     try {
       setLoading(true)
       
-      // Get or create user style profile
-      const userProfile = await designIntelligence.analyzeUserStyle(user.id)
+      const res = await fetch('/api/intelligence/style-dna')
+      if (!res.ok) throw new Error('Failed to fetch Style DNA')
+      const userProfile = await res.json()
       setProfile(userProfile)
       
-      // Get personalized recommendations
-      const userRecommendations = await designIntelligence.getPersonalizedRecommendations(user.id)
-      setRecommendations(userRecommendations)
+      if (userProfile?.learning?.recommendations) {
+        setRecommendations(userProfile.learning.recommendations)
+      }
     } catch (error) {
       console.error('Error loading design intelligence:', error)
     } finally {

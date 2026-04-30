@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { TOTP, generateSecret } from 'otplib';
 import QRCode from 'qrcode';
 import { createAdminClient } from '@/utils/supabase/server';
-import { validateAccessToken, encrypt, getClientIP } from '@/lib/auth/auth-utils';
+import { validateAccessTokenEdge, encrypt, getClientIP } from '@/lib/auth/edge-auth';
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils';
 
 const totp = new TOTP();
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     const accessToken = req.cookies.get(COOKIE_CONFIG.accessToken.name)?.value;
     if (!accessToken) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const payload = await validateAccessToken(accessToken);
+    const payload = await validateAccessTokenEdge(accessToken);
     const supabase = createAdminClient();
 
     // 1. Get User

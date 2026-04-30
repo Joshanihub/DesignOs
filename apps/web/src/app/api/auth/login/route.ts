@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if user is locked due to too many failed attempts
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
+    if (user.locked_until && user.locked_until > new Date()) {
       return NextResponse.json(
         { error: 'Account temporarily locked due to too many failed attempts. Please try again later.' },
         { status: 423 }
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if user uses local authentication
-    if (user.authProvider !== 'local' || !user.passwordHash) {
+    if (user.auth_provider !== 'local' || !user.password_hash) {
       return NextResponse.json(
         { error: 'This account uses social login. Please sign in with your social provider.' },
         { status: 400 }
@@ -72,15 +72,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify password
-    const isPasswordValid = await verifyPassword(validatedData.password, user.passwordHash)
+    const isPasswordValid = await verifyPassword(validatedData.password, user.password_hash)
 
     if (!isPasswordValid) {
       // Increment login attempts
       await supabase
         .from('users')
         .update({
-          loginattempts: user.loginattempts + 1,
-          lockeduntil: user.loginattempts + 1 >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : user.lockeduntil
+          login_attempts: user.login_attempts + 1,
+          locked_until: user.login_attempts + 1 >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : user.locked_until
         })
         .eq('id', user.id)
 
@@ -94,9 +94,9 @@ export async function POST(req: NextRequest) {
     await supabase
       .from('users')
       .update({
-        loginattempts: 0,
-        lockeduntil: null,
-        lastloginat: new Date()
+        login_attempts: 0,
+        locked_until: null,
+        last_login_at: new Date()
       })
       .eq('id', user.id)
 
@@ -124,8 +124,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate JWT tokens
-    const accessToken = await generateAccessToken(user.uuid, user.email)
-    const refreshToken = await generateRefreshToken(user.uuid)
+    const accessToken = await generateAccessToken(user.id, user.email)
+    const refreshToken = await generateRefreshToken(user.id)
 
     // Create session record
     const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', clientIP)
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
     // Set secure HTTP-only cookies
     const response = NextResponse.json({
       user: {
-        id: user.uuid,
+        id: user.id,
         email: user.email,
         name: user.name,
         plan: user.plan,

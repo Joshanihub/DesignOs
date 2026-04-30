@@ -1,17 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import { PrismaClient } from '@prisma/client'
-
-// Database connection - skip during build
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
-}
-
-// Skip database initialization during build
-const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || process.env.NODE_ENV === 'production' && !process.env.DATABASE_URL
-
-export const db = isBuildTime ? null as any : (globalForPrisma.prisma ?? new PrismaClient())
-if (process.env.NODE_ENV !== 'production' && !isBuildTime) globalForPrisma.prisma = db
+import { createAdminClient } from '@/utils/supabase/server'
 
 /**
  * Ensures user exists in Supabase database
@@ -20,10 +8,7 @@ if (process.env.NODE_ENV !== 'production' && !isBuildTime) globalForPrisma.prism
 export async function ensureUserInDatabase(user_id: string, email: string, name?: string) {
   try {
     // Create Supabase client
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
+    const supabase = createAdminClient()
 
     // Check if user exists in our database
     const { data: existingUser } = await supabase

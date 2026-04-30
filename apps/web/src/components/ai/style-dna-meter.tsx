@@ -89,7 +89,7 @@ export const StyleDNAMeter: React.FC = () => {
 
         {/* Aesthetic Movement Tags */}
         <div className="flex flex-wrap gap-2 pt-2">
-          {styles.map((s, idx) => (
+          {styles.map((s: { style: string; confidence?: number; lastUsed?: number }, idx: number) => (
             <motion.div
               key={s.style}
               initial={{ opacity: 0, scale: 0.8 }}

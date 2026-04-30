@@ -81,7 +81,7 @@ export class ProgressStreamManager {
     const stream: ProgressStream = {
       id: streamId,
       session_id: sessionId,
-      user_id: userId,
+      user_id: user_id,
       status: 'idle',
       start_time: new Date(),
       total_steps: totalSteps,
@@ -545,7 +545,7 @@ export class ProgressReporter {
     totalSteps?: number,
     phase?: string
   ): void {
-    this.streamId = this.streamManager.createStream(sessionId, userId, totalSteps).id;
+    this.streamId = this.streamManager.createStream(sessionId, user_id, totalSteps).id;
     this.streamManager.startExecution(this.streamId, phase);
   }
 

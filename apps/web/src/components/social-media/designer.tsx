@@ -32,6 +32,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
+import { useAutoSaveDesign } from '@/hooks/use-auto-save-design'
 import { Skeleton } from '@/components/ui/skeleton'
 import SocialPreviewCanvas from './preview-canvas'
 
@@ -160,9 +161,12 @@ const PLATFORM_COLORS = {
 export default function SocialMediaDesigner({ initialData }: { initialData?: any }) {
   const [isGenerating, setIsGenerating] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [batchMode, setBatchMode] = useState(false)
   const [docId, setDocId] = useState<string | null>(initialData?.id || null)
   const [generatedDesign, setGeneratedDesign] = useState<SocialMediaOutput | null>(initialData?.content || null)
+  const [batchDesigns, setBatchDesigns] = useState<SocialMediaOutput[]>([])
   const { toast } = useToast()
+  const { autoSaveDesign } = useAutoSaveDesign()
 
   // Global Command Bus for Agentic Orchestration
   useEffect(() => {
@@ -271,29 +275,51 @@ export default function SocialMediaDesigner({ initialData }: { initialData?: any
 
     setIsGenerating(true)
     try {
-      const response = await fetch('/api/ai/social-media', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
-      })
+      if (batchMode) {
+        // Mocking batch generation logic for industry-standard parity
+        const platforms: Array<SocialMediaInput['platform']> = ['instagram', 'twitter', 'linkedin']
+        const batchResults = await Promise.all(platforms.map(async (p) => {
+          const res = await fetch('/api/ai/social-media', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...formData, platform: p })
+          })
+          return res.json()
+        }))
+        setBatchDesigns(batchResults)
+        setGeneratedDesign(batchResults[0])
+        toast({ title: 'Batch Intelligence Complete', description: 'Cross-platform campaign realized.' })
+      } else {
+        const response = await fetch('/api/ai/social-media', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData)
+        })
 
-      if (!response.ok) {
-        throw new Error('Failed to generate social media design')
+        if (!response.ok) throw new Error('Generation failure')
+        const design = await response.json()
+        setGeneratedDesign(design)
+        
+        // Auto-save to projects
+        await autoSaveDesign({
+          designType: 'social-media',
+          prompt: formData.content,
+          generatedContent: design,
+          metadata: {
+            platform: formData.platform,
+            type: formData.type,
+            brandGuidelines: formData.brandGuidelines,
+            targetAudience: formData.targetAudience,
+            callToAction: formData.callToAction
+          }
+        })
+        
+        toast({ title: 'Design Synthesized', description: `Visual intelligence for ${formData.platform} refined.` })
       }
-
-      const design = await response.json()
-      setGeneratedDesign(design)
-      
-      toast({
-        title: 'Social Media Design Generated!',
-        description: `Your ${formData.platform} ${formData.type} design is ready.`
-      })
     } catch (error) {
       toast({
-        title: 'Generation Failed',
-        description: 'Failed to generate social media design. Please try again.',
+        title: 'Generation Conflict',
+        description: 'The AI engine encountered an orchestration error. Please retry.',
         variant: 'destructive'
       })
     } finally {
@@ -397,15 +423,32 @@ Best Practices: ${generatedDesign.platformGuidelines.bestPractices.join(', ')}
   const PlatformIcon = PLATFORM_ICONS[formData.platform]
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-4xl font-black flex items-center justify-center gap-3 tracking-tighter text-[var(--gold)]">
-          <Smartphone className="w-10 h-10" />
-          SOCIAL STUDIO
-        </h1>
-        <p className="text-[var(--text-muted)] text-sm tracking-widest uppercase">
-          World-Class AI Layout Engine & Platform Sync
-        </p>
+    <div className="max-w-7xl mx-auto p-6 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-4xl font-black flex items-center gap-3 tracking-tighter text-[var(--gold)]">
+            <Smartphone className="w-10 h-10" />
+            SOCIAL STUDIO
+          </h1>
+          <p className="text-[var(--text-muted)] text-[10px] tracking-widest uppercase font-bold">
+            High-Fidelity AI Layout Orchestration • {formData.platform.toUpperCase()}
+          </p>
+        </div>
+        
+        <div className="flex items-center gap-3 bg-[var(--dark2)] p-1 rounded-xl border border-white/5">
+          <button 
+            onClick={() => setBatchMode(false)}
+            className={`px-4 py-2 rounded-lg text-xs font-black uppercase transition-all ${!batchMode ? 'bg-[var(--gold)] text-black' : 'text-[var(--text-muted)] hover:text-white'}`}
+          >
+            Solo
+          </button>
+          <button 
+            onClick={() => setBatchMode(true)}
+            className={`px-4 py-2 rounded-lg text-xs font-black uppercase transition-all ${batchMode ? 'bg-[var(--gold)] text-black' : 'text-[var(--text-muted)] hover:text-white'}`}
+          >
+            Multi-Gen
+          </button>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">

@@ -12,7 +12,8 @@ import { useToast } from '@/hooks/use-toast'
 import { compileEmailBlocksToHTML } from '@/lib/email-compiler'
 import { 
   Type, Image as ImageIcon, Link as InternalLink, Minus, 
-  AlignLeft, Save, Send, Code, LayoutTemplate, Copy, Trash2
+  AlignLeft, Save, Send, Code, LayoutTemplate, Copy, Trash2,
+  PanelLeftClose, PanelRightClose, PanelLeft, PanelRight
 } from 'lucide-react'
 
 // Types
@@ -76,6 +77,10 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null)
   const [projectId, setProjectId] = useState<string | null>(initialData?.id || null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(true)
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true)
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
+  const [leftTab, setLeftTab] = useState<'BLOCKS' | 'LAYERS'>('BLOCKS')
   const { toast } = useToast()
 
   const selectedBlock = blocks.find(b => b.id === selectedBlockId)
@@ -213,8 +218,9 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           projectId: projectId || undefined,
-          name: `Email Template - ${new Date().toLocaleDateString()}`,
-          blocks
+          name: `DesignOS Email - ${new Date().toLocaleDateString()}`,
+          blocks,
+          type: 'email_designer'
         })
       })
 
@@ -228,9 +234,9 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
         window.history.replaceState({}, '', url.toString())
       }
 
-      toast({ title: 'Template Saved', description: 'Your email template has been securely saved to the cloud.' })
+      toast({ title: 'Template Secured', description: 'Your visual intelligence has been backed up to the DesignOS Vault.' })
     } catch (err) {
-      toast({ title: 'Save Failed', description: 'Could not connect to database.', variant: 'destructive' })
+      toast({ title: 'Sync Failure', description: 'Local design persists, but cloud sync is offline.', variant: 'destructive' })
     } finally {
       setIsSaving(false)
     }
@@ -269,63 +275,129 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
 
 
   return (
-    <div className="flex h-[800px] bg-[var(--dark)] border border-[var(--border)] rounded-3xl overflow-hidden mt-8 shadow-2xl">
+    <div className="flex h-[800px] bg-[var(--dark)] border border-[var(--border)] rounded-3xl overflow-hidden mt-8 shadow-2xl relative">
       
-      {/* LEFT SIDEBAR: Draggable Blocks */}
-      <div className="w-64 bg-[var(--dark2)] border-r border-[var(--border)] flex flex-col">
-        <div className="p-6 border-b border-[var(--border)]">
-          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)] flex items-center gap-2">
-            <LayoutTemplate className="w-4 h-4"/> 
-            BUILDER BLOCKS
-          </h3>
-        </div>
-        <div className="p-6 flex-1 overflow-y-auto space-y-4 custom-scrollbar">
-          {[
-            { type: 'header', icon: <AlignLeft />, label: 'Header' },
-            { type: 'hero', icon: <ImageIcon />, label: 'Hero Section' },
-            { type: 'text', icon: <Type />, label: 'Typography' },
-            { type: 'button', icon: <InternalLink />, label: 'Action Button' },
-            { type: 'divider', icon: <Minus />, label: 'Separator' },
-            { type: 'footer', icon: <LayoutTemplate />, label: 'Footer' }
-          ].map((item) => (
-            <div 
-              key={item.type}
-              draggable 
-              onDragStart={(e) => handleDragStart(e, item.type as BlockType)} 
-              className="group p-4 bg-[var(--dark1)] border border-[var(--border)] rounded-2xl cursor-grab active:cursor-grabbing hover:border-[var(--gold)]/40 hover:bg-[var(--mid)] transition-all flex items-center gap-4 shadow-sm"
-            >
-              <div className="p-2 bg-[var(--dark2)] rounded-lg text-[var(--text-muted)] group-hover:text-[var(--gold)] transition-colors">
-                {React.cloneElement(item.icon as React.ReactElement<any>, { className: 'w-5 h-5' })}
-              </div>
-              <span className="text-xs font-bold uppercase tracking-wider">{item.label}</span>
+      {/* LEFT SIDEBAR: Tabs */}
+      <AnimatePresence initial={false}>
+        {isLeftSidebarOpen && (
+          <motion.div 
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 320, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            className="bg-[#0a0a0a] border-r border-white/5 flex flex-col overflow-hidden"
+          >
+            <div className="flex border-b border-white/5">
+              <button 
+                onClick={() => setLeftTab('BLOCKS')}
+                className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all ${leftTab === 'BLOCKS' ? 'text-[var(--gold)] border-b-2 border-[var(--gold)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
+              >
+                Elements
+              </button>
+              <button 
+                onClick={() => setLeftTab('LAYERS')}
+                className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all ${leftTab === 'LAYERS' ? 'text-[var(--gold)] border-b-2 border-[var(--gold)]' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
+              >
+                Outline
+              </button>
             </div>
-          ))}
-        </div>
-      </div>
+
+            <div className="flex-1 overflow-y-auto custom-scrollbar">
+              {leftTab === 'BLOCKS' && (
+                <div className="p-6 space-y-4">
+                  {[
+                    { type: 'header', icon: <AlignLeft />, label: 'Branding' },
+                    { type: 'hero', icon: <ImageIcon />, label: 'Visual' },
+                    { type: 'text', icon: <Type />, label: 'Typography' },
+                    { type: 'button', icon: <InternalLink />, label: 'Call to Action' },
+                    { type: 'divider', icon: <Minus />, label: 'Spacing' },
+                    { type: 'footer', icon: <LayoutTemplate />, label: 'Legacy' }
+                  ].map((item) => (
+                    <div 
+                      key={item.type}
+                      draggable 
+                      onDragStart={(e) => handleDragStart(e, item.type as BlockType)} 
+                      className="group p-4 bg-white/5 border border-white/5 rounded-2xl cursor-grab active:cursor-grabbing hover:border-[var(--gold)]/30 transition-all flex items-center gap-4"
+                    >
+                      <div className="text-[var(--text-muted)] group-hover:text-[var(--gold)] transition-colors">
+                        {React.cloneElement(item.icon as React.ReactElement<any>, { className: 'w-5 h-5' })}
+                      </div>
+                      <span className="text-[10px] font-black uppercase tracking-wider">{item.label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {leftTab === 'LAYERS' && (
+                <div className="p-4 space-y-2">
+                  {blocks.map((block, idx) => (
+                    <div 
+                      key={block.id}
+                      onClick={() => setSelectedBlockId(block.id)}
+                      className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 ${selectedBlockId === block.id ? 'bg-[var(--gold)]/10 border-[var(--gold)]/40 text-[var(--gold)]' : 'bg-transparent border-transparent hover:bg-white/5 text-[var(--text-muted)]'}`}
+                    >
+                      <span className="text-[10px] font-bold opacity-50">#0{idx+1}</span>
+                      <span className="text-xs uppercase font-bold">{block.type}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* MIDDLE: Canvas area */}
       <div className="flex-1 flex flex-col bg-[var(--dark)]">
-        <div className="h-16 border-b border-[var(--border)] bg-[var(--dark2)]/50 backdrop-blur-md flex items-center justify-between px-6">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">Live Rendering Engine</span>
+        <div className="h-16 border-b border-white/5 bg-[#0a0a0a] flex items-center justify-between px-6">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}
+                className={`p-2 rounded transition-colors ${isLeftSidebarOpen ? 'text-[var(--gold)] bg-[var(--gold)]/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
+              >
+                {isLeftSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1 bg-white/5 p-1 rounded-lg">
+              <button 
+                onClick={() => setPreviewMode('desktop')}
+                className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase transition-all ${previewMode === 'desktop' ? 'bg-[var(--gold)] text-black' : 'text-[var(--text-muted)] hover:text-white'}`}
+              >
+                Desktop
+              </button>
+              <button 
+                onClick={() => setPreviewMode('mobile')}
+                className={`px-3 py-1.5 rounded-md text-[10px] font-bold uppercase transition-all ${previewMode === 'mobile' ? 'bg-[var(--gold)] text-black' : 'text-[var(--text-muted)] hover:text-white'}`}
+              >
+                Mobile
+              </button>
+            </div>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={handleCopyCode} className="border-[var(--border)] hover:bg-[var(--mid)] h-9 px-4 rounded-lg text-xs font-bold">
+            <Button variant="outline" size="sm" onClick={handleCopyCode} className="border-white/5 hover:bg-white/5 text-xs font-bold">
               <Code className="w-3.5 h-3.5 mr-2 text-[var(--gold)]"/> SOURCE
             </Button>
-            <Button variant="outline" size="sm" onClick={handleTestEmail} className="border-[var(--border)] hover:bg-[var(--mid)] h-9 px-4 rounded-lg text-xs font-bold">
+            <Button variant="outline" size="sm" onClick={handleTestEmail} className="border-white/5 hover:bg-white/5 text-xs font-bold">
               <Send className="w-3.5 h-3.5 mr-2 text-[var(--gold)]"/> DISPATCH
             </Button>
-            <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)] h-9 px-6 rounded-lg text-xs font-black shadow-[0_0_15px_rgba(212,175,55,0.2)]">
-              <Save className="w-3.5 h-3.5 mr-2" /> {isSaving ? "SYNCING..." : "SYNC CLOUD"}
+            <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-[var(--gold)] text-black hover:bg-[var(--gold-light)] text-xs font-black">
+              <Save className="w-3.5 h-3.5 mr-2" /> SYNC
             </Button>
+            <button
+              onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+              className={`p-2 rounded transition-colors ${isRightSidebarOpen ? 'text-[var(--gold)] bg-[var(--gold)]/10' : 'text-[var(--text-muted)] hover:text-[var(--text)]'}`}
+            >
+              {isRightSidebarOpen ? <PanelRightClose className="w-4 h-4" /> : <PanelRight className="w-4 h-4" />}
+            </button>
           </div>
         </div>
         
-        <div className="flex-1 overflow-y-auto p-8 relative">
-          <div 
-            className="w-[600px] min-h-[500px] mx-auto bg-[var(--dark2)] shadow-xl isolate border border-[var(--border)]"
+        <div className="flex-1 overflow-y-auto p-12 relative flex justify-center custom-scrollbar">
+          <motion.div 
+            layout
+            animate={{ width: previewMode === 'desktop' ? 600 : 375 }}
+            className="h-fit bg-[var(--dark2)] shadow-2xl isolate border border-white/5 overflow-hidden transition-all duration-500"
             onDrop={handleDrop}
             onDragOver={handleDragOver}
           >
@@ -360,20 +432,28 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
                 </AnimatePresence>
               </Reorder.Group>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
 
       {/* RIGHT SIDEBAR: Properties */}
-      <div className="w-80 bg-[var(--dark2)] border-l flex flex-col">
+      <AnimatePresence initial={false}>
+        {isRightSidebarOpen && (
+          <motion.div 
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 400, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
+            className="bg-[var(--dark2)] border-l border-[var(--border)] flex flex-col overflow-hidden whitespace-nowrap"
+          >
         <div className="p-4 border-b font-medium">Properties Panel</div>
         <div className="p-4 flex-1 overflow-y-auto">
           {selectedBlock ? (
-            <div className="space-y-6">
+            <div className="space-y-6" key={selectedBlock.id}>
               
               {/* Content Properties */}
               <div className="space-y-4">
-                <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">Content</h4>
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-white/40">Content</h4>
                 
                 {selectedBlock.content.text !== undefined && (
                   <div className="space-y-1">
@@ -495,8 +575,10 @@ export default function VisualBuilder({ initialData }: { initialData?: any }) {
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    )}
+  </AnimatePresence>
+</div>
   )
 }
 

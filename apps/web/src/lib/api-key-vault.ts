@@ -1,7 +1,5 @@
 import { createCipheriv, createHash, randomBytes } from 'crypto'
 
-import type { UserAPIKey } from '@prisma/client'
-
 const ENCRYPTION_ENV_VAR = 'ENCRYPTION_KEY'
 const IV_LENGTH = 12
 
@@ -37,7 +35,7 @@ export function maskApiKey(apiKey: string): string {
   return `${apiKey.slice(0, 4)}${'*'.repeat(apiKey.length - 8)}${apiKey.slice(-4)}`
 }
 
-export function serializeUserApiKey(key: UserAPIKey) {
+export function serializeUserApiKey(key: any) {
   const metadata =
     key.metadata && typeof key.metadata === 'object' && !Array.isArray(key.metadata)
       ? (key.metadata as Record<string, unknown>)
@@ -46,16 +44,16 @@ export function serializeUserApiKey(key: UserAPIKey) {
   return {
     id: key.id,
     name: key.name,
-    providerId: key.providerId,
-    providerType: key.providerType,
-    isActive: key.isActive,
-    createdAt: key.createdAt,
-    updatedAt: key.updatedAt,
-    lastUsedAt: key.lastUsedAt,
+    providerId: key.provider_id,
+    providerType: key.provider_type,
+    isActive: key.is_active,
+    createdAt: key.created_at,
+    updatedAt: key.updated_at,
+    lastUsedAt: key.last_used_at,
     maskedKey:
       typeof metadata?.keyPreview === 'string'
         ? metadata.keyPreview
-        : maskApiKey(key.encryptedKey),
+        : maskApiKey(key.encrypted_key),
     metadata: key.metadata,
   }
 }

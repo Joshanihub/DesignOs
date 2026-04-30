@@ -26,7 +26,7 @@ import { SaveStatus } from '@/hooks/use-auto-save'
 import { GlobalPresence, ProjectPresenceBar } from '@/components/collaboration/PresenceBar'
 import { MultiplayerCursors } from '@/components/collaboration/MultiplayerCursors'
 import { CritiquePanel } from '@/components/intelligence/CritiquePanel'
-import { designIntelligence } from '@/lib/ai/design-intelligence'
+import { analyzeDesignState } from '@/lib/ai/design-critique'
 import { DesignTokenPanel } from '@/components/studio/DesignTokenPanel'
 import { useDesignTokens } from '@/hooks/use-design-tokens'
 import { VersionHistoryPanel } from '@/components/studio/VersionHistoryPanel'
@@ -84,7 +84,7 @@ export function StudioShell({
       if (!designState) return
       setIsAnalyzing(true)
       try {
-        const result = await designIntelligence.analyzeDesignState(designState)
+        const result = await analyzeDesignState(designState)
         setCritiqueData(result)
       } finally {
         setIsAnalyzing(false)

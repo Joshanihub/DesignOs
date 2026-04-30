@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { rateLimit, getClientIp } from '@/lib/security';
 
 export async function POST(
@@ -17,41 +17,57 @@ export async function POST(
     const clientIp = getClientIp(request);
     await rateLimit(`project_duplicate:${userId}:${clientIp}`, 'API_DEFAULT');
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
-      include: { screens: true } // get screens too
-    });
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('*, screens:project_screens(*)')
+      .eq('id', projectId)
+      .single();
+
+    if (fetchError || !project || project.user_id !== userId) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    }
 
     if (!project || project.userId !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    const duplicateProject = await prisma.project.create({
-      data: {
+    const { data: duplicateProject, error: createError } = await SupabaseDB.db
+      .from('projects')
+      .insert({
         name: `${project.name} (Copy)`,
         description: project.description,
         slug: `${project.slug}-copy-${Math.random().toString(36).substring(2, 6)}`,
         thumbnail: project.thumbnail,
-        htmlContent: project.htmlContent,
-        cssContent: project.cssContent,
-        jsContent: project.jsContent,
-        componentTree: project.componentTree as any,
-        designTokens: project.designTokens as any,
-        designMd: project.designMd,
-        canvasState: project.canvasState as any,
+        html_content: project.html_content,
+        css_content: project.css_content,
+        js_content: project.js_content,
+        component_tree: project.component_tree,
+        design_tokens: project.design_tokens,
+        design_md: project.design_md,
+        canvas_state: project.canvas_state,
         framework: project.framework,
-        userId: project.userId,
-        screens: {
-          create: project.screens.map((s: any) => ({
-            name: s.name,
-            htmlContent: s.htmlContent,
-            canvasPosition: s.canvasPosition as any,
-            hotspots: s.hotspots as any,
-            screenOrder: s.screenOrder
-          }))
-        }
-      }
-    });
+        user_id: project.user_id,
+      })
+      .select()
+      .single();
+
+    if (createError) throw createError;
+
+    // Create screens
+    if (project.screens && project.screens.length > 0) {
+      const { error: screensError } = await SupabaseDB.db
+        .from('project_screens')
+        .insert(project.screens.map((s: any) => ({
+          project_id: duplicateProject.id,
+          name: s.name,
+          html_content: s.html_content,
+          canvas_position: s.canvas_position,
+          hotspots: s.hotspots,
+          screen_order: s.screen_order
+        })));
+      
+      if (screensError) throw screensError;
+    }
 
     return NextResponse.json({ project: duplicateProject });
   } catch (error) {

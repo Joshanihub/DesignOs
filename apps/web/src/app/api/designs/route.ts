@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { withAPI, createSuccessResponse, createErrorResponse } from '@/lib/api-wrapper';
 import { z } from 'zod';
 
@@ -23,22 +23,23 @@ export const GET = withAPI(async (req: NextRequest, context) => {
     const { searchParams } = new URL(req.url);
     const limit = parseInt(searchParams.get('limit') || '20', 10);
 
-    const projects = await prisma.project.findMany({
-      where: {
-        userId: context.user.id,
-      },
-      take: limit,
-      orderBy: { updatedAt: 'desc' },
-    });
+    const { data: projects = [], error } = await SupabaseDB.db
+      .from('projects')
+      .select('*')
+      .eq('user_id', context.user.id)
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+
+    if (error) throw error;
 
     // Map projects back to DesignData format expected by frontend
-    const designs = projects.map((p: any) => ({
+    const designs = (projects || []).map((p: any) => ({
       id: p.id,
       name: p.name,
       description: p.description,
-      html: p.htmlContent,
-      createdAt: p.createdAt,
-      updatedAt: p.updatedAt,
+      html: p.html_content,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
       framework: p.framework,
       ...(p.metadata as any || {})
     }));
@@ -64,13 +65,14 @@ export const POST = withAPI(async (req: NextRequest, context) => {
 
     const slug = `${validated.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.random().toString(36).substring(2, 8)}`;
 
-    const project = await prisma.project.create({
-      data: {
+    const { data: project, error } = await SupabaseDB.db
+      .from('projects')
+      .insert({
         name: validated.name,
         slug,
-        userId: context.user.id,
-        htmlContent: validated.html || '',
-        framework: (validated.framework as any) || 'HTML',
+        user_id: context.user.id,
+        html_content: validated.html || '',
+        framework: ((validated.framework as string) || 'HTML').toUpperCase(),
         metadata: {
           prompt: validated.prompt,
           mode: validated.mode,
@@ -78,8 +80,11 @@ export const POST = withAPI(async (req: NextRequest, context) => {
           colorTheme: validated.colorTheme,
           industry: validated.industry,
         }
-      }
-    });
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
 
     return createSuccessResponse({ project }, 'Design saved successfully');
   } catch (error) {

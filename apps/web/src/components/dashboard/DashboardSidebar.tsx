@@ -32,7 +32,7 @@ export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { announce } = useScreenReader()
-  const { getAccessibleNavigation } = useFlowManager()
+  const { getAccessibleNavigation, createNewProject } = useFlowManager()
   const [orgDropdownOpen, setOrgDropdownOpen] = useState(false)
   const currentPlan = user?.plan || 'FREE'
 
@@ -44,8 +44,16 @@ export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
   })
   console.log('[Sidebar] Navigation items:', navigationItems)
 
-  const handleNavigation = (path: string, label: string) => {
+  const handleNavigation = (path: string, label: string, item?: NavigationItem) => {
     console.log(`[Sidebar] Navigating to: ${label} (${path})`)
+    
+    // Handle the "New Project" action
+    if (item?.id === 'new-project') {
+      announce('Creating new project...')
+      createNewProject()
+      return
+    }
+    
     announce(`Navigating to ${label}`)
     router.push(path)
   }
@@ -98,16 +106,19 @@ export function DashboardSidebar({ isOpen, onToggle }: DashboardSidebarProps) {
                          item.icon === 'Folder' ? Folder :
                          item.icon === 'Settings' ? Settings :
                          item.icon === 'CreditCard' ? CreditCard :
+                         item.icon === 'Plus' ? Plus :
                          PanelsTopLeft // fallback
               return (
                 <button
                   key={item.id}
-                  onClick={() => handleNavigation(item.href, item.label)}
+                  onClick={() => handleNavigation(item.href, item.label, item)}
                   className={`
                     w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
-                    ${pathname === item.href 
-                      ? 'bg-[var(--mid)] text-[var(--text)]' 
-                      : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--dark)]'
+                    ${item.isAction 
+                      ? 'bg-[var(--gold)]/10 text-[var(--gold)] hover:bg-[var(--gold)]/20 border border-[var(--gold)]/30' 
+                      : pathname === item.href 
+                        ? 'bg-[var(--mid)] text-[var(--text)]' 
+                        : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--dark)]'
                     }
                   `}
                   aria-current={pathname === item.href ? 'page' : undefined}

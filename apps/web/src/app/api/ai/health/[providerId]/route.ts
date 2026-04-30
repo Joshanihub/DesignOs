@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/user-sync'
+import { prisma as db } from '@/lib/prisma'
 
 // GET /api/ai/health - Get all provider health status
 export async function GET() {

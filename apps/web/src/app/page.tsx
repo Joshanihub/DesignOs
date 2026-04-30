@@ -18,6 +18,7 @@ import {
 } from '@/lib/dynamic-data'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import { Footer } from '@/components/footer'
+import { LiveAIDemo } from '@/components/home/live-ai-demo'
 
 export default function HomePage() {
   const { isSignedIn, user, isLoading: authLoading } = useUnifiedAuth()
@@ -606,6 +607,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Live AI Demo Section */}
+      <LiveAIDemo />
 
       {/* Featured Projects Section */}
       <section id="projects" className="tour-section">

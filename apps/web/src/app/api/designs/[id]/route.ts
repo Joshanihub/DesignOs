@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { withAPI, createSuccessResponse, createErrorResponse } from '@/lib/api-wrapper';
 
 export const DELETE = withAPI(async (req: NextRequest, context) => {
@@ -11,16 +11,21 @@ export const DELETE = withAPI(async (req: NextRequest, context) => {
     const id = req.url.split('/').pop();
     if (!id) return createErrorResponse('Missing ID', 400);
 
-    const project = await prisma.project.findUnique({
-      where: { id }
-    });
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', id)
+      .single();
 
-    if (!project) return createErrorResponse('Design not found', 404);
-    if (project.userId !== context.user.id) return createErrorResponse('Unauthorized', 401);
+    if (fetchError || !project) return createErrorResponse('Design not found', 404);
+    if (project.user_id !== context.user.id) return createErrorResponse('Unauthorized', 401);
 
-    await prisma.project.delete({
-      where: { id }
-    });
+    const { error: deleteError } = await SupabaseDB.db
+      .from('projects')
+      .delete()
+      .eq('id', id);
+
+    if (deleteError) throw deleteError;
 
     return createSuccessResponse(null, 'Design deleted successfully');
   } catch (error) {
@@ -41,27 +46,33 @@ export const PUT = withAPI(async (req: NextRequest, context) => {
     const id = req.url.split('/').pop();
     if (!id) return createErrorResponse('Missing ID', 400);
 
-    const project = await prisma.project.findUnique({
-      where: { id }
-    });
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id, metadata')
+      .eq('id', id)
+      .single();
 
-    if (!project) return createErrorResponse('Design not found', 404);
-    if (project.userId !== context.user.id) return createErrorResponse('Unauthorized', 401);
+    if (fetchError || !project) return createErrorResponse('Design not found', 404);
+    if (project.user_id !== context.user.id) return createErrorResponse('Unauthorized', 401);
 
     const body = await req.json();
 
-    const updated = await prisma.project.update({
-      where: { id },
-      data: {
+    const { data: updated, error: updateError } = await SupabaseDB.db
+      .from('projects')
+      .update({
         name: body.name,
-        htmlContent: body.html,
+        html_content: body.html,
         framework: body.framework,
         metadata: {
           ...(project.metadata as any || {}),
           ...body
         }
-      }
-    });
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
 
     return createSuccessResponse({ project: updated }, 'Design updated successfully');
   } catch (error) {

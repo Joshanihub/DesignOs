@@ -128,8 +128,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Generate JWT tokens
-    const accessToken = await generateAccessToken(user.uuid, user.email)
-    const refreshToken = await generateRefreshToken(user.uuid)
+    const accessToken = await generateAccessToken(user.id, user.email)
+    const refreshToken = await generateRefreshToken(user.id)
 
     // Create session record
     const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', 'unknown')
@@ -138,7 +138,7 @@ export async function GET(req: NextRequest) {
     const { error: sessionError } = await supabase
       .from('user_sessions')
       .insert({
-        user_id: user.uuid,
+        user_id: user.id,
         token_hash: await hashToken(accessToken),
         refresh_token_hash: await hashToken(refreshToken),
         device_fingerprint: deviceFingerprint,

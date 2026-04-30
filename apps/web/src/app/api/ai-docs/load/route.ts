@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PrismaClient } from '@prisma/client'
 
-import { prisma } from '@/lib/prisma'
+import { SupabaseDB } from '@/lib/database/supabase-db'
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,16 +17,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const document = await prisma.aiDocument.findUnique({
-      where: { id: id }
-    })
+    const { data: document, error } = await SupabaseDB.db
+      .from('ai_documents')
+      .select('*')
+      .eq('id', id)
+      .single();
 
-    if (!document) {
+    if (error || !document) {
       return NextResponse.json({ error: 'Document not found' }, { status: 404 })
     }
 
     // Authorization safeguard
-    if (document.userId !== userId) {
+    if (document.user_id !== userId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -38,8 +39,8 @@ export async function GET(request: NextRequest) {
         title: document.title,
         type: document.type,
         content: document.content,
-        createdAt: document.createdAt,
-        updatedAt: document.updatedAt
+        createdAt: document.created_at,
+        updatedAt: document.updated_at
       }
     })
 

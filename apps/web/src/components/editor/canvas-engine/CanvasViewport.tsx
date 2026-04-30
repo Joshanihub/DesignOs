@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { CanvasEngine, CanvasElement } from '@/lib/canvas/canvas-engine';
 import { NodeRenderer } from './CanvasNodes';
 
-export type ToolType = 'SELECT' | 'HAND' | 'RECTANGLE' | 'TEXT' | 'FRAME' | 'AI_NODE';
+export type ToolType = 'SELECT' | 'HAND' | 'RECTANGLE' | 'ELLIPSE' | 'TEXT' | 'IMAGE' | 'FRAME' | 'AI_NODE';
 
 interface CanvasViewportProps {
   engine: CanvasEngine;
@@ -97,7 +97,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     }
 
     // Creating shapes
-    if (['RECTANGLE', 'TEXT', 'FRAME', 'AI_NODE'].includes(activeTool)) {
+    if (['RECTANGLE', 'ELLIPSE', 'TEXT', 'IMAGE', 'FRAME', 'AI_NODE'].includes(activeTool)) {
       const { x, y } = engine.screenToCanvas(e.clientX, e.clientY);
       const newId = `el_${Date.now()}`;
       
@@ -213,6 +213,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
          if (el.type === 'TEXT') {
            engine.updateElement(el.id, { width: 100, height: 40 });
          } else if (el.type === 'AI_NODE') {
+           engine.updateElement(el.id, { width: 300, height: 200 });
+         } else if (el.type === 'IMAGE') {
            engine.updateElement(el.id, { width: 300, height: 200 });
          } else {
            engine.updateElement(el.id, { width: 100, height: 100 });

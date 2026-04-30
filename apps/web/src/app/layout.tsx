@@ -8,6 +8,7 @@ import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { AuthProvider } from '@/components/providers/auth-provider'
 import { ShortcutProvider } from '@/components/providers/shortcut-provider'
+import { NotificationProvider } from '@/components/providers/notification-provider'
 import { GlobalAgentOverlay } from '@/components/ai/global-agent-overlay'
 import { GlobalCommandPalette } from '@/components/common/command-palette'
 
@@ -35,14 +36,16 @@ export default function RootLayout({
         <ChunkErrorHandler>
           <AuthProvider>
             <ShortcutProvider>
-              <NavigationRequestCanceller />
-              <GlobalLoadingIndicator />
-              <main id="main-content">
-                {children}
-              </main>
-              <GlobalAgentOverlay />
-              <GlobalCommandPalette />
-              <Toaster />
+              <NotificationProvider>
+                <NavigationRequestCanceller />
+                <GlobalLoadingIndicator />
+                <main id="main-content">
+                  {children}
+                </main>
+                <GlobalAgentOverlay />
+                <GlobalCommandPalette />
+                <Toaster />
+              </NotificationProvider>
             </ShortcutProvider>
           </AuthProvider>
           <Analytics />

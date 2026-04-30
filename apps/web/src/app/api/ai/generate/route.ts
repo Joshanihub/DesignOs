@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { withAPI, createSuccessResponse, createErrorResponse } from '@/lib/api-wrapper'
-import { FlowType } from '@/lib/flow-config'
+import { createSuccessResponse, createErrorResponse } from '@/lib/api-wrapper'
 import { DESIGNOS_DESIGN_SYSTEM_PROMPT } from '@/lib/ai-prompts'
 import { Anthropic } from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import AIProviderManager from '@/lib/ai-provider-manager'
 import { styleLearningEngine } from '@/lib/ai/style-learning-engine'
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth'
 
 // Initialize Anthropic client
 const anthropic = new Anthropic({
@@ -127,28 +127,35 @@ type GenerationOptions = {
   style?: string
   industry?: string
   framework?: 'HTML' | 'REACT' | 'NEXTJS' | 'VUE' | 'ANGULAR'
+  provider?: string
+  model?: string
 }
 
 async function generateWithRetry(
   prompt: string,
   options: GenerationOptions | undefined,
   user_id: string,
-  maxRetries: number = 3
-): Promise<{ content: string; qualityScore: number; retryCount: number; keyType: 'app_managed' | 'user_owned' }> {
+  maxRetries: number = 1
+): Promise<{ content: string; qualityScore: number; retryCount: number; keyType: 'app_managed' | 'user_owned'; tokensUsed: number }> {
   let lastResponse = ''
   let bestScore = 0
   let retryCount = 0
   let usedKeyType: 'app_managed' | 'user_owned' = 'app_managed'
+  let tokensUsed = 0
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const startTime = Date.now()
       
+      // Use the specified provider and model; server-side handles defaults and cross-provider safety
+      const selectedProvider = options?.provider || 'anthropic'
+      const selectedModel = options?.model || AIProviderManager.getAvailableModels(selectedProvider)[0]
+      
       // Try user's API keys first, fallback to app-managed
       const aiResponse = await AIProviderManager.generateResponse(
         user_id,
-        'anthropic', // Default to Anthropic for now
-        'claude-3-5-sonnet-20241022',
+        selectedProvider,
+        selectedModel,
         `Create a ${options?.mode || 'modern'} ${options?.style || 'minimalist'} design for a ${options?.industry || 'SaaS'} product. ${prompt}\n\nFramework: ${options?.framework || 'HTML'}\n\nRequirements:\n- Dark theme with gold accents (#FFD700)\n- Fully responsive design\n- Accessibility compliant (ARIA labels, keyboard navigation)\n- Modern CSS with Grid and Flexbox\n- Smooth animations and transitions\n- Loading states and micro-interactions\n- Semantic HTML5 structure\n- Mobile-first approach\n\nGenerate a complete, self-contained HTML document with embedded CSS and JavaScript. No explanations, just code.`,
         {
           maxTokens: options?.quality === 'ultra' ? 4000 : 2000,
@@ -178,6 +185,7 @@ async function generateWithRetry(
         lastResponse = content
         bestScore = qualityScore
         retryCount = attempt
+        tokensUsed = aiResponse.tokensUsed || 0
       }
 
       // If quality is good enough (80+), break
@@ -205,69 +213,119 @@ async function generateWithRetry(
     content: lastResponse,
     qualityScore: bestScore,
     retryCount,
-    keyType: usedKeyType
+    keyType: usedKeyType,
+    tokensUsed
   }
 }
 
-export const POST = withAPI(async (req: NextRequest, context) => {
+export const POST = withAuthRefresh(async (req: NextRequest, { user }: { user: AuthenticatedUser }) => {
   const body = await req.json()
-  const { prompt, options } = body
+  const { prompt, options, provider, model } = body
 
   if (!prompt) {
     return createErrorResponse('Prompt is required', 400)
   }
 
-  // UNLIMITED AI GENERATION - No limits on usage
-  // Users can generate as many designs as they want
-  // System will automatically fallback between user API keys and app-managed keys
-
-  // Generate content with retry mechanism
-  const startTime = Date.now()
-  
-  if (!context.user?.id) {
-    return createErrorResponse('User authentication required', 401)
-  }
-  
-  const result = await generateWithRetry(prompt, options, context.user.id)
-  const generationTime = Date.now() - startTime
-
-  // Save generation to database and learn from it
-  try {
-    // Database save would go here
-    console.log('Saving generation to database for user:', context.user?.id)
-
-    // Trigger asynchronous style learning
-    styleLearningEngine.processLearningSignal(context.user.id, {
-      ...result,
-      prompt,
-      ...options
-    }).catch(err => console.error('Style learning failed:', err))
-    
-  } catch (error) {
-    // Continue with response even if database save fails
+  // Check onboarding completion
+  if (!user.hasCompletedOnboarding) {
+    return createErrorResponse('Onboarding required. Please complete onboarding first.', 403)
   }
 
-  // Update user's generation count (placeholder implementation)
+  // Create a streaming response
+  const encoder = new TextEncoder()
+  const stream = new TransformStream()
+  const writer = stream.writable.getWriter()
+
+  // Start generation in background
+  const generateContent = async () => {
     try {
-      console.log('Updating user generation count')
-    } catch (dbError) {
-      throw new Error('Failed to update user generation count')
-    }
+      const startTime = Date.now()
+      
+      // Send initial chunk
+      await writer.write(encoder.encode(`data: ${JSON.stringify({ type: 'start', message: 'Starting generation...' })}\n\n`))
 
-    return createSuccessResponse({
-      content: result.content,
-      metadata: {
-        qualityScore: result.qualityScore,
-        generationTime,
-        retryCount: result.retryCount,
-        keyType: result.keyType,
-        unlimitedUsage: true,
-        plan: (context.user as any)?.plan
+      // Start heartbeat to keep connection alive
+      const heartbeat = setInterval(async () => {
+        try {
+          await writer.write(encoder.encode(`data: ${JSON.stringify({ type: 'heartbeat', timestamp: Date.now() })}\n\n`))
+        } catch (e) {
+          clearInterval(heartbeat)
+        }
+      }, 15000) // Every 15 seconds
+
+      const result = await generateWithRetry(prompt, { ...options, provider, model }, user.id)
+      clearInterval(heartbeat)
+      const generationTime = Date.now() - startTime
+
+      // Send content in chunks for better UX
+      const content = result.content
+      const chunkSize = 500 // Send content in 500-character chunks
+      
+      for (let i = 0; i < content.length; i += chunkSize) {
+        const chunk = content.slice(i, i + chunkSize)
+        await writer.write(encoder.encode(`data: ${JSON.stringify({ 
+          type: 'chunk', 
+          content: chunk,
+          progress: Math.min((i + chunkSize) / content.length * 100, 100)
+        })}\n\n`))
       }
-    }, context?.requestId || 'unknown')
-  }, {
-    flowType: 'ai-generator',
-    requireAuth: true,
-    requireOnboarding: true,
-    rateLimit: { max: 100, windowMs: 60000 }
+
+      // Send completion metadata
+      await writer.write(encoder.encode(`data: ${JSON.stringify({ 
+        type: 'complete', 
+        metadata: {
+          qualityScore: result.qualityScore,
+          generationTime,
+          retryCount: result.retryCount,
+          keyType: result.keyType,
+          unlimitedUsage: true,
+          plan: user.plan,
+          tokensUsed: result.tokensUsed
+        }
+      })}\n\n`))
+
+      // Save generation to database and learn from it (async)
+      try {
+        console.log('Saving generation to database for user:', user.id)
+        styleLearningEngine.processLearningSignal(user.id, {
+          ...result,
+          prompt,
+          ...options
+        }).catch(err => console.error('Style learning failed:', err))
+      } catch (error) {
+        console.error('Database save failed:', error)
+      }
+
+    } catch (error) {
+      console.error('Generation failed:', error)
+      
+      // Check for specific credit balance error
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
+      let enhancedError = errorMessage
+      
+      if (errorMessage.toLowerCase().includes('credit balance') || errorMessage.toLowerCase().includes('credits')) {
+        enhancedError = "The AI service has run out of credits. You can either: 1) Add your own API key in Settings > AI Providers, or 2) Contact support to refill the service credits."
+      }
+      
+      await writer.write(encoder.encode(`data: ${JSON.stringify({ 
+        type: 'error', 
+        error: enhancedError,
+        requiresUserAction: errorMessage.toLowerCase().includes('credit balance') || errorMessage.toLowerCase().includes('credits'),
+        actionType: errorMessage.toLowerCase().includes('credit balance') || errorMessage.toLowerCase().includes('credits') ? 'add-api-key' : null
+      })}\n\n`))
+    } finally {
+      await writer.close()
+    }
+  }
+
+  // Start generation without waiting
+  generateContent()
+
+  return new Response(stream.readable, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+    },
   })
+})

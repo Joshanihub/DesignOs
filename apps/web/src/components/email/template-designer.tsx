@@ -29,6 +29,7 @@ import {
   Target
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
+import { useAutoSaveDesign } from '@/hooks/use-auto-save-design'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface EmailTemplateInput {
@@ -201,6 +202,7 @@ export default function EmailTemplateDesigner() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [generatedTemplate, setGeneratedTemplate] = useState<EmailTemplateOutput | null>(null)
   const { toast } = useToast()
+  const { autoSaveDesign } = useAutoSaveDesign()
 
   // Global Command Bus for Agentic Orchestration
   useEffect(() => {
@@ -336,6 +338,18 @@ export default function EmailTemplateDesigner() {
 
       const template = await response.json()
       setGeneratedTemplate(template)
+      
+      // Auto-save to projects
+      await autoSaveDesign({
+        designType: 'email-template',
+        prompt: `${formData.purpose} for ${formData.audience}`,
+        generatedContent: template,
+        metadata: {
+          type: formData.type,
+          audience: formData.audience,
+          brandGuidelines: formData.brandGuidelines
+        }
+      })
       
       toast({
         title: 'Email Template Generated!',

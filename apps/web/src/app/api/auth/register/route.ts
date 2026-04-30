@@ -73,12 +73,14 @@ export async function POST(req: NextRequest) {
         uuid: crypto.randomUUID(),
         email: validatedData.email.toLowerCase(),
         name: validatedData.name,
-        passwordhash: passwordHash,
+        password_hash: passwordHash,
         authprovider: 'local',
         emailverified: false, // Will require email verification
         plan: 'FREE',
-        aigenerationsused: 0,
-        aigenerationslimit: 10
+        ai_generations_used: 0,
+        ai_generations_limit: 10,
+        project_limit: 3,
+        hascompletedonboarding: false
       })
       .select()
       .single()
@@ -92,8 +94,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate JWT tokens
-    const accessToken = await generateAccessToken(user.uuid, user.email)
-    const refreshToken = await generateRefreshToken(user.uuid)
+    const accessToken = await generateAccessToken(user.id, user.email)
+    const refreshToken = await generateRefreshToken(user.id)
 
     // Create session record
     await supabase
@@ -114,7 +116,7 @@ export async function POST(req: NextRequest) {
     // Set secure HTTP-only cookies
     const response = NextResponse.json({
       user: {
-        id: user.uuid,
+        id: user.id,
         email: user.email,
         name: user.name,
         plan: user.plan,

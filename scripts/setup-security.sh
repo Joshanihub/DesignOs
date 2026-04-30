@@ -16,9 +16,6 @@ cat > .env.keys << 'EOF'
 # Add this file to .gitignore immediately
 
 # Copy your actual values here:
-# DATABASE_URL="postgresql://username:password@localhost:5432/nexaforge"
-# NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="your_actual_key"
-# CLERK_SECRET_KEY="your_actual_secret"
 # NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co"
 # NEXT_PUBLIC_SUPABASE_ANON_KEY="your_actual_key"
 # SUPABASE_SERVICE_ROLE_KEY="your_actual_key"
@@ -40,9 +37,9 @@ cat > config/production.template.json << 'EOF'
     "url": "DATABASE_URL_HERE"
   },
   "auth": {
-    "clerk": {
-      "publishableKey": "CLERK_PUBLISHABLE_KEY_HERE",
-      "secretKey": "CLERK_SECRET_KEY_HERE"
+    "supabase": {
+      "url": "SUPABASE_URL_HERE",
+      "anonKey": "SUPABASE_ANON_KEY_HERE"
     }
   },
   "stripe": {

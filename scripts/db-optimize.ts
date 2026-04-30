@@ -15,7 +15,6 @@ async function optimizeDatabase() {
     const indexes = [
       // User and organization indexes
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_email ON users(email);',
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_clerk_id ON users(clerkId);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organizations_owner_id ON organizations(ownerId);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organization_members_user_id ON organization_members(userId);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organization_members_org_id ON organization_members(organizationId);',

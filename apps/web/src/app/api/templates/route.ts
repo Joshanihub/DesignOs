@@ -1,11 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-
-// Create Supabase client
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { SupabaseDB } from '@/lib/database/supabase-db'
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,49 +9,26 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '20')
     const offset = parseInt(searchParams.get('offset') || '0')
 
-    let query = supabase
+    let query = SupabaseDB.db
       .from('templates')
       .select('*')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1)
+      .eq('is_active', true);
 
-    // Apply filters
     if (category && category !== 'all') {
-      query = query.eq('category', category)
+      query = query.eq('category', category);
     }
 
     if (search) {
-      query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`)
+      query = query.or(`name.ilike.%${search}%,description.ilike.%${search}%`);
     }
 
     const { data: templates, error } = await query
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
 
-    if (error) {
-      console.error('Templates API error:', error)
-      return NextResponse.json(
-        { error: 'Failed to fetch templates' },
-        { status: 500 }
-      )
-    }
+    if (error) throw error;
 
-    // Transform data to match expected format
-    const transformedTemplates = templates?.map(template => ({
-      id: template.id,
-      name: template.name,
-      description: template.description,
-      thumbnail: template.thumbnail_url,
-      category: template.category,
-      tags: template.tags || [],
-      data: template.template_data,
-      isPro: template.is_premium || false,
-      createdAt: template.created_at,
-      updatedAt: template.updated_at,
-      usageCount: template.usage_count || 0,
-      rating: template.rating || 0,
-    })) || []
-
-    return NextResponse.json(transformedTemplates)
+    return NextResponse.json(templates);
   } catch (error) {
     console.error('Templates API error:', error)
     return NextResponse.json(
@@ -70,9 +41,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, description, category, tags, templateData, isPremium = false } = body
+    const { name, description, category, tags, templateData, isPremium = false, thumbnailUrl } = body
 
-    // Validate required fields
     if (!name || !category || !templateData) {
       return NextResponse.json(
         { error: 'Missing required fields: name, category, templateData' },
@@ -80,7 +50,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { data: template, error } = await supabase
+    const { data: template, error } = await SupabaseDB.db
       .from('templates')
       .insert({
         name,
@@ -89,36 +59,43 @@ export async function POST(request: NextRequest) {
         tags,
         template_data: templateData,
         is_premium: isPremium,
+        thumbnail_url: thumbnailUrl,
         is_active: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
       })
       .select()
-      .single()
+      .single();
 
-    if (error) {
-      console.error('Template creation error:', error)
-      return NextResponse.json(
-        { error: 'Failed to create template' },
-        { status: 500 }
-      )
-    }
+    if (error) throw error;
 
-    return NextResponse.json({
-      id: template.id,
-      name: template.name,
-      description: template.description,
-      category: template.category,
-      tags: template.tags,
-      data: template.template_data,
-      isPro: template.is_premium,
-      createdAt: template.created_at,
-    })
+    return NextResponse.json(template)
   } catch (error) {
     console.error('Template creation error:', error)
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
     )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const id = searchParams.get('id')
+
+    if (!id) {
+      return NextResponse.json({ error: 'Missing template ID' }, { status: 400 })
+    }
+
+    const { error } = await SupabaseDB.db
+      .from('templates')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('Template deletion error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

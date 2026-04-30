@@ -133,6 +133,7 @@ function ShortcutHandler() {
       const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
       const mod = isMac ? e.metaKey : e.ctrlKey;
       
+      if (!e.key) return;
       let currentKey = e.key.toLowerCase();
       if (mod) currentKey = `mod+${currentKey}`;
       if (e.shiftKey && !currentKey.includes('mod+')) currentKey = `shift+${currentKey}`;

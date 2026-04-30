@@ -147,3 +147,20 @@ temp/
 # Additional security reports
 **/audit-report.json
 **/security-audit-report.json
+
+# Sensitive test and debug files
+**/balance_checker.js
+**/scratch-query.ts
+**/oauth-flow-test.js
+**/verify-schema-sync.js
+**/schema-alignment-analysis.md
+
+# Scratch directories and temporary files
+**/scratch/
+scratch/
+**/test-results/
+**/playwright-report/
+
+# Temporary analysis and debug files
+**/tsc_errors.txt
+**/tail.txt

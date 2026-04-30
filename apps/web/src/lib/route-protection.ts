@@ -4,7 +4,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { validateAccessToken } from './auth/auth-utils'
+import { cookies } from 'next/headers'
+import { createClient } from '@/utils/supabase/server'
+import { validateAccessTokenEdge } from './auth/edge-auth'
 import { FLOW_CONFIGS, FlowType } from './flow-config'
 
 interface RouteProtectionOptions {
@@ -29,25 +31,40 @@ export function withRouteProtection(
       
       // Check authentication requirements
       if (flowConfig.requiresAuth || options.requireAuth) {
-        const authHeader = req.headers.get('authorization')
-        const token = authHeader?.replace('Bearer ', '') || 
-                      req.cookies.get('auth-token')?.value
+        // 1. Try Native Supabase Session First (Modern)
+        const cookieStore = await cookies()
+        const supabase = await createClient(cookieStore)
+        const { data: { user: supabaseUser } } = await supabase.auth.getUser()
 
-        if (!token) {
-          return redirectToSignIn(req.url, 'no_token')
+        let userId = supabaseUser?.id
+        let userEmail = supabaseUser?.email
+
+        // 2. Fallback to legacy auth-token (Compatibility)
+        if (!userId) {
+          const authHeader = req.headers.get('authorization')
+          const token = authHeader?.replace('Bearer ', '') || 
+                        req.cookies.get('auth-token')?.value
+
+          if (token) {
+            try {
+              const decoded = await validateAccessTokenEdge(token)
+              userId = decoded.user_id
+              userEmail = decoded.email
+            } catch (e) {
+              // Legacy token invalid
+            }
+          }
         }
 
-        // Validate token
-        const decoded = await validateAccessToken(token)
+        if (!userId) {
+          return redirectToSignIn(req.url, 'no_session')
+        }
+
         
-        if (!decoded) {
-          return redirectToSignIn(req.url, 'invalid_token')
-        }
-
         // Add user info to request headers for downstream handlers
         const requestHeaders = new Headers(req.headers)
-        requestHeaders.set('x-user-id', decoded.user_id)
-        requestHeaders.set('x-user-email', decoded.email)
+        requestHeaders.set('x-user-id', userId)
+        requestHeaders.set('x-user-email', userEmail || '')
         
         // Create new request with updated headers
         req = new NextRequest(req.url, {

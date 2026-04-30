@@ -11,10 +11,13 @@ interface UserAPIKey {
   providerType: string;
   name: string;
   isActive: boolean;
-  createdat: string;
-  updatedat: string;
+  createdAt: string;
+  updatedAt: string;
   lastUsedAt?: string;
-  maskedKey: string;
+  keyHash: string;
+  customProviderName?: string;
+  customProviderEndpoint?: string;
+  customProviderModels?: string;
 }
 
 interface UserPlan {
@@ -29,6 +32,9 @@ interface APIKeyFormData {
   providerType: string;
   name: string;
   apiKey: string;
+  customProviderName?: string;
+  customProviderEndpoint?: string;
+  customProviderModels?: string;
 }
 
 export default function APIKeyManagerComponent() {
@@ -41,11 +47,15 @@ export default function APIKeyManagerComponent() {
   const [testingKey, setTestingKey] = useState<string | null>(null);
   const [showKey, setShowKey] = useState<{ [key: string]: boolean }>({});
   const [userPlan, setUserPlan] = useState<UserPlan | null>(null);
+  const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
   
   const [formData, setFormData] = useState<APIKeyFormData>({
     providerType: 'anthropic',
     name: '',
-    apiKey: ''
+    apiKey: '',
+    customProviderName: '',
+    customProviderEndpoint: '',
+    customProviderModels: ''
   });
 
   const [editFormData, setEditFormData] = useState({
@@ -104,7 +114,14 @@ export default function APIKeyManagerComponent() {
 
       if (response.ok) {
         toast.success('API key added successfully');
-        setFormData({ providerType: 'anthropic', name: '', apiKey: '' });
+        setFormData({ 
+  providerType: 'anthropic', 
+  name: '', 
+  apiKey: '',
+  customProviderName: '',
+  customProviderEndpoint: '',
+  customProviderModels: ''
+});
         setShowAddForm(false);
         fetchAPIKeys();
       } else {
@@ -142,10 +159,6 @@ export default function APIKeyManagerComponent() {
   };
 
   const handleDeleteKey = async (keyId: string) => {
-    if (!confirm('Are you sure you want to delete this API key? This action cannot be undone.')) {
-      return;
-    }
-
     try {
       const response = await fetch(`/api/user/api-keys?id=${keyId}`, {
         method: 'DELETE',
@@ -273,7 +286,7 @@ export default function APIKeyManagerComponent() {
               >
                 {API_PROVIDERS.map((provider) => (
                   <option key={provider.type} value={provider.type}>
-                    {provider.name}
+                    {provider.isCustom ? `🔧 ${provider.name}` : provider.name}
                   </option>
                 ))}
               </select>
@@ -303,6 +316,10 @@ export default function APIKeyManagerComponent() {
                   onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
                   placeholder={getProviderInfo(formData.providerType)?.keyPrefix || 'Enter your API key'}
                   className="w-full px-3 py-2 pr-20 bg-[var(--dark)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                  autoComplete="off"
+                  data-form-type="other"
+                  data-lpignore="true"
+                  data-completelyignore="true"
                 />
                 <button
                   type="button"
@@ -328,6 +345,53 @@ export default function APIKeyManagerComponent() {
               )}
             </div>
 
+            {/* Custom Provider Fields */}
+            {formData.providerType === 'custom' && (
+              <div className="space-y-4 border-t border-[var(--border)] pt-4">
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
+                    Provider Name
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.customProviderName || ''}
+                    onChange={(e) => setFormData({ ...formData, customProviderName: e.target.value })}
+                    placeholder="e.g., My Custom AI Provider"
+                    className="w-full px-3 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
+                    API Endpoint
+                  </label>
+                  <input
+                    type="url"
+                    value={formData.customProviderEndpoint || ''}
+                    onChange={(e) => setFormData({ ...formData, customProviderEndpoint: e.target.value })}
+                    placeholder="https://api.example.com/v1/chat/completions"
+                    className="w-full px-3 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
+                    Available Models (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.customProviderModels || ''}
+                    onChange={(e) => setFormData({ ...formData, customProviderModels: e.target.value })}
+                    placeholder="gpt-4, gpt-3.5-turbo, claude-3-sonnet"
+                    className="w-full px-3 py-2 bg-[var(--dark)] border border-[var(--border)] rounded-lg text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
+                  />
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                    Enter model names separated by commas
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="flex gap-3 pt-4">
               <button
                 type="submit"
@@ -339,7 +403,14 @@ export default function APIKeyManagerComponent() {
                 type="button"
                 onClick={() => {
                   setShowAddForm(false);
-                  setFormData({ providerType: 'anthropic', name: '', apiKey: '' });
+                  setFormData({ 
+                    providerType: 'anthropic', 
+                    name: '', 
+                    apiKey: '',
+                    customProviderName: '',
+                    customProviderEndpoint: '',
+                    customProviderModels: ''
+                  });
                 }}
                 className="flex-1 px-4 py-2 bg-[var(--dark)] border border-[var(--border)] text-[var(--text)] rounded-lg hover:bg-[var(--dark)]/50 transition-colors"
               >
@@ -395,7 +466,13 @@ export default function APIKeyManagerComponent() {
                         )}
                         <p className="text-sm text-[var(--text-muted)]">
                           {providerInfo?.name} • {apiKey.providerType.toUpperCase()}
+                          {providerInfo?.isCustom && ' • Custom Provider'}
                         </p>
+                        {providerInfo?.isCustom && (
+                          <p className="text-xs text-[var(--text-muted)] mt-1">
+                            Custom AI provider with user-defined configuration
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -408,7 +485,7 @@ export default function APIKeyManagerComponent() {
                         )}
                         {apiKey.isActive ? 'Active' : 'Inactive'}
                       </span>
-                      <span>Added {formatDate(apiKey.createdat)}</span>
+                      <span>Added {formatDate(apiKey.createdAt)}</span>
                       {apiKey.lastUsedAt && (
                         <span>Last used {formatDate(apiKey.lastUsedAt)}</span>
                       )}
@@ -416,7 +493,7 @@ export default function APIKeyManagerComponent() {
 
                     <div className="mt-3 flex items-center gap-2">
                       <code className="px-2 py-1 bg-dark border border-border rounded text-xs text-text-muted font-mono">
-                        {showKey[apiKey.id] ? apiKey.maskedKey : '••••••••••••••••'}
+                        {showKey[apiKey.id] ? apiKey.keyHash : '••••••••••••••••'}
                       </code>
                       <button
                         onClick={() => setShowKey({ ...showKey, [apiKey.id]: !showKey[apiKey.id] })}
@@ -464,12 +541,33 @@ export default function APIKeyManagerComponent() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button
-                          onClick={() => handleDeleteKey(apiKey.id)}
-                          className="p-2 text-red-500 hover:text-red-400 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {deletingKeyId === apiKey.id ? (
+                          <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-lg p-1 animate-fade-in">
+                            <span className="text-xs text-red-400 font-medium px-1">Delete?</span>
+                            <button
+                              onClick={() => {
+                                handleDeleteKey(apiKey.id);
+                                setDeletingKeyId(null);
+                              }}
+                              className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                            >
+                              Yes
+                            </button>
+                            <button
+                              onClick={() => setDeletingKeyId(null)}
+                              className="px-2 py-1 text-xs bg-[var(--dark)] border border-[var(--border)] text-[var(--text)] rounded hover:bg-[var(--dark)]/50 transition-colors"
+                            >
+                              No
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setDeletingKeyId(apiKey.id)}
+                            className="p-2 text-red-500 hover:text-red-400 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </>
                     )}
                   </div>

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/security';
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
 const ExportRequestSchema = z.object({
   projectId: z.string(),
@@ -13,12 +14,10 @@ const ExportRequestSchema = z.object({
 // that might not be running in development easily.
 const mockJobDb = new Map<string, { status: string; url?: string; progress: number }>();
 
-export async function POST(request: NextRequest) {
+export const POST = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     const clientIp = getClientIp(request);
     await rateLimit(`project_export:${userId}:${clientIp}`, 'API_DEFAULT');
@@ -26,8 +25,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedInput = ExportRequestSchema.parse(body);
 
-    const project = await prisma.project.findUnique({ where: { id: validatedInput.projectId } });
-    if (!project || project.userId !== userId) {
+    const { data: project, error } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', validatedInput.projectId)
+      .single();
+
+    if (error || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
@@ -53,14 +57,12 @@ export async function POST(request: NextRequest) {
     console.error('Export request error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});
 
-export async function GET(request: NextRequest) {
+export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     const { searchParams } = new URL(request.url);
     const jobId = searchParams.get('jobId');
@@ -80,4 +82,4 @@ export async function GET(request: NextRequest) {
     console.error('Export status error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

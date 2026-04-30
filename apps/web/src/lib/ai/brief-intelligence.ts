@@ -1,6 +1,5 @@
 import { Anthropic } from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
-import { prisma } from '@/lib/prisma'
 
 export type AIProviderType = 'anthropic' | 'openai' | 'google'
 

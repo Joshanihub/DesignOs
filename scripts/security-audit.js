@@ -331,7 +331,7 @@ class SecurityAuditor {
     const middlewarePath = path.join(process.cwd(), 'apps/web/src/middleware.ts')
     if (fs.existsSync(middlewarePath)) {
       const middleware = fs.readFileSync(middlewarePath, 'utf8')
-      const hasAuth = middleware.includes('clerkMiddleware') || middleware.includes('auth')
+      const hasAuth = middleware.includes('authMiddleware') || middleware.includes('auth')
       const hasRouteProtection = middleware.includes('isProtectedRoute')
       
       return {

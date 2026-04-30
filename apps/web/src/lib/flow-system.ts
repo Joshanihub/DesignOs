@@ -57,6 +57,7 @@ export interface NavigationItem {
   requiresOnboarding?: boolean
   minRole?: UserRole
   external?: boolean
+  isAction?: boolean
 }
 
 export interface ProjectData {
@@ -69,6 +70,8 @@ export interface ProjectData {
   status: 'published' | 'draft'
   htmlContent?: string
   componentTree?: any
+  canvasState?: any
+  metadata?: any
 }
 
 export interface DesignData {
@@ -208,6 +211,15 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: 'Zap',
     requiresAuth: true,
     requiresOnboarding: true
+  },
+  {
+    id: 'new-project',
+    label: 'New Project',
+    href: '#', // Will be handled by special function
+    icon: 'Plus',
+    requiresAuth: true,
+    requiresOnboarding: false,
+    isAction: true // Special flag for action items
   },
   {
     id: 'showcase-studio',
@@ -533,6 +545,13 @@ export const EXPORT_OPTIONS = [
     mimeType: 'text/jsx'
   },
   {
+    id: 'react-tailwind',
+    label: 'React + Tailwind',
+    description: 'React components with Tailwind CSS',
+    extension: '.tsx',
+    mimeType: 'text/tsx'
+  },
+  {
     id: 'nextjs',
     label: 'Next.js',
     description: 'Export as Next.js pages',
@@ -736,6 +755,44 @@ export function useFlowManager() {
     router.push('/ai-generator')
   }
 
+  const createNewProject = async () => {
+    if (!isSignedIn) {
+      router.push('/sign-in')
+      return
+    }
+    
+    if (!hasCompletedOnboarding()) {
+      router.push('/onboarding')
+      return
+    }
+    
+    try {
+      const response = await fetch('/api/projects', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: 'New Project',
+          description: 'Start creating your design',
+          framework: 'HTML'
+        })
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        console.log('Project created successfully:', data.project.id)
+        router.push(`/editor/${data.project.id}`)
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        console.error('Failed to create project:', response.status, errorData.error || 'Unknown error')
+      }
+    } catch (error) {
+      console.error('Error creating project:', error)
+    }
+  }
+
   const getAccessibleNavigation = (): NavigationItem[] => {
     return NAVIGATION_ITEMS.filter(item => {
       if (item.requiresAuth && !isSignedIn) return false
@@ -756,6 +813,7 @@ export function useFlowManager() {
   return {
     navigateToFlow,
     navigateToDesignFlow,
+    createNewProject,
     canAccessFlow,
     getAccessibleNavigation,
     getFlowConfig,
@@ -767,126 +825,83 @@ export function useFlowManager() {
   }
 }
 
+// Helper for safe config fetching
+const safeConfigFetch = async <T>(url: string, fallback: T): Promise<T> => {
+  try {
+    const response = await fetch(url, { 
+      cache: 'force-cache', 
+      next: { revalidate: 3600 } 
+    })
+    
+    if (!response.ok) return fallback
+    
+    const contentType = response.headers.get('content-type')
+    if (!contentType || !contentType.includes('application/json')) {
+      console.warn(`[Flow System] Config route ${url} returned non-JSON response:`, contentType)
+      return fallback
+    }
+    
+    return await response.json()
+  } catch (error) {
+    console.error(`[Flow System] Failed to fetch config from ${url}:`, error)
+    return fallback
+  }
+}
+
 // Getter functions for configuration data (to be used with database APIs)
 export const getFrameworks = async () => {
-  try {
-    const response = await fetch('/api/config/frameworks', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return DESIGN_FRAMEWORKS
-    const data = await response.json()
-    return data.frameworks && data.frameworks.length > 0 ? data.frameworks : DESIGN_FRAMEWORKS
-  } catch (error) {
-    return DESIGN_FRAMEWORKS
-  }
+  const data = await safeConfigFetch('/api/config/frameworks', { frameworks: DESIGN_FRAMEWORKS })
+  return data.frameworks && data.frameworks.length > 0 ? data.frameworks : DESIGN_FRAMEWORKS
 }
 
 export const getDesignStyles = async () => {
-  try {
-    const response = await fetch('/api/config/styles', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return DESIGN_STYLES
-    const data = await response.json()
-    return data.styles && data.styles.length > 0 ? data.styles : DESIGN_STYLES
-  } catch (error) {
-    return DESIGN_STYLES
-  }
+  const data = await safeConfigFetch('/api/config/styles', { styles: DESIGN_STYLES })
+  return data.styles && data.styles.length > 0 ? data.styles : DESIGN_STYLES
 }
 
 export const getDesignModes = async () => {
-  try {
-    const response = await fetch('/api/config/modes', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return DESIGN_MODES
-    const data = await response.json()
-    return data.modes && data.modes.length > 0 ? data.modes : DESIGN_MODES
-  } catch (error) {
-    return DESIGN_MODES
-  }
+  const data = await safeConfigFetch('/api/config/modes', { modes: DESIGN_MODES })
+  return data.modes && data.modes.length > 0 ? data.modes : DESIGN_MODES
 }
 
 export const getIndustries = async () => {
-  try {
-    const response = await fetch('/api/config/industries', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return INDUSTRIES
-    const data = await response.json()
-    return data.industries && data.industries.length > 0 ? data.industries : INDUSTRIES
-  } catch (error) {
-    return INDUSTRIES
-  }
+  const data = await safeConfigFetch('/api/config/industries', { industries: INDUSTRIES })
+  return data.industries && data.industries.length > 0 ? data.industries : INDUSTRIES
 }
 
 export const getColorThemes = async () => {
-  try {
-    const response = await fetch('/api/config/color-themes', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return COLOR_THEMES
-    const data = await response.json()
-    return data.colorThemes && data.colorThemes.length > 0 ? data.colorThemes : COLOR_THEMES
-  } catch (error) {
-    return COLOR_THEMES
-  }
+  const data = await safeConfigFetch('/api/config/color-themes', { colorThemes: COLOR_THEMES })
+  return data.colorThemes && data.colorThemes.length > 0 ? data.colorThemes : COLOR_THEMES
 }
 
 export const getDevicePresets = async () => {
-  try {
-    const response = await fetch('/api/config/device-presets', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return DEVICE_PRESETS
-    const data = await response.json()
-    return data.devicePresets && data.devicePresets.length > 0 ? data.devicePresets : DEVICE_PRESETS
-  } catch (error) {
-    return DEVICE_PRESETS
-  }
+  const data = await safeConfigFetch('/api/config/device-presets', { devicePresets: DEVICE_PRESETS })
+  return data.devicePresets && data.devicePresets.length > 0 ? data.devicePresets : DEVICE_PRESETS
 }
 
 export const getQuickPrompts = async () => {
-  try {
-    const response = await fetch('/api/config/quick-prompts', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return QUICK_PROMPTS
-    const data = await response.json()
-    return data.quickPrompts && data.quickPrompts.length > 0 ? data.quickPrompts.map((p: any) => p.prompt) : QUICK_PROMPTS
-  } catch (error) {
-    return QUICK_PROMPTS
-  }
+  const data = await safeConfigFetch('/api/config/quick-prompts', { quickPrompts: [] })
+  return data.quickPrompts && data.quickPrompts.length > 0 ? data.quickPrompts.map((p: any) => p.prompt) : QUICK_PROMPTS
 }
 
 export const getReplicateModels = async () => {
-  try {
-    const response = await fetch('/api/config/replicate-models', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return REPLICATE_MODELS
-    const data = await response.json()
-    return data.models && data.models.length > 0 ? data.models : REPLICATE_MODELS
-  } catch (error) {
-    return REPLICATE_MODELS
-  }
+  const data = await safeConfigFetch('/api/config/replicate-models', { models: REPLICATE_MODELS })
+  return data.models && data.models.length > 0 ? data.models : REPLICATE_MODELS
 }
 
 export const getShuffleOptions = async () => {
-  try {
-    const response = await fetch('/api/config/shuffle-options', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return SHUFFLE_OPTIONS
-    const data = await response.json()
-    return data.options && data.options.length > 0 ? data.options : SHUFFLE_OPTIONS
-  } catch (error) {
-    return SHUFFLE_OPTIONS
-  }
+  const data = await safeConfigFetch('/api/config/shuffle-options', { options: SHUFFLE_OPTIONS })
+  return data.options && data.options.length > 0 ? data.options : SHUFFLE_OPTIONS
 }
 
 export const getExportOptions = async () => {
-  try {
-    const response = await fetch('/api/config/export-options', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return EXPORT_OPTIONS
-    const data = await response.json()
-    return data.exportOptions && data.exportOptions.length > 0 ? data.exportOptions : EXPORT_OPTIONS
-  } catch (error) {
-    return EXPORT_OPTIONS
-  }
+  const data = await safeConfigFetch('/api/config/export-options', { exportOptions: EXPORT_OPTIONS })
+  return data.exportOptions && data.exportOptions.length > 0 ? data.exportOptions : EXPORT_OPTIONS
 }
 
 export const getDeploymentPlatforms = async () => {
-  try {
-    const response = await fetch('/api/config/deployment-platforms', { cache: 'force-cache', next: { revalidate: 3600 } })
-    if (!response.ok) return DEPLOYMENT_PLATFORMS
-    const data = await response.json()
-    return data.platforms || DEPLOYMENT_PLATFORMS
-  } catch (error) {
-    return DEPLOYMENT_PLATFORMS
-  }
+  const data = await safeConfigFetch('/api/config/deployment-platforms', DEPLOYMENT_PLATFORMS as any)
+  return data.platforms || data || DEPLOYMENT_PLATFORMS
 }
 
 // Utility Functions

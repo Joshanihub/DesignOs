@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
 
 export async function GET(
   req: NextRequest,
@@ -8,48 +7,53 @@ export async function GET(
   try {
     const { type } = await params
 
-    if (!prisma) {
-       return NextResponse.json({ error: 'Database not initialized' }, { status: 500 })
+    const { createAdminClient } = await import('@/utils/supabase/server');
+    const supabase = createAdminClient();
+
+    // Map types to Supabase tables
+    const tableMap: Record<string, string> = {
+      'frameworks': 'design_frameworks',
+      'styles': 'design_styles',
+      'modes': 'design_modes',
+      'industries': 'industries',
+      'color-themes': 'color_themes',
+      'device-presets': 'device_presets',
+      'quick-prompts': 'quick_prompts',
+      'export-options': 'export_options',
+      'design-tools': 'design_tools',
+      'features': 'features',
+      'pricing': 'pricing_plans',
+      'testimonials': 'testimonials',
+      'faq': 'faqs'
+    };
+
+    const tableName = tableMap[type];
+    if (!tableName) {
+      return NextResponse.json({ error: 'Invalid config type' }, { status: 400 });
     }
 
-    switch (type) {
-      case 'frameworks':
-        const frameworks = await prisma.designFramework.findMany({ where: { isActive: true } })
-        return NextResponse.json({ frameworks })
-      
-      case 'styles':
-        const styles = await prisma.designStyle.findMany({ where: { isActive: true } })
-        return NextResponse.json({ styles })
-      
-      case 'modes':
-        const modes = await prisma.designMode.findMany({ where: { isActive: true } })
-        return NextResponse.json({ modes })
-      
-      case 'industries':
-        const industries = await prisma.industry.findMany({ where: { isActive: true } })
-        return NextResponse.json({ industries })
-      
-      case 'color-themes':
-        const colorThemes = await prisma.colorTheme.findMany({ where: { isActive: true } })
-        return NextResponse.json({ colorThemes })
-      
-      case 'device-presets':
-        const devicePresets = await prisma.devicePreset.findMany({ where: { isActive: true } })
-        return NextResponse.json({ devicePresets })
-      
-      case 'quick-prompts':
-        const quickPrompts = await prisma.quickPrompt.findMany({ where: { isActive: true } })
-        return NextResponse.json({ quickPrompts })
-      
-      case 'export-options':
-        const exportOptions = await prisma.exportOption.findMany({ where: { isActive: true } })
-        return NextResponse.json({ exportOptions })
+    const { data, error } = await supabase
+      .from(tableName)
+      .select('*')
+      .eq('is_active', true);
 
-      default:
-        return NextResponse.json({ error: 'Invalid config type' }, { status: 400 })
+    if (error) {
+      console.error(`Error fetching config ${type}:`, error);
+      // Return empty array instead of 500 to keep the app running if table doesn't exist
+      if (error.code === 'PGRST204' || error.code === '42P01') {
+        return NextResponse.json({ [type.replace(/-./g, x => x[1].toUpperCase())]: [] });
+      }
+      throw error;
     }
+
+    // Key name transformation (e.g. design-tools -> designTools)
+    const keyName = type.replace(/-./g, x => x[1].toUpperCase());
+    // Also handle plurals for some types
+    const finalKey = keyName.endsWith('s') ? keyName : `${keyName}s`;
+
+    return NextResponse.json({ [finalKey]: data || [] });
   } catch (error) {
-    console.error(`Error fetching config:`, error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error(`Error fetching config:`, error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

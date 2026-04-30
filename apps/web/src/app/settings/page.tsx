@@ -16,7 +16,6 @@ import {
   User, 
   Bell, 
   Shield, 
-  Palette,
   CreditCard,
   Download,
   Trash2,
@@ -33,15 +32,13 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(false)
   
   // Use unified auth system - no hardcoded fallbacks
-  const { user, isSignedIn, isLoading, needsOnboarding } = useUnifiedAuth()
+  const { user, isSignedIn, isLoading, needsOnboarding, refreshUser } = useUnifiedAuth()
   
   const [formData, setFormData] = useState({
     name: user?.name || '',
     emailNotifications: user?.publicMetadata?.emailNotifications ?? true,
     projectUpdates: user?.publicMetadata?.projectUpdates ?? true,
     marketingEmails: user?.publicMetadata?.marketingEmails ?? false,
-    darkMode: user?.publicMetadata?.darkMode ?? false,
-    compactMode: user?.publicMetadata?.compactMode ?? false
   })
 
   // Update form data when user data changes - use real database values
@@ -52,8 +49,6 @@ export default function SettingsPage() {
         emailNotifications: user.publicMetadata?.emailNotifications ?? true,
         projectUpdates: user.publicMetadata?.projectUpdates ?? true,
         marketingEmails: user.publicMetadata?.marketingEmails ?? false,
-        darkMode: user.publicMetadata?.darkMode ?? false,
-        compactMode: user.publicMetadata?.compactMode ?? false
       })
     }
   }, [user])
@@ -62,7 +57,7 @@ export default function SettingsPage() {
     setLoading(true)
     try {
       // Update user profile via API
-      const response = await fetch('/api/auth/profile', {
+      const response = await fetch('/api/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -76,6 +71,9 @@ export default function SettingsPage() {
         throw new Error('Failed to update profile')
       }
       
+      // Refresh global auth state to propagate changes
+      await refreshUser();
+
       toast({
         title: "Profile Updated",
         description: "Your profile has been updated successfully"
@@ -84,6 +82,44 @@ export default function SettingsPage() {
       toast({
         title: "Error",
         description: "Failed to update profile",
+        variant: "destructive"
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSaveNotifications = async () => {
+    setLoading(true)
+    try {
+      // Update notification preferences via API
+      const response = await fetch('/api/user/preferences', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          emailNotifications: formData.emailNotifications,
+          projectUpdates: formData.projectUpdates,
+          marketingEmails: formData.marketingEmails,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to update preferences')
+      }
+      
+      // Refresh global auth state to propagate changes
+      await refreshUser();
+
+      toast({
+        title: "Preferences Updated",
+        description: "Your notification preferences have been updated successfully"
+      })
+    } catch {
+      toast({
+        title: "Error",
+        description: "Failed to update preferences",
         variant: "destructive"
       })
     } finally {
@@ -227,46 +263,17 @@ export default function SettingsPage() {
                   onCheckedChange={(checked) => setFormData({...formData, marketingEmails: checked})}
                 />
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Appearance Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Palette className="w-5 h-5 mr-2 text-[var(--gold)]" />
-                Appearance
-              </CardTitle>
-              <CardDescription>
-                Customize your interface preferences
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label htmlFor="darkMode">Dark Mode</Label>
-                  <p className="text-sm text-[var(--text-muted)]">
-                    Use dark theme across the application
-                  </p>
-                </div>
-                <Switch 
-                  id="darkMode" 
-                  checked={formData.darkMode || false}
-                  onCheckedChange={(checked) => setFormData({...formData, darkMode: checked})}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label htmlFor="compactMode">Compact View</Label>
-                  <p className="text-sm text-[var(--text-muted)]">
-                    Use more compact interface layout
-                  </p>
-                </div>
-                <Switch 
-                  id="compactMode" 
-                  checked={formData.compactMode || false}
-                  onCheckedChange={(checked) => setFormData({...formData, compactMode: checked})}
-                />
+              <div className="flex justify-end pt-4 border-t border-[var(--border)]">
+                <Button onClick={handleSaveNotifications} disabled={loading} className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] border-0">
+                  {loading ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4 mr-2" />
+                      Save Preferences
+                    </>
+                  )}
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -276,10 +283,10 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <Key className="w-5 h-5 mr-2 text-[var(--gold)]" />
-                API Keys
+                AI Provider Keys
               </CardTitle>
               <CardDescription>
-                Manage your own AI provider API keys for unlimited usage
+                Configure API keys for unlimited AI generation and custom providers
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -295,28 +302,29 @@ export default function SettingsPage() {
                 AI Usage & Billing
               </CardTitle>
               <CardDescription>
-                Unlimited AI generations with your own API keys
+                Track your AI generation usage and manage billing
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
-                  <div className="text-3xl font-bold text-green-500">
-                    â
+                <div className="text-center p-4 bg-[var(--dark2)] rounded-lg border border-[var(--border)]">
+                  <div className="text-3xl font-bold text-[var(--gold)]">
+                    {user?.publicMetadata?.aiGenerationsUsed || 0}
                   </div>
-                  <div className="text-sm text-[var(--text-muted)]">Unlimited Generations</div>
+                  <div className="text-sm text-[var(--text-muted)]">Generations Used</div>
                 </div>
-                <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
-                  <div className="text-2xl font-bold text-[var(--gold)]">
-                    UNLIMITED
+                <div className="text-center p-4 bg-[var(--dark2)] rounded-lg border border-[var(--border)]">
+                  <div className="text-2xl font-bold text-green-500">
+                    {user?.publicMetadata?.aiGenerationsLimit || '∞'}
                   </div>
-                  <div className="text-sm text-[var(--text-muted)]">Current Plan</div>
+                  <div className="text-sm text-[var(--text-muted)]">Plan Limit</div>
                 </div>
-                <div className="text-center p-4 bg-[var(--mid)] rounded-lg border border-[var(--border)]">
+                <div className="text-center p-4 bg-[var(--dark2)] rounded-lg border border-[var(--border)]">
                   <div className="text-2xl font-bold text-blue-400">
-                    â
+                    {user?.publicMetadata?.aiGenerationsLimit === 'unlimited' ? '∞' : 
+                     Math.max(0, Number(user?.publicMetadata?.aiGenerationsLimit || 0) - Number(user?.publicMetadata?.aiGenerationsUsed || 0))}
                   </div>
-                  <div className="text-sm text-[var(--text-muted)]">No Limits</div>
+                  <div className="text-sm text-[var(--text-muted)]">Remaining</div>
                 </div>
               </div>
                <div className="p-4 bg-[var(--gold)]/5 rounded-lg border border-[var(--gold)]/20">
@@ -325,15 +333,19 @@ export default function SettingsPage() {
                      <Check className="w-5 h-5 text-[var(--dark)]" />
                    </div>
                    <div>
-                     <h4 className="font-medium text-[var(--text)]">Unlimited AI Generation Enabled</h4>
+                     <h4 className="font-medium text-[var(--text)]">
+                       {user?.publicMetadata?.aiGenerationsLimit === 'unlimited' ? 'Unlimited Plan' : 'Usage-Based Plan'}
+                     </h4>
                      <p className="text-sm text-[var(--text-muted)]">
-                       Generate as many designs as you want with no usage restrictions. Add your own API keys for better performance and reliability.
+                       {user?.publicMetadata?.aiGenerationsLimit === 'unlimited' 
+                         ? 'Generate unlimited designs with your current plan'
+                         : `You have ${Math.max(0, Number(user?.publicMetadata?.aiGenerationsLimit || 0) - Number(user?.publicMetadata?.aiGenerationsUsed || 0))} generations remaining`}
                      </p>
                    </div>
                  </div>
                </div>
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1 border-[var(--border)] bg-[var(--dark2)]/50 text-[var(--text)] hover:bg-[var(--mid)] hover:text-[var(--text)]" onClick={() => router.push('/billing')}>
+                <Button variant="outline" className="flex-1 border-[var(--border)] bg-[var(--dark2)]/50 text-[var(--text)] hover:bg-[var(--dark)] hover:text-[var(--text)]" onClick={() => router.push('/billing')}>
                   <Download className="w-4 h-4 mr-2" />
                   Usage History
                 </Button>

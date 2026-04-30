@@ -38,8 +38,8 @@ export async function GET(req: NextRequest) {
     }
 
     // 4. Generate Session
-    const accessToken = await generateAccessToken(user.uuid, user.email);
-    const refreshToken = await generateRefreshToken(user.uuid);
+    const accessToken = await generateAccessToken(user.id, user.email);
+    const refreshToken = await generateRefreshToken(user.id);
     const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', clientIP);
     
     await supabase.from('user_sessions').insert({
@@ -55,6 +55,19 @@ export async function GET(req: NextRequest) {
     // 5. Build Response and Redirect to Dashboard
     const redirectUrl = user.hascompletedonboarding ? '/dashboard' : '/onboarding';
     const response = NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectUrl}`);
+
+    // Set Cookies
+    const userPayload = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      plan: user.plan,
+      emailVerified: user.emailverified
+    };
+    
+    response.headers.set('Content-Type', 'application/json'); // Not strictly needed for redirect but good practice
+    
+    // In redirect responses, we usually just set cookies and the body is empty or minimal
 
     // Set Cookies
     response.cookies.set(COOKIE_CONFIG.accessToken.name, accessToken, COOKIE_CONFIG.accessToken.options);

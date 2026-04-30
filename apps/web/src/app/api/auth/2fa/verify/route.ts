@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { TOTP } from 'otplib';
 const totp = new TOTP();
 import { createAdminClient } from '@/utils/supabase/server';
-import { validateAccessToken, decrypt, getClientIP } from '@/lib/auth/auth-utils';
+import { validateAccessTokenEdge, decrypt, getClientIP } from '@/lib/auth/edge-auth';
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils';
 
 export async function POST(req: NextRequest) {
@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     const accessToken = req.cookies.get(COOKIE_CONFIG.accessToken.name)?.value;
     if (!accessToken) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const payload = await validateAccessToken(accessToken);
+    const payload = await validateAccessTokenEdge(accessToken);
     const { code } = await req.json();
 
     if (!code) return NextResponse.json({ error: 'Verification code is required' }, { status: 400 });

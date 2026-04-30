@@ -46,6 +46,28 @@ export const RectangleNode: React.FC<NodeProps> = ({ element, isSelected, onSele
         transform: `rotate(${element.rotation || 0}deg)`,
         backgroundColor: element.fill || '#d4af37', // Gold default
         border: isSelected ? '2px solid #2563eb' : element.strokeWidth ? `${element.strokeWidth}px solid ${element.stroke || '#000'}` : 'none',
+        borderRadius: '2px',
+        opacity: element.opacity ?? 1,
+        pointerEvents: 'auto',
+      }}
+    />
+  );
+};
+
+export const EllipseNode: React.FC<NodeProps> = ({ element, isSelected, onSelect }) => {
+  return (
+    <div
+      onPointerDown={(e) => onSelect(e, element.id)}
+      style={{
+        position: 'absolute',
+        left: element.x,
+        top: element.y,
+        width: element.width,
+        height: element.height,
+        transform: `rotate(${element.rotation || 0}deg)`,
+        backgroundColor: element.fill || '#d4af37',
+        border: isSelected ? '2px solid #2563eb' : element.strokeWidth ? `${element.strokeWidth}px solid ${element.stroke || '#000'}` : 'none',
+        borderRadius: '50%',
         opacity: element.opacity ?? 1,
         pointerEvents: 'auto',
       }}
@@ -76,6 +98,36 @@ export const TextNode: React.FC<NodeProps> = ({ element, isSelected, onSelect })
       }}
     >
       {element.text || 'Text Node'}
+    </div>
+  );
+};
+
+export const ImageNode: React.FC<NodeProps> = ({ element, isSelected, onSelect }) => {
+  return (
+    <div
+      onPointerDown={(e) => onSelect(e, element.id)}
+      style={{
+        position: 'absolute',
+        left: element.x,
+        top: element.y,
+        width: element.width,
+        height: element.height,
+        transform: `rotate(${element.rotation || 0}deg)`,
+        border: isSelected ? '3px solid #2563eb' : 'none',
+        opacity: element.opacity ?? 1,
+        pointerEvents: 'auto',
+        overflow: 'hidden',
+        backgroundColor: '#111',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      {element.src ? (
+        <img src={element.src} alt={element.name} className="w-full h-full object-cover pointer-events-none" />
+      ) : (
+        <div className="text-[var(--text-muted)] text-[10px] uppercase font-black opacity-20">Image Node</div>
+      )}
     </div>
   );
 };
@@ -117,8 +169,12 @@ export const NodeRenderer: React.FC<NodeProps> = (props) => {
       return <FrameNode {...props} />;
     case 'RECTANGLE':
       return <RectangleNode {...props} />;
+    case 'ELLIPSE':
+      return <EllipseNode {...props} />;
     case 'TEXT':
       return <TextNode {...props} />;
+    case 'IMAGE':
+      return <ImageNode {...props} />;
     case 'AI_NODE':
       return <AINode {...props} />;
     default:

@@ -25,7 +25,8 @@ import {
   Grid3x3,
   Sparkles
 } from 'lucide-react'
-import { useToast } from '@/components/ui/use-toast'
+import { useToast } from '@/hooks/use-toast'
+import { useAutoSaveDesign } from '@/hooks/use-auto-save-design'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface MoodBoardInput {
@@ -100,6 +101,7 @@ export default function MoodBoardCreator({ initialData }: { initialData?: any })
   const [docId, setDocId] = useState<string | null>(initialData?.id || null)
   const [generatedMoodBoard, setGeneratedMoodBoard] = useState<MoodBoardOutput | null>(initialData?.content || null)
   const { toast } = useToast()
+  const { autoSaveDesign } = useAutoSaveDesign()
 
   const [formData, setFormData] = useState<MoodBoardInput>({
     keywords: [],
@@ -154,6 +156,19 @@ export default function MoodBoardCreator({ initialData }: { initialData?: any })
 
       const moodBoard = await response.json()
       setGeneratedMoodBoard(moodBoard)
+      
+      // Auto-save to projects
+      await autoSaveDesign({
+        designType: 'mood-board',
+        prompt: formData.keywords.join(', ') + (formData.description ? ` - ${formData.description}` : ''),
+        generatedContent: moodBoard,
+        metadata: {
+          style: formData.style,
+          colorScheme: formData.colorScheme,
+          industry: formData.industry,
+          keywords: formData.keywords
+        }
+      })
       
       toast({
         title: 'Mood Board Generated!',

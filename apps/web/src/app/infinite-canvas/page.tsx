@@ -1,4 +1,4 @@
-import { MultiScreenCanvas } from '@/components/editor/multi-screen-canvas'
+import ClientInfiniteCanvas from '@/components/editor/infinite-canvas/client-infinite-canvas'
 import { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
@@ -44,7 +44,7 @@ export default async function InfiniteCanvasPage({
   return (
     <div className="bg-[var(--dark)] min-h-screen">
       <Suspense fallback={<Skeleton className="h-screen w-full" />}>
-        <MultiScreenCanvas projectId={resolvedParams.id} />
+        <ClientInfiniteCanvas />
       </Suspense>
     </div>
   )

@@ -181,10 +181,25 @@ nav {
   contain: layout style paint;
 }
 
+nav.studio {
+  padding: 8px 16px;
+  background: var(--dark2);
+  border-bottom: 1px solid var(--border);
+  height: 48px;
+  backdrop-filter: blur(20px);
+}
+
+nav.studio .nav-logo {
+  font-size: 16px;
+  letter-spacing: 0.1em;
+}
+
 nav.scrolled {
-  background: rgba(4,3,2,0.95);
+  background: var(--dark); /* Solid fallback */
+  background: rgba(4,3,2,0.98);
   backdrop-filter: blur(20px);
   padding: 16px 80px;
+  border-bottom: 1px solid var(--border);
 }
 
 .nav-logo {
@@ -204,6 +219,7 @@ nav.scrolled {
 
 .nav-links {
   display: flex;
+  align-items: center;
   list-style: none;
   gap: 40px;
 }
@@ -250,6 +266,12 @@ nav.scrolled {
   letter-spacing: 1px;
   transition: color 0.2s;
   contain: layout style paint;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
 }
 
 .interactive:hover {

@@ -85,7 +85,14 @@ import ReplicateImageGenerator from '@/components/ai/replicate-image-generator'
 import { useDataProvider } from '@/hooks/use-data-provider'
 import { StyleDNAMeter } from '@/components/ai/style-dna-meter'
 import { StyleDNACloner } from '@/components/ai/style-dna-cloner'
+import { AssetManager, Asset } from '@/components/ai/asset-manager'
 import { useAutoCancelOnNavigation, useSafeFetch } from '@/hooks/use-safe-fetch'
+import { useStyleLearning } from '@/hooks/use-style-learning'
+import { useAIProviders } from '@/hooks/use-ai-providers'
+import { aiBriefGenerator } from '@/lib/ai/brief-generator'
+import { StylePreferences } from '@/components/ai/style-preferences'
+import { TrendDashboard } from '@/components/trends/trend-dashboard'
+
 import { 
   Tabs,
   TabsList,
@@ -249,6 +256,22 @@ export default function AIGeneratorPage() {
   const [generatedCode, setGeneratedCode] = useState('')
   const [isGenerating, setIsGenerating] = useState(false)
   const [activeTab, setActiveTab] = useState('ai')
+  const { profile, sendLearningSignal } = useStyleLearning()
+  
+  // Brand Assets State
+  const [brandAssets, setBrandAssets] = useState<Asset[]>([])
+  
+  // AI Provider Management
+  const {
+    selectedProvider: aiProvider,
+    selectedModel: aiModel,
+    setSelectedProvider: setAIProvider,
+    setSelectedModel: setAIModel,
+    hasAvailableProvider,
+    providers,
+    refreshProvider
+  } = useAIProviders()
+
   const [showPreview, setShowPreview] = useState(false)
   
   // New state for NexaForge features
@@ -270,7 +293,24 @@ export default function AIGeneratorPage() {
   const [conversationHistory, setConversationHistory] = useState<{role: string, content: string}[]>([])
   const [streamProgress, setStreamProgress] = useState(0)
   const [streamPreview, setStreamPreview] = useState('')
-  const [selectedProvider, setSelectedProvider] = useState('anthropic')
+  const [generationMetadata, setGenerationMetadata] = useState<any>(null)
+  
+  // Interactive editing state
+  const [selectedElement, setSelectedElement] = useState<any>(null)
+  const [showMicroPrompt, setShowMicroPrompt] = useState(false)
+  const [microPrompt, setMicroPrompt] = useState('')
+  
+  // Listen for iframe clicks
+  useEffect(() => {
+    const handleMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'element-clicked') {
+        setSelectedElement(e.data)
+        setShowMicroPrompt(true)
+      }
+    }
+    window.addEventListener('message', handleMessage)
+    return () => window.removeEventListener('message', handleMessage)
+  }, [])
   
   // Fallback dialog state
   const [showFallbackDialog, setShowFallbackDialog] = useState(false)
@@ -457,14 +497,21 @@ export default function AIGeneratorPage() {
     loadAsyncData()
   }, [])
 
-  const buildSystemPrompt = () => {
-    return `You are NexaForge AI — the world's most advanced frontend design intelligence. You generate COMPLETE, PRODUCTION-READY, VISUALLY SPECTACULAR, FULLY FUNCTIONAL web designs.
+  const buildSystemPrompt = (targetFramework: string = 'html') => {
+    let frameworkRules = '1. Output ONLY a complete, valid HTML document. No explanations, no markdown fences, no preamble, no postamble.\\n2. The HTML must be 100% self-contained: all CSS in <style> tags, all JS in <script> tags, zero external dependencies except Google Fonts.';
+    
+    if (targetFramework.toLowerCase() === 'react-tailwind' || targetFramework.toLowerCase() === 'react') {
+      frameworkRules = '1. Output ONLY a complete, valid React functional component. Use Tailwind CSS utility classes if requested, otherwise standard CSS. No explanations, no markdown fences.\\n2. The component should be fully self-contained. Include a default export.';
+    } else if (targetFramework.toLowerCase() === 'vue') {
+      frameworkRules = '1. Output ONLY a complete, valid Vue 3 Single File Component (.vue). No explanations, no markdown fences.\\n2. Include <template>, <script setup>, and <style scoped> blocks.';
+    }
+
+    return `You are DesignOs AI - the world's most advanced frontend design intelligence. You generate COMPLETE, PRODUCTION-READY, VISUALLY SPECTACULAR, FULLY FUNCTIONAL web designs.
 
 ━━━ ABSOLUTE RULES (NEVER BREAK THESE) ━━━
-1. Output ONLY a complete, valid HTML document. No explanations, no markdown fences, no preamble, no postamble.
-2. The HTML must be 100% self-contained: all CSS in <style> tags, all JS in <script> tags, zero external dependencies except Google Fonts.
-3. Import Google Fonts via @import url() in CSS — choose DISTINCTIVE, CHARACTERFUL fonts. Never use Inter, Roboto, Arial, or system fonts.
-4. Use REAL, contextual content — zero "Lorem Ipsum", zero placeholder text. Write actual headlines, copy, feature names, pricing, testimonials.
+${frameworkRules}
+3. Import Google Fonts via @import url() in CSS - choose DISTINCTIVE, CHARACTERFUL fonts. Never use Inter, Roboto, Arial, or system fonts.
+4. Use REAL, contextual content - zero "Lorem Ipsum", zero placeholder text. Write actual headlines, copy, feature names, pricing, testimonials.
 5. Every design must feel crafted by a world-class design agency worth $500/hour.
 6. Make it FULLY INTERACTIVE: hover states, click effects, smooth scrolls, toggles, animations.
 7. Make it FULLY RESPONSIVE: 320px mobile to 2560px ultrawide using CSS clamp(), grid, and media queries.
@@ -521,7 +568,7 @@ JAVASCRIPT (make it work):
 - Mouse tracking for subtle parallax on hero
 
 ━━━ AESTHETIC DIRECTIONS ━━━
-Commit FULLY to one direction based on the user's request:
+Commit FULLY to one direction based on the user\'s request:
 
 GLASSMORPHISM: backdrop-filter:blur(20px), rgba backgrounds, light borders, multi-layer depth
 DARK LUXURY: #080808 background, gold/cream accents, premium serif fonts, subtle grain texture
@@ -566,13 +613,19 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     setStreamPreview('')
     announce('Starting AI design generation...')
 
-    // Build enriched prompt
+    // 1. Generate Intelligent Brief Expansion
+    const brief = await aiBriefGenerator.generateBrief(isSignedIn ? 'current-user' : 'anonymous', inputPrompt)
+    
+    // 2. Build enriched prompt
     const DESIGN_STYLESStr = activeStyles.length > 0 ? ` Style: ${activeStyles.join(', ')}.` : ''
     const indStr = industry !== 'any' ? ` Industry: ${industry}.` : ''
     const colorStr = colorTheme !== 'auto' ? ` Color theme: ${colorTheme}.` : ''
     const vibeStr = getVibeString()
     const modeStr = ` Design type: ${currentMode}.`
-    const fullPrompt = `${inputPrompt}${modeStr}${DESIGN_STYLESStr}${indStr}${colorStr}${vibeStr}`
+    const assetsStr = brandAssets.length > 0 ? `\n\nBRAND ASSETS TO USE:\n${brandAssets.map(a => `- ${a.type.toUpperCase()}: ${a.url}`).join('\n')}\n*CRITICAL: You MUST use these exact URLs for the corresponding images in your HTML output!*` : ''
+    const intelligenceStr = `\n\nINTELLIGENT BRIEF:\n${brief.expandedPrompt}`
+    const fullPrompt = `${inputPrompt}${modeStr}${DESIGN_STYLESStr}${indStr}${colorStr}${vibeStr}${assetsStr}${intelligenceStr}`
+
 
     // Add to conversation
     const newHistory = [...conversationHistory, { role: 'user', content: fullPrompt }]
@@ -594,29 +647,43 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
           prompt: fullPrompt,
           framework,
           style,
-          systemPrompt: buildSystemPrompt(),
+          systemPrompt: buildSystemPrompt(framework),
           messages: newHistory,
+          provider: aiProvider,
+          model: aiModel,
         }),
         operationId: 'ai-generation',
         timeout: 120000, // 2 minute timeout
         onChunk: (data) => {
-          if (data.cached) {
+          if (data.type === 'start') {
             toast({
-              title: "⚡ Cache Hit!",
-              description: "Retrieved an identical recent design, saving time and tokens.",
+              title: "🎨 Starting Generation",
+              description: data.message || "Initializing AI generation...",
             })
           }
-          if (data.content) {
+          if (data.type === 'chunk') {
             result += data.content
             setGeneratedCode(result)
             setStreamPreview(result.slice(-300))
+            progress = data.progress || Math.min(progress + Math.random() * 3, 88)
+            setStreamProgress(progress)
           }
-          if (data.usage) {
-            setTotalTokens(data.usage.output_tokens || 0)
+          if (data.type === 'complete') {
+            setTotalTokens(data.metadata?.tokensUsed || 0)
+            // Store metadata for later use
+            setGenerationMetadata(data.metadata)
           }
-          
-          progress = Math.min(progress + Math.random() * 3, 88)
-          setStreamProgress(progress)
+          if (data.type === 'error') {
+            const error = new Error(data.error || 'Generation failed')
+            // Add metadata for enhanced error handling
+            if (!!data.requiresUserAction) {
+              Object.assign(error, { 
+                requiresUserAction: true, 
+                actionType: data.actionType 
+              });
+            }
+            throw error
+          }
         }
       })
 
@@ -625,17 +692,61 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
       
       // Clean response
       const cleaned = cleanHtml(result)
-      setGeneratedCode(cleaned)
+      
+      // Inject interactive script for partial component editing
+      const injectedScript = `
+<script>
+  document.addEventListener('mouseover', (e) => {
+    if(e.target === document.body || e.target === document.documentElement) return;
+    e.target.dataset.originalOutline = e.target.style.outline || '';
+    e.target.style.outline = '2px solid #D4AF37';
+    e.target.style.outlineOffset = '-2px';
+    e.target.style.cursor = 'crosshair';
+  });
+  document.addEventListener('mouseout', (e) => {
+    if(e.target === document.body || e.target === document.documentElement) return;
+    e.target.style.outline = e.target.dataset.originalOutline || '';
+  });
+  document.addEventListener('click', (e) => {
+    if(e.target === document.body || e.target === document.documentElement) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.parent.postMessage({
+      type: 'element-clicked',
+      tagName: e.target.tagName,
+      className: e.target.className,
+      outerHTML: e.target.outerHTML,
+      textContent: e.target.textContent?.slice(0, 50)
+    }, '*');
+  });
+</script>
+`;
+      const htmlWithScript = cleaned.includes('</body>') 
+        ? cleaned.replace('</body>', `${injectedScript}</body>`)
+        : cleaned + injectedScript;
+        
+      console.log('🎨 Generated code length:', cleaned.length)
+      console.log('🎨 Generated code preview:', cleaned.slice(0, 200))
+      setGeneratedCode(htmlWithScript)
       
       // Add AI response to conversation
       setConversationHistory(prev => [...prev, {
         role: 'assistant',
-        content: "I've created design as requested. You can see it in the canvas. Let me know if you'd like any changes!"
+        content: "I\'ve created design as requested. You can see it in the canvas. Let me know if you\'d like any changes!"
       }])
 
       setShowPreview(true)
-      const designId = await saveDesignToDatabase(inputPrompt, cleaned)
-      if (designId) setCurrentDesignId(designId)
+      console.log('🎨 Preview enabled, showPreview:', true)
+      
+      // If we're modifying an existing design, update the project instead of creating a new one
+      if (currentDesignId && (prompt !== inputPrompt || generatedCode)) {
+        await updateProjectFromDesign(inputPrompt, cleaned)
+      } else {
+        // Create new design and project
+        const designId = await saveDesignToDatabase(inputPrompt, cleaned)
+        if (designId) setCurrentDesignId(designId)
+      }
+      
       saveShuffleVersion(inputPrompt)
       
       announce('Design ready and saved to gallery')
@@ -643,6 +754,19 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
         title: "✅ Design ready!",
         description: `Generated in ${((Date.now() - (performance.now() - 5000)) / 1000).toFixed(1)}s using ${totalTokens.toLocaleString()} tokens`,
       })
+
+      // Send learning signal to Style DNA
+      if (isSignedIn) {
+        sendLearningSignal({
+          prompt: inputPrompt,
+          content: cleaned,
+          framework,
+          style: activeStyles[0] || style,
+          industry,
+          qualityScore: 90
+        })
+      }
+
     } catch (error) {
       console.error('Generation error:', error)
       
@@ -676,6 +800,16 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
             variant: "destructive",
           })
         }
+      } else if (error instanceof Error && (error as any).requiresUserAction) {
+        // Handle credit balance and other user-action errors
+        announce('AI service requires attention. See details below.')
+        setFallbackError({
+          type: 'credit-balance',
+          message: error.message,
+          provider: 'anthropic',
+          retryable: false
+        })
+        setShowFallbackDialog(true)
       } else {
         // Handle generic errors
         announce('Design generation failed. Please try again.')
@@ -691,6 +825,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
       setStreamPreview('')
     }
   }
+
 
   // Fallback dialog handlers
   const handleRetry = useCallback(async () => {
@@ -711,13 +846,13 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
   const handleUseUserKey = useCallback(() => {
     setShowFallbackDialog(false)
     // Navigate to settings to add user key
-    window.location.href = '/settings/ai-providers'
+    window.location.href = '/settings'
   }, [])
 
   const handleAddUserKey = useCallback(() => {
     setShowFallbackDialog(false)
     // Navigate to settings to add user key
-    window.location.href = '/settings/ai-providers'
+    window.location.href = '/settings'
   }, [])
 
   const cleanHtml = (html: string) => {
@@ -840,8 +975,11 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
 
   const saveDesignToDatabase = async (promptText: string, html: string) => {
     try {
+      console.log('💾 Saving design to database...')
       const designName = generateDesignName(promptText)
-      const result = await saveDesign({
+      
+      // First, save as a design for the gallery
+      const designResult = await saveDesign({
         name: designName,
         prompt: promptText,
         html: html,
@@ -853,10 +991,41 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
         tags: [currentMode, framework, ...activeStyles.slice(0, 3)]
       })
       
-      if (result && activeTab === 'gallery') {
+      // Then, automatically create a project for persistence (Figma-like behavior)
+      const projectName = `${designName} - AI Design`
+      const projectResult = await saveProject({
+        name: projectName,
+        description: `AI-generated design: ${promptText.slice(0, 100)}${promptText.length > 100 ? '...' : ''}`,
+        framework: framework.toUpperCase() as any,
+        htmlContent: html
+      })
+      
+      console.log('💾 Design save result:', designResult)
+      console.log('💾 Project save result:', projectResult)
+      
+      if (designResult && activeTab === 'gallery') {
         await loadSavedDesigns()
       }
-      return result.id
+      
+      // Show success toast with project creation info
+      if (projectResult) {
+        toast({
+          title: "✅ Design Saved & Project Created",
+          description: `Your design is now available in projects and gallery`,
+          action: (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => router.push('/projects')}
+              className="ml-2"
+            >
+              View Projects
+            </Button>
+          ),
+        })
+      }
+      
+      return designResult?.id || null
     } catch (error) {
       console.error('Failed to save design:', error)
       toast({
@@ -877,7 +1046,17 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
         announce('Design deleted successfully')
         toast({
           title: "Deleted",
-          description: "Design removed from gallery",
+          description: "Design removed from gallery (project remains in projects)",
+          action: (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => router.push('/projects')}
+              className="ml-2"
+            >
+              View Projects
+            </Button>
+          ),
         })
       }
     } catch (error) {
@@ -887,6 +1066,41 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
         description: "Could not delete design",
         variant: "destructive",
       })
+    }
+  }
+
+  const updateProjectFromDesign = async (promptText: string, html: string) => {
+    try {
+      if (!currentDesignId) return
+      
+      // Find the associated project (this would need an API call to find by designId)
+      // For now, we'll create a new project version
+      const projectName = `${generateDesignName(promptText)} - Updated AI Design`
+      const projectResult = await saveProject({
+        name: projectName,
+        description: `Updated AI-generated design: ${promptText.slice(0, 100)}${promptText.length > 100 ? '...' : ''}`,
+        framework: framework.toUpperCase() as any,
+        htmlContent: html
+      })
+      
+      if (projectResult) {
+        toast({
+          title: "✅ Project Updated",
+          description: "Your changes have been saved to projects",
+          action: (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => router.push('/projects')}
+              className="ml-2"
+            >
+              View Projects
+            </Button>
+          ),
+        })
+      }
+    } catch (error) {
+      console.error('Failed to update project:', error)
     }
   }
 
@@ -901,6 +1115,16 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     toast({
       title: "✅ Restored",
       description: `"${design.name}" loaded to canvas`,
+      action: (
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => router.push('/projects')}
+          className="ml-2"
+        >
+          View in Projects
+        </Button>
+      ),
     })
   }
 
@@ -1070,8 +1294,8 @@ export default {
                     {/* Provider Switcher Overlay */}
                     <div className="relative z-50">
                       <ProviderSwitcher
-                        selectedProvider={selectedProvider}
-                        onProviderChange={setSelectedProvider}
+                        selectedProvider={aiProvider}
+                        onProviderChange={setAIProvider}
                         compact={true}
                       />
                     </div>
@@ -1103,6 +1327,7 @@ export default {
                       </div>
                     </div>
 
+                    
                     {/* Divine Prompt Area */}
                     <div className="flex-1 flex flex-col space-y-4">
                       <div className="space-y-3">
@@ -1228,7 +1453,7 @@ export default {
                       </div>
                     </div>
 
-                    {/* Forge Execution Button */}
+                      {/* Forge Execution Button */}
                     <div className="pt-4">
                       <Button
                         onClick={() => handleGenerate()}
@@ -1254,16 +1479,20 @@ export default {
                       </Button>
                       
                       {isGenerating && (
-                        <div className="mt-4 space-y-2 animate-in fade-in slide-in-from-top-2">
-                           <div className="flex justify-between text-[10px] font-mono text-[var(--gold)]/60">
-                             <span className="animate-pulse">STREAMING_CODE...</span>
+                        <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-2">
+                           <div className="flex justify-between text-[10px] font-mono text-[var(--gold)]">
+                             <div className="flex items-center gap-2">
+                               <div className="w-1.5 h-1.5 bg-[var(--gold)] rounded-full animate-pulse" />
+                               <span className="tracking-widest uppercase">Synthesizing_Structure</span>
+                             </div>
                              <span>{Math.round(streamProgress)}%</span>
                            </div>
-                           <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                           <div className="h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/5 relative">
                               <motion.div 
-                                className="h-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)]"
+                                className="absolute inset-y-0 left-0 bg-gradient-to-r from-[var(--gold)] via-[var(--gold-light)] to-[var(--gold)] shadow-[0_0_10px_rgba(212,175,55,0.5)]"
                                 initial={{ width: 0 }}
                                 animate={{ width: `${streamProgress}%` }}
+                                transition={{ type: 'spring', stiffness: 50, damping: 20 }}
                               />
                            </div>
                         </div>
@@ -1277,12 +1506,19 @@ export default {
                     className="data-[state=active]:flex-1 data-[state=active]:flex data-[state=inactive]:hidden flex-col p-0 overflow-hidden mt-0 animate-in fade-in slide-in-from-left-4 duration-500" 
                     role="tabpanel"
                   >
-                    <ScrollArea className="flex-1 p-6">
-                      <ReplicateImageGenerator 
-                        onImageGenerated={(imageUrl, metadata) => {
-                          console.log('Visual forged:', imageUrl)
-                        }}
-                      />
+                    <ScrollArea className="flex-1 p-6 space-y-8">
+                      <AssetManager onAssetsChange={setBrandAssets} />
+                      <div className="pt-6 border-t border-white/5">
+                        <Label className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2 mb-4">
+                          <Sparkles className="w-3 h-3 text-[var(--gold)]" />
+                          AI Image Generation
+                        </Label>
+                        <ReplicateImageGenerator 
+                          onImageGenerated={(imageUrl, metadata) => {
+                            console.log('Visual forged:', imageUrl)
+                          }}
+                        />
+                      </div>
                     </ScrollArea>
                   </TabsContent>
 
@@ -1361,29 +1597,13 @@ export default {
                     </div>
                   </TabsContent>
 
-                  {/* Intelligence Tab */}
                   <TabsContent 
                     value="intelligence" 
-                    className="data-[state=active]:flex-1 data-[state=active]:flex data-[state=inactive]:hidden flex-col p-6 space-y-8 overflow-y-auto mt-0 custom-scrollbar animate-in fade-in slide-in-from-left-4 duration-500"
+                    className="data-[state=active]:flex-1 data-[state=active]:flex data-[state=inactive]:hidden flex-col p-6 space-y-12 overflow-y-auto mt-0 custom-scrollbar animate-in fade-in slide-in-from-left-4 duration-500"
                     role="tabpanel"
                   >
-                    <div className="space-y-6">
-                      <StyleDNAMeter />
-                      <StyleDNACloner />
-                      
-                      <div className="p-5 rounded-2xl bg-gradient-to-br from-[var(--gold)]/10 to-transparent border border-[var(--gold)]/20 shadow-xl relative overflow-hidden">
-                        <div className="absolute top-2 right-2 opacity-10">
-                           <Zap className="w-12 h-12 text-[var(--gold)]" />
-                        </div>
-                        <h4 className="text-[10px] font-black text-[var(--gold)] uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
-                           <Target className="w-4 h-4" />
-                           Evolving Identity
-                        </h4>
-                        <p className="text-[11px] text-zinc-400 leading-relaxed font-medium italic">
-                          "Your design aesthetic is a living system. Every iteration refines the underlying patterns of your Style DNA."
-                        </p>
-                      </div>
-                    </div>
+                    <StylePreferences />
+                    <TrendDashboard />
                   </TabsContent>
 
                   {/* Gallery Tab */}
@@ -1430,6 +1650,10 @@ export default {
                                        <iframe
                                           srcDoc={design.html}
                                           className="w-full h-full scale-[0.35] origin-top-left pointer-events-none"
+                                          style={{
+                                            width: '285%', // 100% / 0.35 to compensate for scaling
+                                            height: '285%', // 100% / 0.35 to compensate for scaling
+                                          }}
                                           sandbox="allow-scripts"
                                         />
                                      </div>
@@ -1691,148 +1915,202 @@ export default {
             </div>
           </div>
 
-          {/* Canvas Content */}
-          <div className="flex-1 relative overflow-hidden bg-[var(--dark)]">
-            {isGenerating ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-full max-w-md px-4">
-                  <SkeletonGenerationProgress />
-                </div>
-              </div>
-            ) : !showPreview ? (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
-                <div className="text-center max-w-2xl px-6 relative z-10">
-                  {/* Floating AI Orb */}
-                  <div className="relative mb-8 mx-auto w-32 h-32">
-                    <div className="absolute inset-0 w-32 h-32 bg-[var(--gold)]/20 rounded-full blur-[40px] animate-pulse"></div>
-                    <div className="absolute inset-2 w-28 h-28 bg-gradient-to-tr from-[var(--gold-light)]/30 via-[var(--gold)]/20 to-transparent rounded-full blur-[20px] animate-spin duration-[3000ms]"></div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-20 h-20 bg-gradient-to-br from-[var(--gold-light)] via-[var(--gold)] to-[var(--gold)] rounded-3xl shadow-[0_0_30px_rgba(212,175,55,0.4)] flex items-center justify-center relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-[var(--dark2)]/20 translate-y-full group-hover:translate-y-0 transition-transform duration-500 rounded-3xl"></div>
-                        <Sparkles className="w-10 h-10 text-[var(--dark)] drop-shadow-md z-10 relative animate-pulse" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <h3 className="text-3xl font-extrabold mb-4 text-[var(--text)] tracking-tight drop-shadow-lg">
-                    Forge Your Vision
-                  </h3>
-                  <p className="text-[var(--text-muted)] text-base mb-10 max-w-lg mx-auto leading-relaxed">
-                    Describe your perfect interface in the studio panel. Our intelligence engine will synthesize a world-class, responsive reality in seconds.
-                  </p>
-                  
-                  {/* Quick Stats Grid */}
-                  <div className="grid grid-cols-3 gap-6 mb-12">
-                    <div className="bg-[var(--dark2)]/50 border border-[var(--border)] rounded-2xl p-4 backdrop-blur-sm shadow-xl">
-                      <div className="text-3xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">lt;10s</div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mt-1">Generation</div>
-                    </div>
-                    <div className="bg-[var(--dark2)]/50 border border-[var(--border)] rounded-2xl p-4 backdrop-blur-sm shadow-xl">
-                      <div className="text-3xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">100%</div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mt-1">Responsive</div>
-                    </div>
-                    <div className="bg-[var(--dark2)]/50 border border-[var(--border)] rounded-2xl p-4 backdrop-blur-sm shadow-xl">
-                      <div className="text-3xl font-bold bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] bg-clip-text text-transparent">Zero</div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mt-1">Dependencies</div>
-                    </div>
-                  </div>
-                  
-                  {/* Example Templates */}
-                  <div className="text-left w-full">
-                    <div className="flex items-center justify-between mb-4">
-                      <h4 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">Popular Templates</h4>
-                      <div className="h-px bg-gradient-to-r from-transparent via-[var(--gold)]/20 to-transparent flex-1 ml-4"></div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div
-                        className="relative overflow-hidden p-5 bg-[var(--dark2)]/60 rounded-2xl border border-[var(--border)] cursor-pointer hover:border-[var(--gold)]/50 hover:bg-[var(--dark2)]/80 hover:shadow-[0_0_20px_rgba(212,175,55,0.15)] transition-all duration-300 group"
-                        onClick={() => useTemplate('Create a modern SaaS landing page with hero section, features, pricing, and testimonials')}
-                      >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--gold)]/10 blur-[30px] rounded-full translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                        <div className="w-12 h-12 bg-gradient-to-br from-[var(--dark2)] to-[var(--dark)] border border-[var(--border)] rounded-xl mb-4 flex items-center justify-center group-hover:scale-110 transition-transform relative z-10">
-                          <Rocket className="w-6 h-6 text-[var(--gold)]" />
-                        </div>
-                        <div className="text-sm font-bold text-[var(--text)] mb-2 relative z-10">SaaS Landing</div>
-                        <div className="text-xs text-[var(--text-muted)] relative z-10 line-clamp-2">Hero, features, pricing, testimonials with modern aesthetics</div>
-                      </div>
-                      
-                      <div
-                        className="relative overflow-hidden p-5 bg-[var(--dark2)]/60 rounded-2xl border border-[var(--border)] cursor-pointer hover:border-[var(--gold)]/50 hover:bg-[var(--dark2)]/80 hover:shadow-[0_0_20px_rgba(212,175,55,0.15)] transition-all duration-300 group"
-                        onClick={() => useTemplate('Design a dark-themed dashboard with sidebar navigation, charts, and KPI cards')}
-                      >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--gold-light)]/10 blur-[30px] rounded-full translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                        <div className="w-12 h-12 bg-gradient-to-br from-[var(--dark2)] to-[var(--dark)] border border-[var(--border)] rounded-xl mb-4 flex items-center justify-center group-hover:scale-110 transition-transform relative z-10">
-                          <Layout className="w-6 h-6 text-[var(--gold-light)]" />
-                        </div>
-                        <div className="text-sm font-bold text-[var(--text)] mb-2 relative z-10">Analytics Dashboard</div>
-                        <div className="text-xs text-[var(--text-muted)] relative z-10 line-clamp-2">Data visualization, charts, KPI summary, and side navigation</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : currentView === 'design' ? (
-              <div className="absolute inset-4 bg-[var(--dark2)] rounded-lg shadow-2xl overflow-hidden">
-                <iframe
-                  ref={iframeRef}
-                  srcDoc={generatedCode}
-                  className="w-full h-full border-0"
-                  style={{
-                    transform: `scale(${zoomLevel / 100})`,
-                    transformOrigin: 'top left',
-                    width: currentDevice.width,
-                  }}
-                  title="Design Preview"
-                  sandbox="allow-scripts allow-same-origin"
-                />
-              </div>
-            ) : currentView === 'code' ? (
-              <div className="absolute inset-4 bg-[var(--dark2)] rounded-lg shadow-2xl overflow-hidden">
-                <div className="flex items-center justify-between p-3 border-b border-[var(--border)]">
-                  <div className="text-sm font-medium">HTML Code</div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleCopy}
-                    className="text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--gold)]/10"
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copy
-                  </Button>
-                </div>
-                <ScrollArea className="h-[calc(100%-48px)]">
-                  <pre className="p-4 text-xs text-[var(--text)] font-mono">
-                    {generatedCode}
-                  </pre>
-                </ScrollArea>
-              </div>
-            ) : (
-              <div className="absolute inset-4 bg-[var(--dark2)] rounded-lg shadow-2xl overflow-hidden">
-                <iframe
-                  ref={iframeRef}
-                  srcDoc={generatedCode}
-                  className="w-full h-full border-0"
-                  style={{
-                    transform: `scale(${currentDevice.scale})`,
-                    transformOrigin: 'top center',
-                    width: currentDevice.width,
-                  }}
-                  title="Responsive Preview"
-                  sandbox="allow-scripts allow-same-origin"
-                />
-              </div>
-            )}
+          {/* Canvas Content - Google Stitch Style */}
+          <div className="flex-1 relative overflow-hidden bg-[var(--dark)] flex items-center justify-center p-4">
+            {/* The "Display Area" - Google Stitch Style Container */}
+            <div 
+              className={cn(
+                "relative w-full h-full max-w-[1400px] max-height-[900px] rounded-3xl overflow-hidden transition-all duration-700 ease-in-out",
+                "bg-[var(--dark2)]/80 backdrop-blur-xl border border-white/10 shadow-[0_40px_100px_rgba(0,0,0,0.6)]",
+                isGenerating ? "ring-2 ring-[var(--gold)]/30 ring-offset-4 ring-offset-[var(--dark)]" : "ring-0"
+              )}
+            >
+              {/* Stitch Border Accents */}
+              <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-[var(--gold)]/40 rounded-tl-3xl z-40 pointer-events-none" />
+              <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[var(--gold)]/40 rounded-tr-3xl z-40 pointer-events-none" />
+              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-[var(--gold)]/40 rounded-bl-3xl z-40 pointer-events-none" />
+              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-[var(--gold)]/40 rounded-br-3xl z-40 pointer-events-none" />
 
-            {/* Generation Overlay */}
-            {isGenerating && (
-              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center">
-                <div className="text-center">
-                  <Loader2 className="w-8 h-8 animate-spin text-[var(--gold)] mx-auto mb-3" />
-                  <div className="text-sm font-medium mb-1">Creating your design...</div>
-                  <div className="text-xs text-[var(--text-muted)]">{streamProgress}% complete</div>
+              {/* Progress Line (Top) */}
+              {isGenerating && (
+                <div className="absolute top-0 left-0 right-0 h-1 z-50 overflow-hidden">
+                  <motion.div 
+                    className="h-full bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent"
+                    initial={{ x: '-100%' }}
+                    animate={{ x: '100%' }}
+                    transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}
+                    style={{ width: '50%' }}
+                  />
                 </div>
+              )}
+
+              {/* Scanning Effect during generation */}
+              {isGenerating && (
+                <motion.div 
+                  className="absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-[var(--gold)]/5 to-transparent z-30 pointer-events-none"
+                  animate={{ 
+                    top: ['-40%', '110%']
+                  }}
+                  transition={{ 
+                    repeat: Infinity, 
+                    duration: 3, 
+                    ease: "linear" 
+                  }}
+                />
+              )}
+
+              {/* Content Switcher */}
+              <div className="w-full h-full relative overflow-hidden">
+                {/* Initial State / Forge Your Vision */}
+                {!showPreview && !isGenerating && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-auto z-10 animate-in fade-in duration-700">
+                    <div className="text-center max-w-2xl px-6">
+                      <div className="relative mb-8 mx-auto w-24 h-24">
+                        <div className="absolute inset-0 bg-[var(--gold)]/10 rounded-full blur-[30px] animate-pulse"></div>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-16 h-16 bg-gradient-to-br from-[var(--gold-light)] via-[var(--gold)] to-[var(--gold)] rounded-2xl shadow-[0_0_20px_rgba(212,175,55,0.3)] flex items-center justify-center">
+                            <Sparkles className="w-8 h-8 text-[var(--dark)]" />
+                          </div>
+                        </div>
+                      </div>
+                      <h3 className="text-2xl font-bold mb-3 text-white tracking-tight">Forge Your Vision</h3>
+                      <p className="text-zinc-500 text-sm mb-8 max-w-md mx-auto leading-relaxed">
+                        Describe your vision in the studio panel. Our AI will synthesize a masterpiece in seconds.
+                      </p>
+                      <div className="flex justify-center gap-3">
+                        <div className="px-4 py-2 bg-white/5 border border-white/5 rounded-full text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                          Ultra-Fast Synthesis
+                        </div>
+                        <div className="px-4 py-2 bg-white/5 border border-white/5 rounded-full text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                          Responsive Design
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Loading State / Progress UI */}
+                {isGenerating && (
+                  <div className="absolute inset-0 flex items-center justify-center z-20 bg-[var(--dark2)]/40 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="w-full max-w-md px-8 text-center">
+                       <div className="mb-12 relative">
+                         <div className="w-20 h-20 border-2 border-[var(--gold)]/20 border-t-[var(--gold)] rounded-full animate-spin mx-auto" />
+                         <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 text-[var(--gold)] animate-pulse" />
+                       </div>
+                       
+                       <div className="space-y-6">
+                         <div className="space-y-2">
+                           <div className="flex justify-between text-[11px] font-mono text-[var(--gold)] uppercase tracking-[0.2em]">
+                             <span className="flex items-center gap-2">
+                               <div className="w-1 h-1 bg-[var(--gold)] rounded-full animate-ping" />
+                               Stitching_Components...
+                             </span>
+                             <span>{Math.round(streamProgress)}%</span>
+                           </div>
+                           <div className="h-1 bg-white/5 rounded-full overflow-hidden relative border border-white/5">
+                             <motion.div 
+                               className="h-full bg-gradient-to-r from-[var(--gold)] via-[var(--gold-light)] to-[var(--gold)]"
+                               initial={{ width: 0 }}
+                               animate={{ width: `${streamProgress}%` }}
+                               transition={{ type: 'spring', stiffness: 50 }}
+                             />
+                           </div>
+                         </div>
+                         
+                         <div className="bg-black/40 rounded-xl p-4 border border-white/5 text-left font-mono text-[10px] h-32 overflow-hidden relative">
+                           <div className="text-[var(--gold)]/40 absolute top-2 right-3">LOG_STREAM</div>
+                           <div className="space-y-1 text-zinc-500">
+                             <div>{'>'} INITIALIZING_GENESIS_CORE...</div>
+                             <div>{'>'} PARSING_CREATIVE_DIRECTIVE...</div>
+                             <div className="text-zinc-400">{'>'} APPLYING_{industry?.toUpperCase() || 'GENERAL'}_FRAMEWORK...</div>
+                             <div className="text-zinc-300">{'>'} GENERATING_ATOMIC_STYLES...</div>
+                             <div className="text-white animate-pulse">{'>'} STREAMING_HTML_REPRESENTATION...</div>
+                             <div className="opacity-40">{streamPreview.slice(-150)}</div>
+                           </div>
+                         </div>
+                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Result Area / Iframe */}
+                {showPreview && !isGenerating && (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    className="absolute inset-0 z-10"
+                  >
+                    {currentView === 'design' ? (
+                      <div className="w-full h-full flex items-center justify-center p-4">
+                        <div className="w-full h-full overflow-hidden rounded-xl border border-white/5 shadow-2xl relative">
+                          <iframe
+                            ref={iframeRef}
+                            srcDoc={generatedCode}
+                            className="w-full h-full border-0 bg-white"
+                            style={{
+                              transform: `scale(${zoomLevel / 100})`,
+                              transformOrigin: 'top left',
+                              width: `${currentDevice.width}px`,
+                              height: `${currentDevice.height}px`,
+                              minWidth: `${currentDevice.width}px`,
+                              minHeight: `${currentDevice.height}px`,
+                            }}
+                            title="Design Preview"
+                            sandbox="allow-scripts allow-same-origin"
+                          />
+                        </div>
+                      </div>
+                    ) : currentView === 'code' ? (
+                      <div className="w-full h-full p-6">
+                        <div className="w-full h-full bg-black/40 rounded-2xl border border-white/10 overflow-hidden flex flex-col">
+                          <div className="flex items-center justify-between p-4 border-b border-white/10 bg-white/5">
+                            <div className="flex items-center gap-2">
+                              <Code2 className="w-4 h-4 text-[var(--gold)]" />
+                              <span className="text-xs font-bold uppercase tracking-widest">Source Artifact</span>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={handleCopy}
+                              className="text-xs hover:bg-[var(--gold)]/10 text-[var(--gold)]"
+                            >
+                              <Copy className="w-3.5 h-3.5 mr-2" />
+                              Copy Artifact
+                            </Button>
+                          </div>
+                          <ScrollArea className="flex-1">
+                            <pre className="p-6 text-[11px] font-mono text-zinc-300 leading-relaxed">
+                              {generatedCode}
+                            </pre>
+                          </ScrollArea>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center p-8 bg-[var(--dark)]">
+                        <div 
+                          className="shadow-[0_50px_100px_rgba(0,0,0,0.8)] border border-white/10 rounded-2xl overflow-hidden bg-white"
+                          style={{
+                            width: `${currentDevice.width}px`,
+                            height: `${currentDevice.height}px`,
+                            transform: `scale(${currentDevice.scale})`,
+                            transformOrigin: 'center center'
+                          }}
+                        >
+                          <iframe
+                            ref={iframeRef}
+                            srcDoc={generatedCode}
+                            className="w-full h-full border-0"
+                            title="Responsive Preview"
+                            sandbox="allow-scripts allow-same-origin"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
 
@@ -2068,6 +2346,50 @@ export default {
             </div>
           </div>
         </main>
+        
+        {/* Micro-Prompt Dialog for Partial Component Editing */}
+        <Dialog open={showMicroPrompt} onOpenChange={setShowMicroPrompt}>
+          <DialogContent className="bg-[var(--dark2)] border-[var(--gold)]/20 text-[var(--text)] sm:max-w-[500px] backdrop-blur-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-[var(--gold)]">
+                <Wand2 className="w-5 h-5" />
+                Magic Edit Selection
+              </DialogTitle>
+              <DialogDescription className="text-[var(--text-muted)]">
+                Modify the selected <span className="font-mono text-xs text-[var(--gold)]">{selectedElement?.tagName?.toLowerCase()}</span> element.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <div className="p-3 bg-black/40 border border-white/5 rounded-lg mb-4 text-xs font-mono text-zinc-400 overflow-hidden line-clamp-2">
+                {selectedElement?.outerHTML?.slice(0, 150)}...
+              </div>
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2 block">
+                Edit Directive
+              </Label>
+              <Textarea 
+                value={microPrompt}
+                onChange={(e) => setMicroPrompt(e.target.value)}
+                placeholder="e.g. Change this to a solid gold button, or make it 3 columns..."
+                className="bg-black/40 border-white/5 focus:border-[var(--gold)]/30 text-sm resize-none h-24"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setShowMicroPrompt(false)}>Cancel</Button>
+              <Button 
+                className="bg-[var(--gold)] text-black hover:bg-[var(--gold-light)]"
+                onClick={() => {
+                  setShowMicroPrompt(false)
+                  if(microPrompt.trim()) {
+                    handleQuickEdit(`Update this specific element: ${selectedElement?.outerHTML}. Directive: ${microPrompt}`);
+                    setMicroPrompt('');
+                  }
+                }}
+              >
+                <Zap className="w-4 h-4 mr-2" /> Apply Magic
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   </div>
@@ -2133,4 +2455,4 @@ function DetailedReportButton() {
     </Dialog>
   )
 }
-
+     

@@ -99,7 +99,7 @@ export function withDatabaseHandler<T>(
     operation()
       .then(resolve)
       .catch((error) => {
-        // Handle Prisma errors
+        // Handle Database errors
         if (error.code === 'P2002') {
           reject(new ValidationError('Record already exists', error.meta))
         } else if (error.code === 'P2025') {

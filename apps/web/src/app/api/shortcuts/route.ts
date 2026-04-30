@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { rateLimit, getClientIp } from '@/lib/security';
 import { z } from 'zod';
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
 const ShortcutSchema = z.object({
   keyCombo: z.string().min(1),
@@ -12,57 +13,34 @@ const ShortcutSchema = z.object({
 
 const BatchShortcutsSchema = z.array(ShortcutSchema);
 
-export async function GET(request: NextRequest) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
 
-    const shortcuts = await prisma.keyboardShortcut.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'asc' },
-    });
+  try {
+
+    const shortcuts = await SupabaseDB.getUserShortcuts(userId);
 
     return NextResponse.json({ shortcuts });
   } catch (error) {
     console.error('Shortcuts GET error:', error);
     return NextResponse.json({ error: 'Failed to fetch shortcuts' }, { status: 500 });
   }
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const clientIp = getClientIp(request);
-    await rateLimit(`shortcuts:${userId}:${clientIp}`, 'API_DEFAULT');
-
     const body = await request.json();
     const validatedData = ShortcutSchema.parse(body);
 
-    const shortcut = await prisma.keyboardShortcut.upsert({
-      where: {
-        userId_keyCombo: {
-          userId,
-          keyCombo: validatedData.keyCombo,
-        },
-      },
-      update: {
-        command: validatedData.command,
-        category: validatedData.category,
-        label: validatedData.label,
-      },
-      create: {
-        userId,
-        ...validatedData,
-      },
-    });
+    const result = await SupabaseDB.updateUserShortcuts(userId, [validatedData]);
+    
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: 500 });
+    }
 
-    return NextResponse.json({ shortcut });
+    return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Invalid data', details: error.issues }, { status: 400 });
@@ -70,42 +48,23 @@ export async function POST(request: NextRequest) {
     console.error('Shortcut POST error:', error);
     return NextResponse.json({ error: 'Failed to save shortcut' }, { status: 500 });
   }
-}
+});
 
-export async function PUT(request: NextRequest) {
+export const PUT = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body = await request.json();
     const validatedData = BatchShortcutsSchema.parse(body);
 
-    // Transaction to update all shortcuts
-    const results = await prisma.$transaction(
-      validatedData.map((s) =>
-        prisma.keyboardShortcut.upsert({
-          where: {
-            userId_keyCombo: {
-              userId,
-              keyCombo: s.keyCombo,
-            },
-          },
-          update: {
-            command: s.command,
-            category: s.category,
-            label: s.label,
-          },
-          create: {
-            userId,
-            ...s,
-          },
-        })
-      )
-    );
+    // Use SupabaseDB for batch update
+    const result = await SupabaseDB.updateUserShortcuts(userId, validatedData);
+    
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: 500 });
+    }
 
-    return NextResponse.json({ shortcuts: results });
+    return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Invalid data', details: error.issues }, { status: 400 });
@@ -113,4 +72,4 @@ export async function PUT(request: NextRequest) {
     console.error('Shortcuts PUT error:', error);
     return NextResponse.json({ error: 'Failed to batch update shortcuts' }, { status: 500 });
   }
-}
+});

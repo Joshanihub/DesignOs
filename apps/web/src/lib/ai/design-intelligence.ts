@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma'
+import { SupabaseDB } from '@/lib/database/supabase-db'
 
 // Design Intelligence System
 export interface UserStyleProfile {
@@ -133,18 +133,24 @@ export class DesignIntelligenceEngine {
   async analyzeUserStyle(userId: string): Promise<UserStyleProfile> {
     try {
       // Get user's project history
-      const projects = await prisma.project.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: 50
-      })
+      const { data: projects, error: projectsError } = await SupabaseDB.db
+        .from('projects')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (projectsError) throw projectsError;
 
       // Get AI generation history
-      const generations = await prisma.aIGeneration.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: 100
-      })
+      const { data: generations, error: generationsError } = await SupabaseDB.db
+        .from('ai_generations')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (generationsError) throw generationsError;
 
       // Analyze patterns
       const styleProfile = await this.generateStyleProfile(userId, projects || [], generations || [])
@@ -545,38 +551,49 @@ export class DesignIntelligenceEngine {
   }
 
   private async getUserStyleProfile(userId: string): Promise<UserStyleProfile | null> {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { styleProfile: true }
-    })
+    const { data: user, error } = await SupabaseDB.db
+      .from('users')
+      .select('styleprofile')
+      .eq('id', userId)
+      .single();
     
-    return user?.styleProfile as unknown as UserStyleProfile || null
+    if (error) return null;
+    return user?.styleprofile as unknown as UserStyleProfile || null
   }
 
   private async getUserProjects(userId: string): Promise<any[]> {
-    return prisma.project.findMany({
-      where: { userId }
-    })
+    const { data: projects, error } = await SupabaseDB.db
+      .from('projects')
+      .select('*')
+      .eq('user_id', userId);
+    
+    if (error) throw error;
+    return projects || [];
   }
 
   private async saveStyleProfile(profile: UserStyleProfile): Promise<void> {
     // Check if user has opted out of Style Learning (stored in brandKit or customSkills for now)
-    const user = await prisma.user.findUnique({
-      where: { id: profile.userId },
-      select: { brandKit: true }
-    })
+    const { data: user, error: userError } = await SupabaseDB.db
+      .from('users')
+      .select('brandkit')
+      .eq('id', profile.userId)
+      .single();
 
-    const brandKit = user?.brandKit as any
+    if (userError) throw userError;
+
+    const brandKit = user?.brandkit as any
     if (brandKit?.optOutStyleLearning) {
       return
     }
 
-    await prisma.user.update({
-      where: { id: profile.userId },
-      data: {
-        styleProfile: profile as any
-      }
-    })
+    const { error: updateError } = await SupabaseDB.db
+      .from('users')
+      .update({
+        styleprofile: profile as any
+      })
+      .eq('id', profile.userId);
+    
+    if (updateError) throw updateError;
   }
 }
 

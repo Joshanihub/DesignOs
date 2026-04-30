@@ -20,10 +20,10 @@ model User {
   name              String?   @map("name")
   avatar            String?   @map("avatar")
   plan              Plan      @default(FREE) @map("plan")
-  aiGenerationsUsed Int       @default(0) @map("aigenerationsused")
-  aiGenerationsLimit Int      @default(10) @map("aigenerationslimit")
-  projectLimit     Int       @default(3) @map("projectlimit")
-  stripeCustomerId  String?   @unique @map("stripecustomerid")
+  aiGenerationsUsed Int       @default(0) @map("ai_generations_used")
+  aiGenerationsLimit Int      @default(10) @map("ai_generations_limit")
+  projectLimit     Int       @default(3) @map("project_limit")
+  stripeCustomerId  String?   @unique @map("stripe_customer_id")
   styleProfile      Json?     @map("styleprofile")
   customSkills      Json?     @map("customskills")
   brandKit          Json?     @map("brandkit")
@@ -34,8 +34,10 @@ model User {
   loginAttempts     Int       @default(0) @map("loginattempts")
   lockedUntil      DateTime?  @map("lockeduntil")
   lastLoginAt       DateTime?  @map("lastloginat")
-  createdAt         DateTime  @default(now()) @map("createdat")
-  updatedAt         DateTime  @updatedAt @map("updatedat")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  passwordResetToken String?  @unique @map("passwordresettoken")
+  passwordResetExpires DateTime? @map("passwordresetexpires")
 
   // Relations
   projects          Project[]
@@ -59,6 +61,11 @@ model User {
   starredProjects   ProjectStar[]
   keyboardShortcuts KeyboardShortcut[]
   magicLinkTokens   MagicLinkToken[]
+  userPlugins      UserPlugin[]
+  authoredPlugins   PluginRegistry[] @relation("PluginAuthor")
+  pluginReviews    PluginReview[]
+  pluginReports    PluginReport[]
+  pluginUsageLogs  PluginUsageLog[]
 
   @@map("users")
 }
@@ -147,6 +154,7 @@ model Folder {
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   parent  Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
   children Folder[] @relation("FolderHierarchy")
+  projects Project[]
 
   @@map("folders")
 }
@@ -226,11 +234,15 @@ model Project {
   sortOrder       Int       @default(0) @map("sort_order")
   userId          String    @map("user_id")
   organizationId  String?   @map("organization_id")
+  folderId        String?   @map("folder_id")
+  isStarred       Boolean   @default(false) @map("is_starred")
+  isArchived      Boolean   @default(false) @map("is_archived")
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization?       @relation(fields: [organizationId], references: [id])
+  folder       Folder?             @relation(fields: [folderId], references: [id])
   versions     ProjectVersion[]
   screens      ProjectScreen[]
   comments     Comment[]
@@ -356,6 +368,11 @@ model UserAPIKey {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
   lastUsedAt   DateTime? @map("last_used_at")
+  
+  // Custom provider fields
+  customProviderName    String?  @map("custom_provider_name")
+  customProviderEndpoint String? @map("custom_provider_endpoint")
+  customProviderModels  String?  @map("custom_provider_models")
 
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   usageLogs  UsageLog[]
@@ -827,4 +844,158 @@ model ProjectStar {
 
   @@unique([userId, projectId])
   @@map("project_stars")
+}
+
+// Plugin System Models
+
+model UserPlugin {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId       String   @map("user_id")
+  pluginId     String   @map("plugin_id")
+  manifest     Json
+  enabled      Boolean  @default(true) @map("enabled")
+  version      String   @map("version")
+  installDate  DateTime @default(now()) @map("install_date")
+  lastUsed     DateTime @default(now()) @map("last_used")
+  usageCount   Int      @default(0) @map("usage_count")
+  permissions  String[] @default([]) @map("permissions")
+  storage      Json     @default("{}") @map("storage")
+  settings     Json     @default("{}") @map("settings")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pluginId])
+  @@map("user_plugins")
+}
+
+model PluginCategory {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  name        String   @unique @map("name")
+  slug        String   @unique @map("slug")
+  description String?  @map("description")
+  icon        String?  @map("icon")
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("plugin_categories")
+}
+
+model PluginRegistry {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  pluginId       String   @unique @map("plugin_id")
+  manifest       Json
+  authorId       String?  @map("author_id")
+  authorName     String   @map("author_name")
+  authorEmail    String?  @map("author_email")
+  authorWebsite  String?  @map("author_website")
+  authorVerified Boolean  @default(false) @map("author_verified")
+  downloads      Int      @default(0)
+  rating         Float    @default(0.00)
+  reviewsCount   Int      @default(0) @map("reviews_count")
+  verified       Boolean  @default(false)
+  featured       Boolean  @default(false)
+  lastUpdated    DateTime @default(now()) @map("last_updated")
+  license        String?  @map("license")
+  priceAmount    Decimal? @map("price_amount")
+  priceCurrency  String   @default("USD") @map("price_currency")
+  priceType      String   @default("one-time") @map("price_type")
+  screenshots     String[] @default([]) @map("screenshots")
+  changelog      String?  @map("changelog")
+  repositoryUrl  String?  @map("repository_url")
+  homepageUrl    String?  @map("homepage_url")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  author User? @relation("PluginAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  versions PluginVersion[]
+  reviews PluginReview[]
+  tags PluginTag[]
+  reports PluginReport[]
+
+  @@map("plugin_registry")
+}
+
+model PluginVersion {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  pluginId           String   @map("plugin_id")
+  version            String   @map("version")
+  releaseDate        DateTime @default(now()) @map("release_date")
+  changelog          String?  @map("changelog")
+  downloadUrl        String?  @map("download_url")
+  minDesignOSVersion String?  @map("min_designos_version")
+  maxDesignOSVersion String?  @map("max_designos_version")
+  deprecated         Boolean  @default(false)
+  securityUpdate     Boolean  @default(false) @map("security_update")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  plugin PluginRegistry @relation(fields: [pluginId], references: [pluginId], onDelete: Cascade)
+
+  @@unique([pluginId, version])
+  @@map("plugin_versions")
+}
+
+model PluginReview {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  pluginId     String   @map("plugin_id")
+  userId       String   @map("user_id")
+  rating       Int
+  review       String?  @map("review")
+  helpfulCount Int      @default(0) @map("helpful_count")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  plugin PluginRegistry @relation(fields: [pluginId], references: [pluginId], onDelete: Cascade)
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pluginId])
+  @@map("plugin_reviews")
+}
+
+model PluginTag {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  pluginId String   @map("plugin_id")
+  tag      String   @map("tag")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  plugin PluginRegistry @relation(fields: [pluginId], references: [pluginId], onDelete: Cascade)
+
+  @@unique([pluginId, tag])
+  @@map("plugin_tags")
+}
+
+model PluginUsageLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  pluginId  String   @map("plugin_id")
+  action    String   @map("action")
+  metadata  Json?    @map("metadata")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("plugin_usage_logs")
+}
+
+model PluginReport {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  pluginId    String   @map("plugin_id")
+  userId      String?  @map("user_id")
+  reason      String   @map("reason")
+  description String?  @map("description")
+  status      String   @default("pending") @map("status")
+  adminNotes  String?  @map("admin_notes")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  plugin PluginRegistry @relation(fields: [pluginId], references: [pluginId], onDelete: Cascade)
+  user   User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("plugin_reports")
 }

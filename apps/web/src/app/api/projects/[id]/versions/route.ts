@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { SupabaseDB } from '@/lib/database/supabase-db'
 import { requireAuth } from '@/lib/auth/server-auth'
 
 export async function POST(
@@ -13,27 +13,33 @@ export async function POST(
     const { name, htmlContent, cssContent, componentTree, designTokens, thumbnail } = body
 
     // Verify project ownership
-    const project = await prisma.project.findUnique({
-      where: { id: projectId }
-    })
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .single();
 
-    if (!project || project.userId !== session.userId) {
+    if (fetchError || !project || project.user_id !== session.userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     // Create version
-    const version = await prisma.projectVersion.create({
-      data: {
-        projectId,
+    const { data: version, error: createError } = await SupabaseDB.db
+      .from('project_versions')
+      .insert({
+        project_id: projectId,
         name: name || `Version ${new Date().toLocaleString()}`,
-        htmlContent: htmlContent || project.htmlContent || '',
-        cssContent: cssContent || project.cssContent,
-        componentTree: componentTree || project.componentTree,
-        designTokens: designTokens || project.designTokens,
+        html_content: htmlContent || project.html_content || '',
+        css_content: cssContent || project.css_content,
+        component_tree: componentTree || project.component_tree,
+        design_tokens: designTokens || project.design_tokens,
         thumbnail: thumbnail || project.thumbnail,
-        createdById: session.userId
-      }
-    })
+        created_by_id: session.userId
+      })
+      .select()
+      .single();
+
+    if (createError) throw createError;
 
     return NextResponse.json(version)
   } catch (error) {
@@ -50,18 +56,13 @@ export async function GET(
     const session = await requireAuth(req)
     const { id: projectId } = await params
 
-    const versions = await prisma.projectVersion.findMany({
-      where: { projectId },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        creator: {
-          select: {
-            name: true,
-            avatar: true
-          }
-        }
-      }
-    })
+    const { data: versions, error: versionsError } = await SupabaseDB.db
+      .from('project_versions')
+      .select('*, creator:users(name, avatar)')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false });
+
+    if (versionsError) throw versionsError;
 
     return NextResponse.json(versions)
   } catch (error) {

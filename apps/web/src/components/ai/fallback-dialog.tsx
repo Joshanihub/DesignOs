@@ -199,7 +199,7 @@ export function FallbackDialog({
               )}
 
               <Button 
-                onClick={() => window.open('/settings/ai-providers', '_blank')}
+                onClick={() => window.open('/settings', '_blank')}
                 variant="ghost"
                 size="sm"
               >

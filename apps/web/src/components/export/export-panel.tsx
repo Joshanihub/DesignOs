@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { exportProject, getSupportedFormats, ExportOptions, ProjectData } from '@/lib/export-engine';
+import { exportProject, getSupportedFormats, ExportOptions, ProjectData, SupportedFormat } from '@/lib/export-engine';
 import { Download, FileText, Code, Package, Palette } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -40,7 +40,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({ project, className }) 
     }
   };
 
-  const getFormatIcon = (format: string) => {
+  const getFormatIcon = (format: string): React.ReactNode => {
     switch (format) {
       case 'html':
       case 'react':
@@ -75,7 +75,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({ project, className }) 
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {supportedFormats.map((format) => (
+                {supportedFormats.map((format: SupportedFormat) => (
                   <SelectItem key={format.value} value={format.value}>
                     <div className="flex items-center gap-2">
                       {getFormatIcon(format.value)}

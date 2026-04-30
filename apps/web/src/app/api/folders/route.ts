@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { rateLimit, getClientIp } from '@/lib/security';
 import { z } from 'zod';
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
 const FolderSchema = z.object({
   name: z.string().min(1).max(100),
@@ -9,61 +10,62 @@ const FolderSchema = z.object({
   parentId: z.string().uuid().nullable().optional(),
 });
 
-export async function GET(request: NextRequest) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
 
-    const folders = await prisma.folder.findMany({
-      where: { userId },
-      orderBy: { sortOrder: 'asc' },
-      include: {
-        _count: {
-          select: { projects: true, children: true }
-        }
-      }
-    });
+  try {
+    // Select only folders fields — no join to projects (no direct FK in schema)
+    const { data: folders, error } = await SupabaseDB.db
+      .from('folders')
+      .select('id, name, color, parent_id, user_id, slug, sort_order, created_at, updated_at')
+      .eq('user_id', userId)
+      .order('sort_order', { ascending: true });
+
+    if (error) throw error;
 
     return NextResponse.json({ folders });
   } catch (error) {
     console.error('Folders GET error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const clientIp = getClientIp(request);
-    await rateLimit(`folder_create:${userId}:${clientIp}`, 'API_DEFAULT');
 
     const body = await request.json();
     const validatedData = FolderSchema.parse(body);
 
     const slug = `${validatedData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.random().toString(36).substring(2, 6)}`;
 
-    // Get max sort order
-    const maxSort = await prisma.folder.aggregate({
-      where: { userId, parentId: validatedData.parentId || null },
-      _max: { sortOrder: true }
-    });
+    // Get max sort order using Supabase
+    const { data: lastFolder } = await SupabaseDB.db
+      .from('folders')
+      .select('sort_order')
+      .eq('user_id', userId)
+      .eq('parent_id', validatedData.parentId || null)
+      .order('sort_order', { ascending: false })
+      .limit(1)
+      .single();
 
-    const folder = await prisma.folder.create({
-      data: {
+    const maxSort = lastFolder?.sort_order || 0;
+
+    const { data: folder, error: createError } = await SupabaseDB.db
+      .from('folders')
+      .insert({
         name: validatedData.name,
         color: validatedData.color || '#3B82F6',
-        parentId: validatedData.parentId || null,
-        userId,
+        parent_id: validatedData.parentId || null,
+        user_id: userId,
         slug,
-        sortOrder: (maxSort._max.sortOrder || 0) + 1
-      }
-    });
+        sort_order: maxSort + 1,
+      })
+      .select()
+      .single();
+
+    if (createError) throw createError;
 
     return NextResponse.json(folder, { status: 201 });
   } catch (error) {
@@ -73,4 +75,4 @@ export async function POST(request: NextRequest) {
     console.error('Folder create error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

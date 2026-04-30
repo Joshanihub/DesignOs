@@ -1,13 +1,143 @@
 import { Redis } from '@upstash/redis';
 
+// In-memory fallback for development when Redis is not available
+class MockRedis {
+  private store = new Map<string, any>();
+  private ttls = new Map<string, number>();
+
+  async get(key: string) {
+    if (this.isExpired(key)) {
+      this.del(key);
+      return null;
+    }
+    const val = this.store.get(key);
+    return val !== undefined ? val : null;
+  }
+
+  async set(key: string, value: any) {
+    this.store.set(key, value);
+    return 'OK';
+  }
+
+  async setex(key: string, seconds: number, value: any) {
+    this.store.set(key, value);
+    this.ttls.set(key, Date.now() + seconds * 1000);
+    return 'OK';
+  }
+
+  async del(key: string) {
+    this.store.delete(key);
+    this.ttls.delete(key);
+    return 1;
+  }
+
+  async exists(key: string) {
+    if (this.isExpired(key)) {
+      this.del(key);
+      return 0;
+    }
+    return this.store.has(key) ? 1 : 0;
+  }
+
+  async zremrangebyscore(key: string, min: number, max: number) {
+    let items = this.store.get(key) || [];
+    if (Array.isArray(items)) {
+      const initialLength = items.length;
+      items = items.filter((item: any) => {
+        const score = typeof item === 'object' ? item.score : item;
+        return score < min || score > max;
+      });
+      this.store.set(key, items);
+      return initialLength - items.length;
+    }
+    return 0;
+  }
+
+  async zcard(key: string) {
+    const items = this.store.get(key) || [];
+    return Array.isArray(items) ? items.length : 0;
+  }
+
+  async zrange(key: string, start: number, stop: number, options?: any) {
+    const items = this.store.get(key) || [];
+    if (Array.isArray(items)) {
+      const slice = items.slice(start, stop + 1);
+      if (options?.withScores) {
+        const result: any[] = [];
+        slice.forEach((item: any) => {
+          result.push(item.member || item);
+          result.push(item.score || 0);
+        });
+        return result;
+      }
+      return slice.map((item: any) => item.member || item);
+    }
+    return [];
+  }
+
+  async zadd(key: string, ...args: any[]) {
+    // Basic implementation of zadd for the limiter
+    let items = this.store.get(key) || [];
+    if (!Array.isArray(items)) items = [];
+    
+    // Simple zadd: zadd(key, { score, member }) or zadd(key, score, member)
+    if (args.length === 1 && typeof args[0] === 'object') {
+      items.push(args[0]);
+    } else if (args.length === 2) {
+      items.push({ score: args[0], member: args[1] });
+    }
+    
+    this.store.set(key, items);
+    return 1;
+  }
+
+  async expire(key: string, seconds: number) {
+    this.ttls.set(key, Date.now() + seconds * 1000);
+    return 1;
+  }
+
+  async lpush(key: string, value: any) {
+    const items = this.store.get(key) || [];
+    if (Array.isArray(items)) {
+      items.unshift(value);
+      this.store.set(key, items);
+    } else {
+      this.store.set(key, [value]);
+    }
+    return 1;
+  }
+
+  async ltrim(key: string, start: number, stop: number) {
+    const items = this.store.get(key) || [];
+    if (Array.isArray(items)) {
+      this.store.set(key, items.slice(start, stop === -1 ? undefined : stop + 1));
+    }
+    return 'OK';
+  }
+
+  async lrange(key: string, start: number, stop: number) {
+    const items = this.store.get(key) || [];
+    return Array.isArray(items) ? items.slice(start, stop === -1 ? undefined : stop + 1) : [];
+  }
+
+  async ping() {
+    return 'PONG';
+  }
+
+  private isExpired(key: string) {
+    const expiry = this.ttls.get(key);
+    return expiry ? Date.now() > expiry : false;
+  }
+}
+
 // Initialize Redis client for caching and rate limiting
-// Only initialize if environment variables are provided
-const redis = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+// Fallback to MockRedis if environment variables are missing
+const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
   ? new Redis({
       url: process.env.UPSTASH_REDIS_REST_URL,
       token: process.env.UPSTASH_REDIS_REST_TOKEN,
     })
-  : null;
+  : new MockRedis()) as unknown as Redis;
 
 export interface CacheOptions {
   ttl?: number; // Time to live in seconds
@@ -16,10 +146,9 @@ export interface CacheOptions {
 export class CacheService {
   // Basic cache operations
   static async get<T>(key: string): Promise<T | null> {
-    if (!redis) return null;
     try {
       const data = await redis.get(key);
-      return data && typeof data === 'string' ? JSON.parse(data) : null;
+      return data && typeof data === 'string' ? JSON.parse(data) : data as T;
     } catch (error) {
       console.error('Cache get error:', error);
       return null;
@@ -27,9 +156,8 @@ export class CacheService {
   }
 
   static async set(key: string, value: any, options: CacheOptions = {}): Promise<boolean> {
-    if (!redis) return false;
     try {
-      const serialized = JSON.stringify(value);
+      const serialized = typeof value === 'string' ? value : JSON.stringify(value);
       if (options.ttl) {
         await redis.setex(key, options.ttl, serialized);
       } else {
@@ -43,7 +171,6 @@ export class CacheService {
   }
 
   static async del(key: string): Promise<boolean> {
-    if (!redis) return false;
     try {
       await redis.del(key);
       return true;
@@ -54,7 +181,6 @@ export class CacheService {
   }
 
   static async exists(key: string): Promise<boolean> {
-    if (!redis) return false;
     try {
       const result = await redis.exists(key);
       return result === 1;
@@ -70,16 +196,6 @@ export class CacheService {
     limit: number,
     window: number // in seconds
   ): Promise<{ allowed: boolean; remaining: number; resetTime: number }> {
-    if (!redis) {
-      // Fail open - allow request if Redis is not available
-      const now = Math.floor(Date.now() / 1000);
-      return {
-        allowed: true,
-        remaining: limit - 1,
-        resetTime: now + window,
-      };
-    }
-
     const key = `rate_limit:${identifier}`;
     const now = Math.floor(Date.now() / 1000);
     const windowStart = now - window;
@@ -92,7 +208,7 @@ export class CacheService {
       const current = await redis.zcard(key);
 
       if (current >= limit) {
-        const oldest = await redis.zrange(key, 0, 1, { withScores: true });
+        const oldest = await redis.zrange(key, 0, 0, { withScores: true }) as any[];
         const resetTime = oldest.length > 0 ? parseInt(String(oldest[1])) + window : now + window;
         
         return {
@@ -103,7 +219,7 @@ export class CacheService {
       }
 
       // Add current request
-      await redis.zadd(key, { score: now, member: identifier });
+      await redis.zadd(key, { score: now, member: `${identifier}:${now}` });
       await redis.expire(key, window);
 
       return {

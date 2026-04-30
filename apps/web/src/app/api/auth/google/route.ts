@@ -11,12 +11,23 @@ export async function GET(req: NextRequest) {
       )
     }
 
+    // Get redirect_url from request
+    const { searchParams } = new URL(req.url)
+    const redirectUrl = searchParams.get('redirect_url')
+    
     // Generate secure state and PKCE
     const state = await generateOAuthState()
     const { codeVerifier, codeChallenge } = await generatePKCE()
     
-    // Combine state with provider info
-    const fullState = `${state}|google|${codeVerifier}`
+    // Create state data with redirect info
+    const stateData = {
+      state,
+      redirect_url: redirectUrl || '/dashboard'
+    }
+    
+    // Encode state data and combine with provider info
+    const encodedStateData = btoa(JSON.stringify(stateData))
+    const fullState = `${encodedStateData}|google|${codeVerifier}`
 
     console.log('=== OAuth Initiation Debug ===')
     console.log('Generated state:', state)

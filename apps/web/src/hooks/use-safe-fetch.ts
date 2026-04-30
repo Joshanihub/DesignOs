@@ -95,7 +95,7 @@ export function useSafeFetch(componentId: string) {
     url: string,
     options: RequestInit & { operationId?: string; timeout?: number } = {}
   ) => {
-    const { operationId, timeout = 30000, ...fetchOptions } = options
+    const { operationId, timeout = 60000, ...fetchOptions } = options
     const { controller, requestId } = createRequest(operationId)
 
     try {
@@ -106,7 +106,27 @@ export function useSafeFetch(componentId: string) {
       })
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+        // Try to parse structured error response
+        let errorData
+        const contentType = response.headers.get('content-type')
+        
+        if (contentType && contentType.includes('application/json')) {
+          try {
+            errorData = await response.json()
+          } catch {
+            // Fallback if JSON parsing fails
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+          }
+        } else {
+          // If not JSON, read as text to catch HTML error pages (e.g. Next.js default errors)
+          const text = await response.text()
+          if (text.includes('<!DOCTYPE')) {
+            throw new Error(`Server error (${response.status}). The server returned an HTML page instead of JSON. This usually means a 500 error or a 404 page.`)
+          }
+          throw new Error(`HTTP ${response.status}: ${text || response.statusText}`)
+        }
+        
+        throw new Error(errorData.message || errorData.error || `HTTP ${response.status}: ${response.statusText}`)
       }
 
       return await response.json()
@@ -125,12 +145,16 @@ export function useSafeFetch(componentId: string) {
     url: string,
     options: RequestInit & { operationId?: string; onChunk?: (chunk: any) => void; timeout?: number } = {}
   ) => {
-    const { operationId, onChunk, timeout = 60000, ...fetchOptions } = options
-    const { controller, requestId } = createRequest(operationId)
+    const { operationId, onChunk, timeout = 300000, ...fetchOptions } = options
+    // Create a standalone controller for streaming requests (immune to navigation cancellation)
+    const controller = new AbortController()
+    const requestId = operationId || `stream_${Date.now()}`
 
     let timeoutId: NodeJS.Timeout | undefined
+    let timeoutReached = false
     if (timeout > 0) {
       timeoutId = setTimeout(() => {
+        timeoutReached = true
         controller.abort()
       }, timeout)
     }
@@ -145,10 +169,21 @@ export function useSafeFetch(componentId: string) {
       if (!response.ok) {
         // Try to parse structured error response
         let errorData
-        try {
-          errorData = await response.json()
-        } catch {
-          // If JSON parsing fails, use status text
+        const contentType = response.headers.get('content-type')
+        
+        if (contentType && contentType.includes('application/json')) {
+          try {
+            errorData = await response.json()
+          } catch {
+            // If JSON parsing fails, use status text
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+          }
+        } else {
+          // If not JSON, read as text to get HTML error pages
+          const text = await response.text()
+          if (text.includes('<!DOCTYPE')) {
+            throw new Error(`Server returned HTML error page instead of JSON. Status: ${response.status}`)
+          }
           throw new Error(`HTTP ${response.status}: ${response.statusText}`)
         }
         
@@ -172,6 +207,7 @@ export function useSafeFetch(componentId: string) {
       }
 
       let result = ''
+      let buffer = ''
       
       while (true) {
         if (controller.signal.aborted) {
@@ -181,22 +217,47 @@ export function useSafeFetch(componentId: string) {
         const { done, value } = await reader.read()
         if (done) break
 
-        const chunk = decoder.decode(value, { stream: true })
-        const lines = chunk.split('\n')
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        
+        // Keep the last part if it doesn't end with a newline
+        buffer = lines.pop() || ''
 
         for (const line of lines) {
           if (line.startsWith('data: ')) {
+            let data: any
             try {
-              const data = JSON.parse(line.slice(6))
-              if (onChunk) {
-                onChunk(data)
-              }
-              if (data.content) {
-                result += data.content
-              }
+              data = JSON.parse(line.slice(6))
             } catch (e) {
-              // Ignore parsing errors
+              // Ignore JSON parse errors
+              continue
             }
+            // Call onChunk OUTSIDE the JSON parse try/catch so errors propagate
+            if (onChunk) {
+              onChunk(data)
+            }
+            if (data.content) {
+              result += data.content
+            }
+          }
+        }
+      }
+      
+      // Process remaining buffer if it contains data
+      if (buffer.startsWith('data: ')) {
+        let data: any
+        try {
+          data = JSON.parse(buffer.slice(6))
+        } catch (e) {
+          // Ignore parsing errors
+          data = null
+        }
+        if (data) {
+          if (onChunk) {
+            onChunk(data)
+          }
+          if (data.content) {
+            result += data.content
           }
         }
       }
@@ -205,7 +266,12 @@ export function useSafeFetch(componentId: string) {
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         console.log(`🚫 Stream ${requestId} was cancelled`)
-        throw new Error('Stream was cancelled due to navigation or timeout')
+        // Check if it was a timeout or manual cancellation
+        if (timeoutReached) {
+          throw new Error('AI generation timed out. Please try again.')
+        } else {
+          throw new Error('AI generation was cancelled. Please try again.')
+        }
       }
       throw error
     } finally {
@@ -213,7 +279,7 @@ export function useSafeFetch(componentId: string) {
         clearTimeout(timeoutId)
       }
     }
-  }, [createRequest])
+  }, [])
 
   // Cleanup function
   const cleanup = useCallback(() => {

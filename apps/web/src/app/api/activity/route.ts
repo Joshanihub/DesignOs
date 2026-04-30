@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { rateLimit, getClientIp } from '@/lib/security';
 
 export async function POST(request: NextRequest) {
@@ -11,17 +11,17 @@ export async function POST(request: NextRequest) {
     const clientIp = getClientIp(request);
     await rateLimit(`activity:${clientIp}`, 'API_DEFAULT');
 
-    await prisma.auditLog.create({
-      data: {
-        userId: userId || null,
-        action: action || 'UNKNOWN',
-        resourceType: resourceType || 'SYSTEM',
-        resourceId: resourceId || null,
-        details: details || {},
-        ipAddress: clientIp,
-        userAgent: request.headers.get('user-agent') || 'unknown',
-      },
+    const { error } = await SupabaseDB.db.from('audit_logs').insert({
+      user_id: userId || null,
+      action: action || 'UNKNOWN',
+      resource_type: resourceType || 'SYSTEM',
+      resource_id: resourceId || null,
+      details: details || {},
+      ip_address: clientIp,
+      user_agent: request.headers.get('user-agent') || 'unknown',
     });
+
+    if (error) throw error;
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -138,8 +138,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate JWT tokens
-    const accessToken = await generateAccessToken(user.uuid, user.email)
-    const refreshToken = await generateRefreshToken(user.uuid)
+    const accessToken = await generateAccessToken(user.id, user.email)
+    const refreshToken = await generateRefreshToken(user.id)
 
     // Clear OAuth cookies
     const response = NextResponse.redirect(
