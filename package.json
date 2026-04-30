@@ -4,6 +4,7 @@
   "private": true,
   "description": "AI-powered next-generation frontend design platform",
   "scripts": {
+    "postinstall": "npm run db:generate",
     "dev": "cd apps/web && npm run dev",
     "prebuild": "npm run build --workspace=@designos/supabase && npm run build --workspace=@designos/db && npm run build --workspace=@designos/types && npm run build --workspace=@designos/ui",
     "build": "npm run build --workspace=@designos/web",

@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "build": "tsc && tsc --project tsconfig.esm.json",
+    "build": "prisma generate && tsc && tsc --project tsconfig.esm.json",
     "dev": "tsc --watch && tsc --project tsconfig.esm.json --watch",
     "lint": "eslint . --max-warnings 0",
     "type-check": "tsc --noEmit",
