@@ -297,9 +297,20 @@ export const AIGenerationSchema = z.object({
 // Server-side data provider class
 export class ComprehensiveDataProviderServer {
   private supabase: ReturnType<typeof createAdminClient>
+  private isInitialized: boolean
 
   constructor() {
-    this.supabase = createAdminClient()
+    // Check if environment variables are available
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    
+    if (!supabaseUrl || !supabaseKey) {
+      this.isInitialized = false
+      this.supabase = {} as ReturnType<typeof createAdminClient>
+    } else {
+      this.isInitialized = true
+      this.supabase = createAdminClient()
+    }
   }
 
   // Generic CRUD operations for user entities
@@ -308,6 +319,10 @@ export class ComprehensiveDataProviderServer {
     userId: string,
     data: Omit<T, keyof UserEntity | 'id'>
   ): Promise<T> {
+    if (!this.isInitialized) {
+      throw new Error('Supabase client not initialized - missing environment variables')
+    }
+
     const { data: result, error } = await this.supabase
       .from(table)
       .insert({

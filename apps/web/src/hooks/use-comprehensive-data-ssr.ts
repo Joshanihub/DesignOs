@@ -167,6 +167,7 @@ export function useComprehensiveDataSSR() {
     useFallback = true
   ) => {
     // Only load data in browser environment
+    // Also prevent loading during build time (when window is undefined and we're in build)
     if (typeof window === 'undefined') {
       if (useFallback && staticFallbackData[key]) {
         setData(prev => ({ ...prev, [key]: staticFallbackData[key]! }))

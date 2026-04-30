@@ -1,5 +1,8 @@
 'use client'
 
+// Force dynamic rendering to prevent build-time Supabase client creation
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
