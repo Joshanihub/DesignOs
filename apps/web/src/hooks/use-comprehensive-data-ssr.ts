@@ -1,6 +1,6 @@
 /**
  * SSR-safe Comprehensive Data Hook for DesignOS
- * Uses server data provider for server components and client provider for client components
+ * Uses client data provider only with proper build-time safety
  * Provides proper hydration and prevents build-time execution issues
  */
 
