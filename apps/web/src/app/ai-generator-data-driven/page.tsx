@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUnifiedAuth } from '@/hooks/use-unified-auth'
-import { useComprehensiveData } from '@/hooks/use-comprehensive-data'
+import { useComprehensiveDataSSR } from '@/hooks/use-comprehensive-data-ssr'
 import { useFlowManager } from '@/lib/flow-system-dynamic'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader, useFocusManagement, useReducedMotion } from '@/hooks/use-accessibility'
@@ -490,7 +490,7 @@ export default function DataDrivenAIGeneratorPage() {
     industries, 
     quickPrompts,
     loading 
-  } = useComprehensiveData()
+  } = useComprehensiveDataSSR()
   
   const { announce } = useScreenReader()
   const { containerRef } = useFocusManagement(false) as any
@@ -626,6 +626,12 @@ export default function GeneratedDesign() {
   }
 
   const handleExport = (results: any, format: string) => {
+    // Check if we're in a browser environment
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      console.warn('Export functionality is only available in the browser')
+      return
+    }
+
     let content = ''
     let filename = `design.${format}`
     
@@ -656,6 +662,11 @@ export default function GeneratedDesign() {
   }
 
   const handleCopy = (code: string) => {
+    // Check if we're in a browser environment and clipboard API is available
+    if (typeof window === 'undefined' || !navigator?.clipboard) {
+      console.warn('Clipboard functionality is only available in the browser')
+      return
+    }
     navigator.clipboard.writeText(code)
   }
 

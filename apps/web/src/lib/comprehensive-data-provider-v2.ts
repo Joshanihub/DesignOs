@@ -9,6 +9,7 @@
 import { createClient } from '@/utils/supabase/client'
 import { z } from 'zod'
 import { useState } from 'react'
+import { v4 as uuidv4 } from 'uuid'
 
 // Base entity for user-owned data
 export interface UserEntity {
@@ -317,7 +318,7 @@ export class ComprehensiveDataProviderV2 {
       .from(table)
       .insert({
         ...data,
-        id: crypto.randomUUID(),
+        id: uuidv4(),
         user_id: userId,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
