@@ -200,92 +200,92 @@ export function useComprehensiveDataSSR() {
   // User-specific data loaders
   const loadUserProjects = useCallback(() => {
     if (!isSignedIn || !user) return
-    loadData('projects', () => dataProviderV2.getProjects(user.id), false)
+    loadData('projects', () => dataProviderV2().getProjects(user.id), false)
   }, [isSignedIn, user, loadData])
 
   const loadUserAIGenerations = useCallback(() => {
     if (!isSignedIn || !user) return
-    loadData('aiGenerations', () => dataProviderV2.getAIGenerations(user.id), false)
+    loadData('aiGenerations', () => dataProviderV2().getAIGenerations(user.id), false)
   }, [isSignedIn, user, loadData])
 
   const loadUserApiKeys = useCallback(() => {
     if (!isSignedIn || !user) return
-    loadData('userApiKeys', () => dataProviderV2.getApiKeys(user.id), false)
+    loadData('userApiKeys', () => dataProviderV2().getApiKeys(user.id), false)
   }, [isSignedIn, user, loadData])
 
   const loadUserGalleryItems = useCallback(() => {
     if (!isSignedIn || !user) return
-    loadData('galleryItems', () => dataProviderV2.getGalleryItems({ user_id: user.id }), false)
+    loadData('galleryItems', () => dataProviderV2().getGalleryItems({ user_id: user.id }), false)
   }, [isSignedIn, user, loadData])
 
   const loadFeaturedProjects = useCallback(() => {
     if (!isSignedIn || !user) return
-    loadData('featuredProjects', () => dataProviderV2.getFeaturedProjects(), false)
+    loadData('featuredProjects', () => dataProviderV2().getFeaturedProjects(), false)
   }, [isSignedIn, user, loadData])
 
   // System data loaders (with fallback support)
   const loadAIProviders = useCallback(() => {
-    loadData('aiProviders', () => dataProviderV2.getAIProviders(), true)
+    loadData('aiProviders', () => dataProviderV2().getAIProviders(), true)
   }, [loadData])
 
   const loadDesignFrameworks = useCallback(() => {
-    loadData('designFrameworks', () => dataProviderV2.getDesignFrameworks(), true)
+    loadData('designFrameworks', () => dataProviderV2().getDesignFrameworks(), true)
   }, [loadData])
 
   const loadDesignStyles = useCallback(() => {
-    loadData('designStyles', () => dataProviderV2.getDesignStyles(), true)
+    loadData('designStyles', () => dataProviderV2().getDesignStyles(), true)
   }, [loadData])
 
   const loadDesignModes = useCallback(() => {
-    loadData('designModes', () => dataProviderV2.getDesignModes(), true)
+    loadData('designModes', () => dataProviderV2().getDesignModes(), true)
   }, [loadData])
 
   const loadIndustries = useCallback(() => {
-    loadData('industries', () => dataProviderV2.getIndustries(), true)
+    loadData('industries', () => dataProviderV2().getIndustries(), true)
   }, [loadData])
 
   const loadPricingPlans = useCallback(() => {
-    loadData('pricingPlans', () => dataProviderV2.getPricingPlans(), true)
+    loadData('pricingPlans', () => dataProviderV2().getPricingPlans(), true)
   }, [loadData])
 
   const loadTestimonials = useCallback(() => {
-    loadData('testimonials', () => dataProviderV2.getTestimonials(), true)
+    loadData('testimonials', () => dataProviderV2().getTestimonials(), true)
   }, [loadData])
 
   const loadFAQ = useCallback(() => {
-    loadData('faq', () => dataProviderV2.getFAQ(), true)
+    loadData('faq', () => dataProviderV2().getFAQ(), true)
   }, [loadData])
 
   const loadFeatures = useCallback(() => {
-    loadData('features', () => dataProviderV2.getFeatures(), true)
+    loadData('features', () => dataProviderV2().getFeatures(), true)
   }, [loadData])
 
   const loadDesignTools = useCallback(() => {
-    loadData('designTools', () => dataProviderV2.getDesignTools(), true)
+    loadData('designTools', () => dataProviderV2().getDesignTools(), true)
   }, [loadData])
 
   const loadDevicePresets = useCallback(() => {
-    loadData('devicePresets', () => dataProviderV2.getDevicePresets(), true)
+    loadData('devicePresets', () => dataProviderV2().getDevicePresets(), true)
   }, [loadData])
 
   const loadExportOptions = useCallback(() => {
-    loadData('exportOptions', () => dataProviderV2.getExportOptions(), true)
+    loadData('exportOptions', () => dataProviderV2().getExportOptions(), true)
   }, [loadData])
 
   const loadQuickPrompts = useCallback(() => {
-    loadData('quickPrompts', () => dataProviderV2.getQuickPrompts(), true)
+    loadData('quickPrompts', () => dataProviderV2().getQuickPrompts(), true)
   }, [loadData])
 
   const loadShuffleOptions = useCallback(() => {
-    loadData('shuffleOptions', () => dataProviderV2.getShuffleOptions(), true)
+    loadData('shuffleOptions', () => dataProviderV2().getShuffleOptions(), true)
   }, [loadData])
 
   const loadComponents = useCallback(() => {
-    loadData('components', () => dataProviderV2.getComponents(), true)
+    loadData('components', () => dataProviderV2().getComponents(), true)
   }, [loadData])
 
   const loadColorThemes = useCallback(() => {
-    loadData('colorThemes', () => dataProviderV2.getColorThemes(), true)
+    loadData('colorThemes', () => dataProviderV2().getColorThemes(), true)
   }, [loadData])
 
   const loadDeploymentPlatforms = useCallback(() => {
@@ -424,16 +424,16 @@ export function useComprehensiveDataSSR() {
         let result
         switch (entity) {
           case 'projects':
-            result = await dataProviderV2.createProject(user.id, entityData)
+            result = await dataProviderV2().createProject(user.id, entityData)
             break
           case 'aiGenerations':
-            result = await dataProviderV2.createAIGeneration(user.id, entityData)
+            result = await dataProviderV2().createAIGeneration(user.id, entityData)
             break
           case 'userApiKeys':
-            result = await dataProviderV2.createApiKey(user.id, entityData)
+            result = await dataProviderV2().createApiKey(user.id, entityData)
             break
           case 'galleryItems':
-            result = await dataProviderV2.createGalleryItem(user.id, entityData)
+            result = await dataProviderV2().createGalleryItem(user.id, entityData)
             break
           default:
             throw new Error(`Create operation not supported for ${entity}`)
@@ -458,10 +458,10 @@ export function useComprehensiveDataSSR() {
         let result
         switch (entity) {
           case 'projects':
-            result = await dataProviderV2.updateProject(id, entityData, user.id)
+            result = await dataProviderV2().updateProject(id, entityData, user.id)
             break
           case 'userApiKeys':
-            result = await dataProviderV2.updateApiKey(id, entityData, user.id)
+            result = await dataProviderV2().updateApiKey(id, entityData, user.id)
             break
           default:
             throw new Error(`Update operation not supported for ${entity}`)
@@ -483,10 +483,10 @@ export function useComprehensiveDataSSR() {
       return executeOperation(async () => {
         switch (entity) {
           case 'projects':
-            await dataProviderV2.deleteProject(id, user.id)
+            await dataProviderV2().deleteProject(id, user.id)
             break
           case 'userApiKeys':
-            await dataProviderV2.deleteApiKey(id, user.id)
+            await dataProviderV2().deleteApiKey(id, user.id)
             break
           default:
             throw new Error(`Delete operation not supported for ${entity}`)
@@ -502,11 +502,11 @@ export function useComprehensiveDataSSR() {
     searchProjects: async (query: string) => {
       if (!isSignedIn || !user) return []
       
-      return executeOperation(() => dataProviderV2.searchProjects(query, user.id))
+      return executeOperation(() => dataProviderV2().searchProjects(query, user.id))
     },
     
     getFeaturedProjects: async (limit = 10) => {
-      return executeOperation(() => dataProviderV2.getFeaturedProjects(limit))
+      return executeOperation(() => dataProviderV2().getFeaturedProjects(limit))
     },
     
     // Utility

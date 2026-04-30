@@ -302,10 +302,17 @@ export const AIGenerationSchema = z.object({
 
 // Main data provider class
 export class ComprehensiveDataProviderV2 {
-  private supabase: ReturnType<typeof createClient>
+  private _supabase: ReturnType<typeof createClient> | null = null
 
-  constructor() {
-    this.supabase = createClient()
+  private get supabase(): ReturnType<typeof createClient> {
+    if (!this._supabase) {
+      // Only create client when actually needed and in browser environment
+      if (typeof window === 'undefined') {
+        throw new Error('Supabase client can only be created in browser environment')
+      }
+      this._supabase = createClient()
+    }
+    return this._supabase
   }
 
   // Generic CRUD operations for user entities
@@ -623,8 +630,15 @@ export class ComprehensiveDataProviderV2 {
   }
 }
 
-// Singleton instance
-export const dataProviderV2 = new ComprehensiveDataProviderV2()
+// Lazy singleton instance
+let dataProviderInstance: ComprehensiveDataProviderV2 | null = null
+
+export const dataProviderV2 = (): ComprehensiveDataProviderV2 => {
+  if (!dataProviderInstance) {
+    dataProviderInstance = new ComprehensiveDataProviderV2()
+  }
+  return dataProviderInstance
+}
 
 // React hook for data operations
 export function useDataProviderV2() {
@@ -657,6 +671,6 @@ export function useDataProviderV2() {
     loading,
     error,
     executeOperation,
-    dataProvider: dataProviderV2,
+    dataProvider: dataProviderV2(),
   }
 }

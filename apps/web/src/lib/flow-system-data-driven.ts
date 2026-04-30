@@ -149,7 +149,9 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
 
 // Data-Driven Data Providers
 export class DataDrivenFlowSystem {
-  private dataProvider = dataProviderV2
+  private get dataProvider() {
+    return dataProviderV2()
+  }
   private cache: Map<string, any> = new Map()
   private cacheTimeout = 5 * 60 * 1000 // 5 minutes
 
