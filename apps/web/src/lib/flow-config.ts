@@ -14,6 +14,7 @@ export type FlowType =
   | 'billing' 
   | 'settings'
   | 'public-project'
+  | 'ai-chat'
 
 export type UserRole = 'free' | 'pro' | 'enterprise'
 
@@ -81,5 +82,11 @@ export const FLOW_CONFIGS: Record<FlowType, FlowConfig> = {
     requiresOnboarding: false,
     title: 'Project View',
     description: 'View published project'
+  },
+  'ai-chat': {
+    requiresAuth: true,
+    requiresOnboarding: true,
+    title: 'AI Intelligence Copilot',
+    description: 'Chat with your design assistant'
   }
 }

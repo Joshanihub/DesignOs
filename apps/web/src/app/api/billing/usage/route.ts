@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { stripe } from '@/lib/stripe'; // Assume standard lib/stripe setup exists
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
-export async function GET(request: NextRequest) {
+export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
+    const { data: userData, error: userError } = await SupabaseDB.db
+      .from('users')
+      .select('stripe_subscription_id')
+      .eq('id', userId)
+      .single();
+
+    if (userError) throw userError;
+    if (!userData) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
@@ -21,22 +26,24 @@ export async function GET(request: NextRequest) {
       exports: 10
     };
 
-    // Current usage
-    const projectCount = await prisma.project.count({ where: { userId } });
-    const aiGenerations = await prisma.aIGeneration.count({ 
-      where: { 
-        userId,
-        createdAt: {
-          gte: new Date(new Date().setDate(1)) // This month
-        }
-      } 
-    });
+    // Current usage using Supabase framework
+    const { count: projectCount } = await SupabaseDB.db
+      .from('projects')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId);
+
+    const firstOfMonth = new Date(new Date().setDate(1)).toISOString();
+    const { count: aiGenerations } = await SupabaseDB.db
+      .from('ai_generations')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('created_at', firstOfMonth);
 
     let isPro = false;
     let subscription = null;
 
-    if (user.stripeSubscriptionId && stripe) {
-      subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+    if (userData.stripe_subscription_id && stripe) {
+      subscription = await stripe.subscriptions.retrieve(userData.stripe_subscription_id);
       if (subscription.status === 'active' || subscription.status === 'trialing') {
         isPro = true;
         limits.projectCount = 1000; // Unlimited
@@ -63,4 +70,4 @@ export async function GET(request: NextRequest) {
     console.error('Billing usage tracking error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

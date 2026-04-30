@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { SupabaseDB } from '@/lib/database/supabase-db'
 
 // Design Intelligence System
 export interface UserStyleProfile {
@@ -54,14 +54,7 @@ export interface DesignRecommendation {
 
 export class DesignIntelligenceEngine {
   private static instance: DesignIntelligenceEngine
-  private supabase: any
-
-  private constructor() {
-    this.supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-  }
+  private constructor() {}
 
   static getInstance(): DesignIntelligenceEngine {
     if (!DesignIntelligenceEngine.instance) {
@@ -70,24 +63,94 @@ export class DesignIntelligenceEngine {
     return DesignIntelligenceEngine.instance
   }
 
+  // Phase 3: Real-time Design Critique
+  async analyzeDesignState(state: any): Promise<{
+    score: number
+    critiques: Array<{
+      category: 'accessibility' | 'typography' | 'layout' | 'color'
+      impact: 'high' | 'medium' | 'low'
+      message: string
+      suggestion: string
+      elementId?: string
+    }>
+  }> {
+    const critiques: any[] = []
+    let score = 100
+
+    if (!state) return { score: 0, critiques: [] }
+
+    // 1. Accessibility Checks
+    if (state.theme === 'glass' && state.background?.type === 'image') {
+      critiques.push({
+        category: 'accessibility',
+        impact: 'high',
+        message: 'Potential Legibility Issue',
+        suggestion: 'The glass effect over an image background may reduce text contrast. Consider increasing the blur or adding a dark overlay.'
+      })
+      score -= 15
+    }
+
+    // 2. Typography Checks
+    if (state.headline?.length > 100) {
+      critiques.push({
+        category: 'typography',
+        impact: 'medium',
+        message: 'Headline too long',
+        suggestion: 'Shorten your headline to under 60 characters for maximum impact and legibility.'
+      })
+      score -= 10
+    }
+
+    // 3. Layout Checks
+    if (state.alignment === 'center' && state.ctaSecondary?.label && !state.ctaPrimary?.label) {
+      critiques.push({
+        category: 'layout',
+        impact: 'high',
+        message: 'Missing Primary CTA',
+        suggestion: 'A centered hero usually performs best with a clear Primary CTA. Add a primary button.'
+      })
+      score -= 20
+    }
+
+    // 4. Color Checks (Midnight & Gold consistency)
+    if (state.theme === 'cinematic' && state.background?.value !== 'gold') {
+      critiques.push({
+        category: 'color',
+        impact: 'low',
+        message: 'Theme Inconsistency',
+        suggestion: 'The Cinematic theme is optimized for Gold aurora backgrounds. Try switching the background value.'
+      })
+      score -= 5
+    }
+
+    return {
+      score: Math.max(score, 0),
+      critiques
+    }
+  }
+
   // Analyze user's design patterns and create Style DNA
   async analyzeUserStyle(userId: string): Promise<UserStyleProfile> {
     try {
       // Get user's project history
-      const { data: projects } = await this.supabase
+      const { data: projects, error: projectsError } = await SupabaseDB.db
         .from('projects')
         .select('*')
-        .eq('userId', userId)
-        .order('createdAt', { ascending: false })
-        .limit(50)
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (projectsError) throw projectsError;
 
       // Get AI generation history
-      const { data: generations } = await this.supabase
+      const { data: generations, error: generationsError } = await SupabaseDB.db
         .from('ai_generations')
         .select('*')
-        .eq('userId', userId)
-        .order('createdAt', { ascending: false })
-        .limit(100)
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (generationsError) throw generationsError;
 
       // Analyze patterns
       const styleProfile = await this.generateStyleProfile(userId, projects || [], generations || [])
@@ -488,34 +551,49 @@ export class DesignIntelligenceEngine {
   }
 
   private async getUserStyleProfile(userId: string): Promise<UserStyleProfile | null> {
-    const { data } = await this.supabase
-      .from('user_style_profiles')
-      .select('*')
-      .eq('userId', userId)
-      .single()
+    const { data: user, error } = await SupabaseDB.db
+      .from('users')
+      .select('styleprofile')
+      .eq('id', userId)
+      .single();
     
-    return data
+    if (error) return null;
+    return user?.styleprofile as unknown as UserStyleProfile || null
   }
 
   private async getUserProjects(userId: string): Promise<any[]> {
-    const { data } = await this.supabase
+    const { data: projects, error } = await SupabaseDB.db
       .from('projects')
       .select('*')
-      .eq('userId', userId)
+      .eq('user_id', userId);
     
-    return data || []
+    if (error) throw error;
+    return projects || [];
   }
 
   private async saveStyleProfile(profile: UserStyleProfile): Promise<void> {
-    await this.supabase
-      .from('user_style_profiles')
-      .upsert({
-        userId: profile.userId,
-        preferences: profile.preferences,
-        behavior: profile.behavior,
-        learning: profile.learning,
-        updatedAt: new Date().toISOString()
+    // Check if user has opted out of Style Learning (stored in brandKit or customSkills for now)
+    const { data: user, error: userError } = await SupabaseDB.db
+      .from('users')
+      .select('brandkit')
+      .eq('id', profile.userId)
+      .single();
+
+    if (userError) throw userError;
+
+    const brandKit = user?.brandkit as any
+    if (brandKit?.optOutStyleLearning) {
+      return
+    }
+
+    const { error: updateError } = await SupabaseDB.db
+      .from('users')
+      .update({
+        styleprofile: profile as any
       })
+      .eq('id', profile.userId);
+    
+    if (updateError) throw updateError;
   }
 }
 

@@ -1,4 +1,3 @@
-import { AIProvider } from '@prisma/client'
 import Anthropic from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
 

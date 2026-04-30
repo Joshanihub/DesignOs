@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/security';
 
@@ -27,8 +27,13 @@ export async function POST(
     await rateLimit(`prototype_update:${userId}:${clientIp}`, 'API_DEFAULT');
 
     // Verify Project Ownership
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
-    if (!project || project.userId !== userId) {
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id, slug')
+      .eq('id', projectId)
+      .single();
+
+    if (fetchError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found or unauthorized' }, { status: 404 });
     }
 
@@ -37,13 +42,16 @@ export async function POST(
 
     // Update screens
     const updatePromises = validatedInput.screens.map(screen => 
-      prisma.projectScreen.update({
-        where: { id: screen.id, projectId },
-        data: { hotspots: screen.hotspots }
-      })
+      SupabaseDB.db
+        .from('project_screens')
+        .update({ hotspots: screen.hotspots })
+        .eq('id', screen.id)
+        .eq('project_id', projectId)
     );
 
-    await prisma.$transaction(updatePromises);
+    const results = await Promise.all(updatePromises);
+    const errors = results.filter(r => r.error);
+    if (errors.length > 0) throw errors[0].error;
 
     // Generate Shareable Link (Just return current status for now)
     const shareableLink = `${process.env.NEXT_PUBLIC_APP_URL}/p/${project.slug}/prototype`;
@@ -65,14 +73,18 @@ export async function GET(
   try {
     const { id: projectId } = await params;
     
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
-      include: { screens: { orderBy: { screenOrder: 'asc' } } }
-    });
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('*, screens:project_screens(*)')
+      .eq('id', projectId)
+      .single();
 
-    if (!project) {
+    if (fetchError || !project) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
+
+    // Sort screens manually if not done by DB (SDK doesn't support nested sorting easily)
+    project.screens.sort((a: any, b: any) => (a.screen_order || 0) - (b.screen_order || 0));
 
     // Check if password protected logic would go here if extending for public access, 
     // but this is mostly used inside the editor for now.

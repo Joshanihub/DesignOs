@@ -40,7 +40,6 @@ class DatabaseOptimizer {
     
     const indexes = [
       // User table indexes
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_clerk_id ON users(clerk_id);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_email ON users(email);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_plan ON users(plan);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_created_at ON users(created_at);',
@@ -61,7 +60,6 @@ class DatabaseOptimizer {
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_projects_org_published ON projects(organization_id, is_published) WHERE organization_id IS NOT NULL AND is_published = true;',
       
       // Organization table indexes
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organizations_clerk_org_id ON organizations(clerk_org_id);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organizations_slug ON organizations(slug);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organizations_owner_id ON organizations(owner_id);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_organizations_plan ON organizations(plan);',
@@ -292,7 +290,6 @@ class DatabaseOptimizer {
       `CREATE MATERIALIZED VIEW IF NOT EXISTS user_statistics AS
       SELECT 
         u.id,
-        u.clerk_id,
         u.email,
         u.plan,
         u.ai_generations_used,
@@ -304,7 +301,7 @@ class DatabaseOptimizer {
       FROM users u
       LEFT JOIN projects p ON u.id = p.user_id
       LEFT JOIN ai_generations ag ON u.id = ag.user_id
-      GROUP BY u.id, u.clerk_id, u.email, u.plan, u.ai_generations_used, u.ai_generations_limit;`,
+      GROUP BY u.id, u.email, u.plan, u.ai_generations_used, u.ai_generations_limit;`,
       
       // Popular components view
       `CREATE MATERIALIZED VIEW IF NOT EXISTS popular_components AS
@@ -356,7 +353,6 @@ class DatabaseOptimizer {
     
     // Create indexes for materialized views
     const viewIndexes = [
-      'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_user_stats_clerk_id ON user_statistics(clerk_id);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_user_stats_plan ON user_statistics(plan);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_popular_components_category ON popular_components(category);',
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_ai_provider_perf_type ON ai_provider_performance(type);',

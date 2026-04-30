@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/utils/supabase/server'
+import { SupabaseDB } from '@/lib/database/supabase-db'
 
 export type NotificationType = 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR' | 'SYSTEM' | 'BILLING' | 'PROJECT' | 'AI_GENERATION' | 'COLLABORATION' | 'SECURITY'
 
@@ -9,7 +9,7 @@ export interface NotificationData {
   actionUrl?: string
   actionText?: string
   metadata?: Record<string, any>
-  expiresAt?: string
+  expiresAt?: Date
 }
 
 /**
@@ -20,9 +20,11 @@ export async function createNotification(
   data: NotificationData
 ): Promise<{ success: boolean; error?: string; notification?: any }> {
   try {
-    const supabase = createAdminClient()
-
-    const { data: notification, error } = await supabase
+    // Create notification using Supabase client
+    const { createAdminClient } = await import('@/utils/supabase/server');
+    const client = createAdminClient();
+    
+    const { data: notification, error } = await client
       .from('notifications')
       .insert({
         user_id: userId,
@@ -31,21 +33,18 @@ export async function createNotification(
         type: data.type,
         action_url: data.actionUrl,
         action_text: data.actionText,
-        metadata: data.metadata,
-        expires_at: data.expiresAt
+        metadata: data.metadata || {},
+        read: false,
+        created_at: new Date().toISOString(),
       })
       .select()
-      .single()
+      .single();
 
-    if (error) {
-      console.error('Failed to create notification:', error)
-      return { success: false, error: error.message }
-    }
-
-    return { success: true, notification }
+    if (error) throw error;
+    return { success: true, notification };
   } catch (error) {
-    console.error('Error creating notification:', error)
-    return { success: false, error: 'Internal server error' }
+    console.error('Error creating notification:', error);
+    return { success: false, error: 'Failed to create notification' };
   }
 }
 
@@ -57,29 +56,27 @@ export async function createBulkNotifications(
   notifications: NotificationData[]
 ): Promise<{ success: boolean; error?: string; count?: number }> {
   try {
-    const supabase = createAdminClient()
-
-    const notificationRows = notifications.map(notification => ({
-      user_id: userId,
-      title: notification.title,
-      message: notification.message,
-      type: notification.type,
-      action_url: notification.actionUrl,
-      action_text: notification.actionText,
-      metadata: notification.metadata,
-      expires_at: notification.expiresAt
-    }))
-
-    const { data, error } = await supabase
+    const { createAdminClient } = await import('@/utils/supabase/server');
+    const client = createAdminClient();
+    
+    const { data, error } = await client
       .from('notifications')
-      .insert(notificationRows)
-      .select()
+      .insert(
+        notifications.map(n => ({
+          user_id: userId,
+          title: n.title,
+          message: n.message,
+          type: n.type,
+          action_url: n.actionUrl,
+          action_text: n.actionText,
+          metadata: n.metadata || {},
+          read: false,
+          created_at: new Date().toISOString(),
+        }))
+      )
+      .select('id');
 
-    if (error) {
-      console.error('Failed to create bulk notifications:', error)
-      return { success: false, error: error.message }
-    }
-
+    if (error) throw error;
     return { success: true, count: data?.length || 0 }
   } catch (error) {
     console.error('Error creating bulk notifications:', error)
@@ -92,34 +89,9 @@ export async function createBulkNotifications(
  */
 export async function markNotificationsAsRead(
   userId: string,
-  notificationIds?: string[] // If not provided, marks all as read
+  notificationIds?: string[]
 ): Promise<{ success: boolean; error?: string; count?: number }> {
-  try {
-    const supabase = createAdminClient()
-
-    let query = supabase
-      .from('notifications')
-      .update({ read: true, updated_at: new Date().toISOString() })
-      .eq('user_id', userId)
-
-    if (notificationIds && notificationIds.length > 0) {
-      query = query.in('id', notificationIds)
-    } else {
-      query = query.eq('read', false)
-    }
-
-    const { data, error } = await query.select()
-
-    if (error) {
-      console.error('Failed to mark notifications as read:', error)
-      return { success: false, error: error.message }
-    }
-
-    return { success: true, count: data?.length || 0 }
-  } catch (error) {
-    console.error('Error marking notifications as read:', error)
-    return { success: false, error: 'Internal server error' }
-  }
+  return await SupabaseDB.markNotificationsRead(userId, notificationIds);
 }
 
 /**
@@ -127,30 +99,24 @@ export async function markNotificationsAsRead(
  */
 export async function deleteNotifications(
   userId: string,
-  notificationIds?: string[] // If not provided, deletes all read notifications
+  notificationIds?: string[]
 ): Promise<{ success: boolean; error?: string; count?: number }> {
   try {
-    const supabase = createAdminClient()
-
-    let query = supabase
-      .from('notifications')
-      .delete()
-      .eq('user_id', userId)
-
+    const { createAdminClient } = await import('@/utils/supabase/server');
+    const client = createAdminClient();
+    
+    let query = client.from('notifications').delete().eq('user_id', userId);
+    
     if (notificationIds && notificationIds.length > 0) {
-      query = query.in('id', notificationIds)
+      query = query.in('id', notificationIds);
     } else {
-      query = query.eq('read', true)
+      query = query.eq('read', true); // Only delete read if no IDs provided
     }
-
-    const { data, error } = await query.select()
-
-    if (error) {
-      console.error('Failed to delete notifications:', error)
-      return { success: false, error: error.message }
-    }
-
-    return { success: true, count: data?.length || 0 }
+    
+    const { count, error } = await query;
+    
+    if (error) throw error;
+    return { success: true, count: count || 0 }
   } catch (error) {
     console.error('Error deleting notifications:', error)
     return { success: false, error: 'Internal server error' }
@@ -164,23 +130,10 @@ export async function getNotificationCounts(
   userId: string
 ): Promise<{ success: boolean; error?: string; counts?: { total: number; unread: number; read: number } }> {
   try {
-    const supabase = createAdminClient()
+    const total = await SupabaseDB.getNotificationCount(userId);
+    const unread = await SupabaseDB.getNotificationCount(userId, false);
 
-    const { data: notifications, error } = await supabase
-      .from('notifications')
-      .select('read')
-      .eq('user_id', userId)
-
-    if (error) {
-      console.error('Failed to get notification counts:', error)
-      return { success: false, error: error.message }
-    }
-
-    const total = notifications?.length || 0
-    const unread = notifications?.filter(n => !n.read).length || 0
-    const read = total - unread
-
-    return { success: true, counts: { total, unread, read } }
+    return { success: true, counts: { total, unread, read: total - unread } }
   } catch (error) {
     console.error('Error getting notification counts:', error)
     return { success: false, error: 'Internal server error' }

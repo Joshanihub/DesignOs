@@ -125,7 +125,7 @@ export function SkeletonAIGenerator() {
               </div>
               
               {/* Device Preview Frame */}
-              <div className="absolute inset-8 border border-white/10 rounded-lg bg-white/5">
+              <div className="absolute inset-8 border border-white/10 rounded-lg bg-[var(--dark2)]/5">
                 <div className="w-full h-full flex items-center justify-center">
                   <Skeleton className="h-32 w-48" />
                 </div>
@@ -141,7 +141,7 @@ export function SkeletonAIGenerator() {
             <div className="flex-1 overflow-y-auto p-4">
               <div className="space-y-3">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="bg-white/5 border border-white/10 rounded-lg p-3 space-y-2">
+                  <div key={i} className="bg-[var(--dark2)]/5 border border-white/10 rounded-lg p-3 space-y-2">
                     <Skeleton className="h-4 w-3/4" />
                     <Skeleton className="h-3 w-1/2" />
                     <Skeleton className="h-2 w-full" />
@@ -158,8 +158,8 @@ export function SkeletonAIGenerator() {
 
 export function SkeletonDesignPreview() {
   return (
-    <div className="w-full h-full bg-white rounded-lg shadow-lg">
-      <div className="h-8 bg-gray-200 rounded-t-lg flex items-center px-2 space-x-2">
+    <div className="w-full h-full bg-[var(--dark2)] rounded-lg shadow-lg">
+      <div className="h-8 bg-[var(--dark2)] rounded-t-lg flex items-center px-2 space-x-2">
         <Skeleton className="h-3 w-3 rounded-full" />
         <Skeleton className="h-3 w-3 rounded-full" />
         <Skeleton className="h-3 w-3 rounded-full" />
@@ -203,7 +203,7 @@ export function SkeletonShuffleOptions() {
   return (
     <div className="space-y-3">
       {[...Array(5)].map((_, i) => (
-        <div key={i} className="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-lg">
+        <div key={i} className="flex items-center justify-between p-3 bg-[var(--dark2)]/5 border border-white/10 rounded-lg">
           <div className="flex items-center space-x-3">
             <Skeleton className="h-8 w-8 rounded" />
             <div>
@@ -217,3 +217,4 @@ export function SkeletonShuffleOptions() {
     </div>
   )
 }
+

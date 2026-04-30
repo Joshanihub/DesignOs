@@ -101,7 +101,7 @@ class DatabaseSeeder {
     
     const users = [
       {
-        clerkId: 'user_1',
+        uuid: '00000000-0000-0000-0000-000000000001',
         email: 'admin@designos.ai',
         name: 'Admin User',
         plan: 'ENTERPRISE' as Plan,
@@ -119,7 +119,7 @@ class DatabaseSeeder {
         }
       },
       {
-        clerkId: 'user_2',
+        uuid: '00000000-0000-0000-0000-000000000002',
         email: 'pro@designos.ai',
         name: 'Pro User',
         plan: 'PRO' as Plan,
@@ -132,7 +132,7 @@ class DatabaseSeeder {
         }
       },
       {
-        clerkId: 'user_3',
+        uuid: '00000000-0000-0000-0000-000000000003',
         email: 'free@designos.ai',
         name: 'Free User',
         plan: 'FREE' as Plan,
@@ -155,7 +155,6 @@ class DatabaseSeeder {
       {
         name: 'DesignOS Team',
         slug: 'designos-team',
-        clerkOrgId: 'org_1',
         plan: 'ENTERPRISE' as Plan,
         ownerId: 'user_1',
         brandKit: {
@@ -167,7 +166,6 @@ class DatabaseSeeder {
       {
         name: 'Creative Agency',
         slug: 'creative-agency',
-        clerkOrgId: 'org_2',
         plan: 'TEAM' as Plan,
         ownerId: 'user_2'
       }

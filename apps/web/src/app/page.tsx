@@ -18,6 +18,7 @@ import {
 } from '@/lib/dynamic-data'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import { Footer } from '@/components/footer'
+import { LiveAIDemo } from '@/components/home/live-ai-demo'
 
 export default function HomePage() {
   const { isSignedIn, user, isLoading: authLoading } = useUnifiedAuth()
@@ -243,9 +244,11 @@ export default function HomePage() {
       isScrollingDown = currentScrollY > lastScrollY
       lastScrollY = currentScrollY
       
-      if (nav) {
-        nav.classList.toggle('scrolled', window.scrollY > 60)
-      }
+      // Throttle heavy DOM manipulations using requestAnimationFrame
+      requestAnimationFrame(() => {
+        if (nav) {
+          nav.classList.toggle('scrolled', window.scrollY > 60)
+        }
 
       // Cinematic scroll effects
       const scrollY = window.scrollY
@@ -327,9 +330,13 @@ export default function HomePage() {
           figureEyesRef.current.classList.remove('revealed')
         }
       }
-    }
+    })
+  }
 
-    window.addEventListener('scroll', handleScroll, { passive: true })
+    // Defer attaching scroll to let main thread breathe during load
+    const scrollTimer = setTimeout(() => {
+      window.addEventListener('scroll', handleScroll, { passive: true })
+    }, 1000)
 
     // Reveal animations
     const reveals = document.querySelectorAll('.reveal')
@@ -359,6 +366,7 @@ export default function HomePage() {
     }
 
     return () => {
+      clearTimeout(scrollTimer)
       window.removeEventListener('scroll', handleScroll)
     }
   }, [eyeContactTriggered])
@@ -599,6 +607,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Live AI Demo Section */}
+      <LiveAIDemo />
 
       {/* Featured Projects Section */}
       <section id="projects" className="tour-section">
@@ -1037,3 +1048,4 @@ export default function HomePage() {
     </div>
   )
 }
+

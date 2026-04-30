@@ -105,7 +105,7 @@ export function FunnelAnalysis({ className }: FunnelAnalysisProps) {
       case 'above': return 'text-green-500';
       case 'below': return 'text-red-500';
       case 'average': return 'text-yellow-500';
-      default: return 'text-gray-500';
+      default: return 'text-[var(--text-muted)]';
     }
   };
 
@@ -386,3 +386,4 @@ export function FunnelAnalysis({ className }: FunnelAnalysisProps) {
     </div>
   );
 }
+

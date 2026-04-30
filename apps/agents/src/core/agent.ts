@@ -71,7 +71,7 @@ export interface AgentTool {
   description: string;
   parameters: z.ZodSchema;
   execute: (params: any, context: AgentContext) => Promise<any>;
-  category: 'search' | 'generation' | 'analysis' | 'export' | 'utility';
+  category: 'search' | 'generation' | 'analysis' | 'export' | 'utility' | 'spatial' | 'synthesis' | 'animation' | 'style_dna';
 }
 
 export interface AgentSkill {
@@ -519,7 +519,7 @@ export class DesignOSAgent {
         type,
         content,
         timestamp: new Date(),
-        user_id: this.context.user_id,
+        userId: this.context.user_id,
         sessionId: this.context.sessionId,
         metadata
       };

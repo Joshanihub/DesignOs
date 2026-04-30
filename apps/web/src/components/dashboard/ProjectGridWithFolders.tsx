@@ -23,7 +23,9 @@ import {
   ChevronRight,
   ChevronDown,
   GripVertical,
-  Folder as FolderIcon
+  Folder as FolderIcon,
+  Zap,
+  Sparkles
 } from "lucide-react"
 
 interface ProjectGridWithFoldersProps {
@@ -716,7 +718,19 @@ function ProjectCard({
       <div className="relative">
         {/* Thumbnail */}
         <div
-          className="aspect-video bg-[var(--dark)] cursor-pointer"
+          className={`aspect-video bg-[var(--dark)] cursor-pointer relative overflow-hidden ${
+            (
+              project.name.includes('AI Design') || 
+              project.name.includes('Social Media') || 
+              project.name.includes('Email Template') || 
+              project.name.includes('Mood Board') ||
+              project.name.includes('Hero Builder') ||
+              project.name.includes('Multi Screen') ||
+              project.description?.includes('AI-generated')
+            ) 
+              ? 'ring-2 ring-[var(--gold)]/20 ring-offset-2 ring-offset-[var(--dark)]' 
+              : ''
+          }`}
           onClick={onSelect}
           role="button"
           tabIndex={0}
@@ -728,20 +742,91 @@ function ProjectCard({
           }}
           aria-label={`Open project: ${project.name}`}
         >
+          {/* AI Generated Gradient Overlay */}
+          {(
+            project.name.includes('AI Design') || 
+            project.name.includes('Social Media') || 
+            project.name.includes('Email Template') || 
+            project.name.includes('Mood Board') ||
+            project.name.includes('Hero Builder') ||
+            project.name.includes('Multi Screen') ||
+            project.description?.includes('AI-generated')
+          ) && (
+            <div className="absolute inset-0 bg-gradient-to-br from-[var(--gold)]/10 via-transparent to-[var(--gold-light)]/5 pointer-events-none" />
+          )}
+          
           {project.thumbnail ? (
             <img
               src={project.thumbnail}
               alt={project.name}
-              className="w-full h-full object-cover"
+              className={`w-full h-full object-cover ${
+                (
+                  project.name.includes('AI Design') || 
+                  project.name.includes('Social Media') || 
+                  project.name.includes('Email Template') || 
+                  project.name.includes('Mood Board') ||
+                  project.name.includes('Hero Builder') ||
+                  project.name.includes('Multi Screen') ||
+                  project.description?.includes('AI-generated')
+                )
+                  ? 'opacity-90'
+                  : ''
+              }`}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <div className="w-12 h-12 bg-[var(--gold)]/20 rounded flex items-center justify-center">
-                <FolderIcon className="w-6 h-6 text-[var(--gold)]" />
+            <div className={`w-full h-full flex items-center justify-center ${
+              (
+                project.name.includes('AI Design') || 
+                project.name.includes('Social Media') || 
+                project.name.includes('Email Template') || 
+                project.name.includes('Mood Board') ||
+                project.name.includes('Hero Builder') ||
+                project.name.includes('Multi Screen') ||
+                project.description?.includes('AI-generated')
+              )
+                ? 'bg-gradient-to-br from-[var(--gold)]/10 to-[var(--gold-light)]/5'
+                : ''
+            }`}>
+              <div className={`w-12 h-12 rounded flex items-center justify-center ${
+                (
+                  project.name.includes('AI Design') || 
+                  project.name.includes('Social Media') || 
+                  project.name.includes('Email Template') || 
+                  project.name.includes('Mood Board') ||
+                  project.name.includes('Hero Builder') ||
+                  project.name.includes('Multi Screen') ||
+                  project.description?.includes('AI-generated')
+                )
+                  ? 'bg-[var(--gold)]/30'
+                  : 'bg-[var(--gold)]/20'
+              }`}>
+                <FolderIcon className={`w-6 h-6 ${
+                  (project.name.includes('AI Design') || project.description?.includes('AI-generated'))
+                    ? 'text-[var(--gold)]'
+                    : 'text-[var(--gold)]'
+                }`} />
               </div>
             </div>
           )}
         </div>
+
+        {/* AI Generated Badge */}
+        {(
+          project.name.includes('AI Design') || 
+          project.name.includes('Social Media') || 
+          project.name.includes('Email Template') || 
+          project.name.includes('Mood Board') ||
+          project.name.includes('Hero Builder') ||
+          project.name.includes('Multi Screen') ||
+          project.description?.includes('AI-generated') ||
+          project.description?.includes('AI-generated') ||
+          project.description?.includes('AI-generated')
+        ) && (
+          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 bg-gradient-to-r from-[var(--gold)]/20 to-[var(--gold-light)]/20 border border-[var(--gold)]/30 rounded-full backdrop-blur-sm">
+            <Sparkles className="w-3 h-3 text-[var(--gold)]" />
+            <span className="text-[10px] font-bold text-[var(--gold)] uppercase tracking-wider">AI</span>
+          </div>
+        )}
 
         {/* Star button */}
         <button
@@ -911,3 +996,4 @@ function ProjectListItem({
     </div>
   )
 }
+

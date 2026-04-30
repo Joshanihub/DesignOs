@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 export function SkeletonCanvas() {
   return (
     <div className="flex-1 relative overflow-hidden bg-[var(--dark)]">
-      <div className="absolute inset-4 rounded-lg border border-[var(--border)] bg-white">
+      <div className="absolute inset-4 rounded-lg border border-[var(--border)] bg-[var(--dark2)]">
         <div className="w-full h-full flex items-center justify-center">
           <div className="text-center space-y-4">
             <Skeleton className="h-16 w-16 rounded-full mx-auto" />
@@ -87,3 +87,4 @@ export function SkeletonPropertiesPanel() {
     </div>
   )
 }
+

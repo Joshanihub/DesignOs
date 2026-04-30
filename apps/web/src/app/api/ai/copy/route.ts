@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { rateLimit, getClientIp } from '@/lib/security'
 import { RateLimitError } from '@/lib/errors'
-import { ensureUserInDatabase, db } from '@/lib/user-sync'
+import { ensureUserInDatabase } from '@/lib/user-sync'
 
 const CopyGenerationInputSchema = z.object({
   design: z.object({

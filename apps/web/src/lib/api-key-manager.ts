@@ -1,12 +1,13 @@
 export interface APIKeyProvider {
   id: string;
   name: string;
-  type: 'anthropic' | 'openai' | 'google' | 'cohere' | 'mistral';
+  type: 'anthropic' | 'openai' | 'google' | 'cohere' | 'mistral' | 'custom';
   displayName: string;
   keyPrefix: string;
   validationPattern: RegExp;
   models: string[];
   documentation: string;
+  isCustom?: boolean;
 }
 
 export const API_PROVIDERS: APIKeyProvider[] = [
@@ -59,6 +60,17 @@ export const API_PROVIDERS: APIKeyProvider[] = [
     validationPattern: /^[A-Za-z0-9_-]{32}$/i,
     models: ['mistral-large-latest', 'mistral-medium-latest', 'mistral-small-latest', 'codestral-latest'],
     documentation: 'https://docs.mistral.ai/docs/api-keys'
+  },
+  {
+    id: 'custom',
+    name: 'Custom Provider',
+    type: 'custom',
+    displayName: 'Custom API',
+    keyPrefix: '',
+    validationPattern: /.+/,
+    models: [],
+    documentation: '',
+    isCustom: true
   }
 ];
 

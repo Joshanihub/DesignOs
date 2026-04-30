@@ -7,9 +7,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
-  // Note: DesignOS uses Supabase SSR framework - DATABASE_URL is constructed from framework variables
-  // See prisma.config.ts for dynamic connection string construction
+  url      = env("DATABASE_URL")
 }
 
 // Core User Model
@@ -22,7 +20,6 @@ model User {
   plan              Plan      @default(FREE) @map("plan")
   aiGenerationsUsed Int       @default(0) @map("aigenerationsused")
   aiGenerationsLimit Int      @default(10) @map("aigenerationslimit")
-  projectLimit     Int       @default(3) @map("projectlimit")
   stripeCustomerId  String?   @unique @map("stripecustomerid")
   styleProfile      Json?     @map("styleprofile")
   customSkills      Json?     @map("customskills")
@@ -30,7 +27,6 @@ model User {
   passwordHash      String?   @map("passwordhash")
   authProvider      String    @default("local") @map("authprovider")
   emailVerified     Boolean   @default(false) @map("emailverified")
-  hasCompletedOnboarding Boolean @default(false) @map("hascompletedonboarding")
   loginAttempts     Int       @default(0) @map("loginattempts")
   lockedUntil      DateTime?  @map("lockeduntil")
   lastLoginAt       DateTime?  @map("lastloginat")
@@ -39,9 +35,7 @@ model User {
 
   // Relations
   projects          Project[]
-  folders           Folder[]
   userSessions      UserSession[]
-  passwordResetTokens PasswordResetToken[]
   apiKeys           UserAPIKey[]
   requestLogs       RequestLog[]
   auditLogs         AuditLog[]
@@ -53,8 +47,6 @@ model User {
   socialAccounts    SocialAccount[]
   organizations     OrganizationMember[]
   ownedOrganizations Organization[] @relation("OrganizationOwner")
-  subscriptions     Subscription[]
-  notifications     Notification[]
 
   @@map("users")
 }
@@ -89,34 +81,13 @@ model EmailVerificationToken {
 
 // Password Reset Tokens
 model PasswordResetToken {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  id        String   @id @map("id")
   userId    String   @map("user_id")
   tokenHash String   @map("token_hash")
   expiresAt DateTime @map("expires_at")
   createdAt DateTime @default(now()) @map("created_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@map("password_reset_tokens")
-}
-
-// Project Folders
-model Folder {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  userId    String   @map("user_id")
-  name      String   @map("name")
-  color     String   @default("#3B82F6") @map("color")
-  parentId  String?  @map("parent_id")
-  sortOrder Int      @default(0) @map("sort_order")
-  slug      String   @map("slug")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parent  Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
-  children Folder[] @relation("FolderHierarchy")
-
-  @@map("folders")
 }
 
 // OAuth Social Accounts
@@ -151,7 +122,6 @@ model Organization {
   owner             User                 @relation("OrganizationOwner", fields: [ownerId], references: [id])
   members           OrganizationMember[]
   projects          Project[]
-  subscriptions     Subscription[]
 
   @@map("organizations")
 }
@@ -189,7 +159,6 @@ model Project {
   publishedAt     DateTime? @map("published_at")
   isPasswordProtected Boolean @default(false) @map("is_password_protected")
   publishPassword String?   @map("publish_password")
-  sortOrder       Int       @default(0) @map("sort_order")
   userId          String    @map("user_id")
   organizationId  String?   @map("organization_id")
   createdAt       DateTime  @default(now()) @map("created_at")
@@ -203,7 +172,6 @@ model Project {
   collaborators ProjectCollaborator[]
   aiGenerations AIGeneration[]
   galleryDesign GalleryDesign?
-  shuffleHistory ShuffleHistory[]
 
   @@map("projects")
 }
@@ -254,7 +222,7 @@ model AIGeneration {
 model AIProvider {
   id            String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
   name          String   @map("name")
-  type          String   @unique @map("type") // "anthropic", "openai", "google", etc.
+  type          String   @map("type") // "anthropic", "openai", "google", etc.
   isActive      Boolean  @default(true) @map("is_active")
   priority      Int      @default(1) @map("priority")
   models        Json?    @map("models")
@@ -309,19 +277,6 @@ model UserAPIKey {
   usageLogs  UsageLog[]
 
   @@map("user_api_keys")
-}
-
-model ShuffleHistory {
-  id             String      @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  projectId      String      @map("project_id")
-  mode           ShuffleMode @map("mode")
-  resultSnapshot Json        @map("result_snapshot")
-  wasKept        Boolean     @default(false) @map("was_kept")
-  createdAt      DateTime    @default(now()) @map("created_at")
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  @@map("shuffle_history")
 }
 
 // Comments and Collaboration
@@ -526,63 +481,6 @@ model DataRequest {
   @@map("data_requests")
 }
 
-// Subscription and Billing Models
-model Subscription {
-  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  userId              String?  @map("user_id")
-  organizationId     String?  @map("organization_id")
-  stripeSubscriptionId String   @unique @map("stripe_subscription_id")
-  stripePriceId       String   @map("stripe_price_id")
-  status              String   @default("active") @map("status") // active, canceled, past_due, incomplete
-  currentPeriodStart  DateTime @map("current_period_start")
-  currentPeriodEnd    DateTime @map("current_period_end")
-  cancelAtPeriodEnd  Boolean  @default(false) @map("cancel_at_period_end")
-  trialEnd            DateTime? @map("trial_end")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
-
-  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  invoices     Invoice[]
-
-  @@map("subscriptions")
-}
-
-model Invoice {
-  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  subscriptionId      String?  @map("subscription_id")
-  stripeInvoiceId    String   @unique @map("stripe_invoice_id")
-  status             String   @map("status") // draft, open, paid, uncollectible, void
-  amount             Int       @map("amount")
-  currency           String   @default("usd") @map("currency")
-  hostedInvoiceUrl   String?  @map("hosted_invoice_url")
-  invoicePdfUrl      String?  @map("invoice_pdf_url")
-  dueDate            DateTime? @map("due_date")
-  paidAt             DateTime? @map("paid_at")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
-
-  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-
-  @@map("invoices")
-}
-
-model UsageRecord {
-  id               String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  userId            String?  @map("user_id")
-  organizationId    String?  @map("organization_id")
-  subscriptionId    String?  @map("subscription_id")
-  metricType        String   @map("metric_type") // ai_generations, projects, storage, api_calls
-  metricValue       Int      @map("metric_value")
-  period            String   @map("period") // monthly, yearly
-  periodStart       DateTime @map("period_start")
-  periodEnd         DateTime @map("period_end")
-  createdAt         DateTime @default(now()) @map("created_at")
-
-  @@unique([userId, organizationId, metricType, period])
-  @@map("usage_records")
-}
-
 // Enums
 enum Plan {
   FREE
@@ -604,144 +502,4 @@ enum Framework {
   NEXTJS
   VUE
   ANGULAR
-}
-
-enum ShuffleMode {
-  LAYOUT
-  COLOR
-  TYPOGRAPHY
-  FULL
-  SUBTLE
-}
-
-// Notifications Model
-model Notification {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId      String   @map("user_id") @db.Text
-  title       String
-  message     String
-  type        NotificationType
-  read        Boolean  @default(false)
-  actionUrl   String?  @map("action_url") @db.VarChar(500)
-  actionText  String?  @map("action_text") @db.VarChar(100)
-  metadata    Json?
-  expiresAt   DateTime? @map("expires_at")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("notifications")
-}
-
-enum NotificationType {
-  INFO
-  SUCCESS
-  WARNING
-  ERROR
-  SYSTEM
-  BILLING
-  PROJECT
-  AI_GENERATION
-  COLLABORATION
-  SECURITY
-}
-
-// --- Configuration Tables (Data-Driven System) ---
-
-model DesignFramework {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  value       String   @unique @map("value")
-  label       String   @map("label")
-  description String?  @map("description")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("design_frameworks")
-}
-
-model DesignStyle {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  value       String   @unique @map("value")
-  label       String   @map("label")
-  description String?  @map("description")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("design_styles")
-}
-
-model DesignMode {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  value       String   @unique @map("value")
-  label       String   @map("label")
-  description String?  @map("description")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("design_modes")
-}
-
-model Industry {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  value       String   @unique @map("value")
-  label       String   @map("label")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("industries")
-}
-
-model ColorTheme {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  value       String   @unique @map("value")
-  label       String   @map("label")
-  description String?  @map("description")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("color_themes")
-}
-
-model DevicePreset {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  name        String   @unique @map("name")
-  width       String   @map("width")
-  height      String   @map("height")
-  scale       Float    @default(1.0) @map("scale")
-  category    String   @map("category")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("device_presets")
-}
-
-model QuickPrompt {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  prompt      String   @unique @map("prompt")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("quick_prompts")
-}
-
-model ExportOption {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
-  value       String   @unique @map("value")
-  label       String   @map("label")
-  description String?  @map("description")
-  extension   String   @map("extension")
-  mimeType    String   @map("mime_type")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@map("export_options")
 }

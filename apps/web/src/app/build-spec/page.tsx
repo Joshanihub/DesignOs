@@ -68,7 +68,7 @@ function statusClasses(status: string) {
     'pending': 'border-slate-400/30 bg-slate-400/10 text-slate-200',
     'implemented': 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
   }
-  return statusMap[status as keyof typeof statusMap] || 'border-white/10 bg-white/5 text-white'
+  return statusMap[status as keyof typeof statusMap] || 'border-[var(--border)] bg-[var(--dark2)]/50 text-white'
 }
 
 function priorityClasses(priority: string) {
@@ -87,7 +87,7 @@ function severityClasses(severity: string) {
     'medium': 'text-amber-300 bg-amber-400/10 border-amber-400/30',
     'low': 'text-slate-300 bg-slate-400/10 border-slate-400/30'
   }
-  return severityMap[severity as keyof typeof severityMap] || 'text-white bg-white/5 border-white/10'
+  return severityMap[severity as keyof typeof severityMap] || 'text-white bg-[var(--dark2)]/50 border-[var(--border)]'
 }
 
 function categoryIcon(category: string) {
@@ -193,19 +193,19 @@ export default function BuildSpecPage() {
         <SkipLink />
         <Navigation />
         <div className="mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
-          <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-10">
+          <div className="mb-10 flex flex-col gap-6 border-b border-[var(--border)] pb-10">
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--gold)]/25 bg-[var(--gold)]/10 px-4 py-2 text-xs uppercase tracking-[0.3em] text-[var(--gold)]">
               <GitBranch className="h-4 w-4" />
               DesignOS Build Specification
             </div>
             <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
               <div>
-                <div className="h-12 w-96 rounded bg-white/10" />
-                <div className="mt-5 h-4 w-80 rounded bg-white/10" />
+                <div className="h-12 w-96 rounded bg-[var(--dark2)]" />
+                <div className="mt-5 h-4 w-80 rounded bg-[var(--dark2)]" />
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-                <div className="h-20 rounded-2xl border border-white/10 bg-white/5" />
-                <div className="h-20 rounded-2xl border border-white/10 bg-white/5" />
+                <div className="h-20 rounded-2xl border border-[var(--border)] bg-[var(--dark2)]/50" />
+                <div className="h-20 rounded-2xl border border-[var(--border)] bg-[var(--dark2)]/50" />
               </div>
             </div>
             <SkeletonBuildSpecTabs />
@@ -229,7 +229,7 @@ export default function BuildSpecPage() {
       <SkipLink />
       <Navigation />
       <div className="mx-auto max-w-7xl px-6 py-10 md:px-10 md:py-14">
-        <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-10">
+        <div className="mb-10 flex flex-col gap-6 border-b border-[var(--border)] pb-10">
           <header className="space-y-6">
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--gold)]/25 bg-[var(--gold)]/10 px-4 py-2 text-xs uppercase tracking-[0.3em] text-[var(--gold)]">
               <GitBranch className="h-4 w-4" />
@@ -247,12 +247,12 @@ export default function BuildSpecPage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--dark2)]/50 p-5">
                   <div className="text-xs uppercase tracking-[0.25em] text-[var(--text-muted)]">Progress</div>
                   <div className="mt-3 text-3xl font-semibold text-white">{stats.overallProgress}%</div>
                   <div className="mt-1 text-sm text-[var(--text-muted)]">overall completion</div>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--dark2)]/50 p-5">
                   <div className="text-xs uppercase tracking-[0.25em] text-[var(--text-muted)]">Features</div>
                   <div className="mt-3 text-3xl font-semibold text-white">{stats.exceededFeatures + stats.matchedFeatures}/{stats.totalFeatures}</div>
                   <div className="mt-1 text-sm text-[var(--text-muted)]">implemented</div>
@@ -273,7 +273,7 @@ export default function BuildSpecPage() {
             </Link>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-white transition hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--dark2)]/50 px-5 py-3 text-sm text-white transition hover:bg-[var(--dark2)]"
             >
               <Layers className="h-4 w-4" />
               Open Dashboard
@@ -300,13 +300,13 @@ export default function BuildSpecPage() {
                 className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                   activeTab === tab.id
                     ? 'bg-[var(--gold)] text-[var(--dark)]'
-                    : 'bg-white/5 text-white hover:bg-white/10'
+                    : 'bg-[var(--dark2)]/50 text-white hover:bg-[var(--dark2)]'
                 }`}
               >
                 <tab.icon className="h-4 w-4" />
                 {tab.label}
                 {tab.id !== 'overview' && (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">
+                  <span className="rounded-full bg-[var(--dark2)] px-2 py-0.5 text-xs">
                     {filteredCount[tab.id as keyof typeof filteredCount]}
                   </span>
                 )}
@@ -324,7 +324,7 @@ export default function BuildSpecPage() {
                   placeholder="Search..."
                   value={filters.search}
                   onChange={(e) => handleFilterChange('search', e.target.value)}
-                  className="pl-10 pr-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]"
+                  className="pl-10 pr-4 py-2 rounded-lg bg-[var(--dark2)]/50 border border-[var(--border)] text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--gold)] focus:ring-1 focus:ring-[var(--gold)]"
                   aria-label="Search build specification"
                 />
               </div>
@@ -334,7 +334,7 @@ export default function BuildSpecPage() {
                   <select
                     value={filters.status}
                     onChange={(e) => handleFilterChange('status', e.target.value)}
-                    className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[var(--gold)]"
+                    className="px-4 py-2 rounded-lg bg-[var(--dark2)]/50 border border-[var(--border)] text-white focus:outline-none focus:border-[var(--gold)]"
                     aria-label="Filter by status"
                   >
                     <option value="">All Status</option>
@@ -346,7 +346,7 @@ export default function BuildSpecPage() {
                   <select
                     value={filters.category}
                     onChange={(e) => handleFilterChange('category', e.target.value)}
-                    className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[var(--gold)]"
+                    className="px-4 py-2 rounded-lg bg-[var(--dark2)]/50 border border-[var(--border)] text-white focus:outline-none focus:border-[var(--gold)]"
                     aria-label="Filter by category"
                   >
                     <option value="">All Categories</option>
@@ -363,7 +363,7 @@ export default function BuildSpecPage() {
                 <select
                   value={filters.severity}
                   onChange={(e) => handleFilterChange('severity', e.target.value)}
-                  className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-[var(--gold)]"
+                  className="px-4 py-2 rounded-lg bg-[var(--dark2)]/50 border border-[var(--border)] text-white focus:outline-none focus:border-[var(--gold)]"
                   aria-label="Filter by severity"
                 >
                   <option value="">All Severities</option>
@@ -390,7 +390,7 @@ export default function BuildSpecPage() {
                 </div>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {metrics.map((metric) => (
-                    <div key={metric.id} className="rounded-2xl border border-white/10 bg-white/5 p-6">
+                    <div key={metric.id} className="rounded-2xl border border-[var(--border)] bg-[var(--dark2)]/50 p-6">
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="text-xs uppercase tracking-[0.25em] text-[var(--text-muted)]">{metric.label}</div>
@@ -421,7 +421,7 @@ export default function BuildSpecPage() {
 
             {/* Progress Overview */}
             <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-              <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
+              <section className="rounded-3xl border border-[var(--border)] bg-[var(--dark2)]/50 p-6">
                 <div className="mb-4 flex items-center gap-3">
                   <Target className="h-5 w-5 text-[var(--gold)]" />
                   <h2 className="font-[var(--font-display)] text-2xl">Feature Progress</h2>
@@ -443,12 +443,12 @@ export default function BuildSpecPage() {
                     <span className="text-[var(--text-muted)]">Planned</span>
                     <span className="text-slate-300">{stats.plannedFeatures} features</span>
                   </div>
-                  <div className="mt-4 pt-4 border-t border-white/10">
+                  <div className="mt-4 pt-4 border-t border-[var(--border)]">
                     <div className="flex justify-between">
                       <span className="font-medium text-white">Total Progress</span>
                       <span className="font-semibold text-[var(--gold)]">{stats.overallProgress}%</span>
                     </div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--dark2)]">
                       <div 
                         className="h-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] transition-all duration-500"
                         style={{ width: `${stats.overallProgress}%` }}
@@ -458,7 +458,7 @@ export default function BuildSpecPage() {
                 </div>
               </section>
 
-              <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
+              <section className="rounded-3xl border border-[var(--border)] bg-[var(--dark2)]/50 p-6">
                 <div className="mb-4 flex items-center gap-3">
                   <Shield className="h-5 w-5 text-[var(--gold)]" />
                   <h2 className="font-[var(--font-display)] text-2xl">Security Status</h2>
@@ -476,12 +476,12 @@ export default function BuildSpecPage() {
                     <span className="text-[var(--text-muted)]">Security Score</span>
                     <span className="text-emerald-300">94/100</span>
                   </div>
-                  <div className="mt-4 pt-4 border-t border-white/10">
+                  <div className="mt-4 pt-4 border-t border-[var(--border)]">
                     <div className="flex justify-between">
                       <span className="font-medium text-white">Compliance</span>
                       <span className="font-semibold text-emerald-300">100%</span>
                     </div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--dark2)]">
                       <div className="h-full bg-emerald-400 transition-all duration-500" style={{ width: '100%' }} />
                     </div>
                   </div>
@@ -497,8 +497,8 @@ export default function BuildSpecPage() {
               <Zap className="h-5 w-5 text-[var(--gold)]" />
               <h2 className="font-[var(--font-display)] text-2xl md:text-3xl">Feature Implementation</h2>
             </div>
-            <div className="overflow-hidden rounded-3xl border border-white/10 bg-black/20">
-              <div className="grid grid-cols-[1fr_1.2fr_auto_auto] gap-4 border-b border-white/10 px-5 py-4 text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-black/20">
+              <div className="grid grid-cols-[1fr_1.2fr_auto_auto] gap-4 border-b border-[var(--border)] px-5 py-4 text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">
                 <div>Feature</div>
                 <div>Implementation</div>
                 <div>Status</div>
@@ -507,7 +507,7 @@ export default function BuildSpecPage() {
               {features.map((item) => (
                 <div
                   key={item.id}
-                  className="grid grid-cols-1 gap-3 border-b border-white/10 px-5 py-5 last:border-b-0 md:grid-cols-[1fr_1.2fr_auto_auto]"
+                  className="grid grid-cols-1 gap-3 border-b border-[var(--border)] px-5 py-5 last:border-b-0 md:grid-cols-[1fr_1.2fr_auto_auto]"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
@@ -541,7 +541,7 @@ export default function BuildSpecPage() {
             </div>
             <div className="space-y-3">
               {security.map((rule) => (
-                <div key={rule.id} className="rounded-2xl border border-white/10 bg-black/20 p-5">
+                <div key={rule.id} className="rounded-2xl border border-[var(--border)] bg-black/20 p-5">
                   <div className="flex items-start gap-4">
                     <div className={`mt-1 rounded-lg border p-2 ${severityClasses(rule.severity)}`}>
                       {categoryIcon(rule.category)}
@@ -592,7 +592,7 @@ export default function BuildSpecPage() {
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               {checkpoints.map((checkpoint) => (
-                <div key={checkpoint.id} className="rounded-3xl border border-white/10 bg-white/5 p-6">
+                <div key={checkpoint.id} className="rounded-3xl border border-[var(--border)] bg-[var(--dark2)]/50 p-6">
                   <div className="mb-4 flex items-start justify-between gap-4">
                     <div>
                       <h3 className="font-semibold text-white">{checkpoint.title}</h3>
@@ -608,7 +608,7 @@ export default function BuildSpecPage() {
                       <span className="text-[var(--text-muted)]">Progress</span>
                       <span className="text-white">{checkpoint.progress}%</span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-2 overflow-hidden rounded-full bg-[var(--dark2)]">
                       <div 
                         className="h-full bg-gradient-to-r from-[var(--gold)] to-[var(--gold-light)] transition-all duration-500"
                         style={{ width: `${checkpoint.progress}%` }}
@@ -665,7 +665,7 @@ export default function BuildSpecPage() {
             </div>
             <div className="space-y-4">
               {flow.map((step, index) => (
-                <div key={step.id} className="rounded-2xl border border-white/10 bg-black/20 p-5">
+                <div key={step.id} className="rounded-2xl border border-[var(--border)] bg-black/20 p-5">
                   <div className="flex gap-4">
                     <div className="flex h-8 w-8 flex-none items-center justify-center rounded-xl bg-[var(--gold)] text-sm font-semibold text-[var(--dark)]">
                       {index + 1}
@@ -704,8 +704,8 @@ export default function BuildSpecPage() {
           </section>
         )}
 
-        <section className="rounded-3xl border border-white/10 bg-[#090805] shadow-[0_30px_100px_rgba(0,0,0,0.35)]">
-          <div className="flex flex-col gap-4 border-b border-white/10 px-6 py-5 md:flex-row md:items-center md:justify-between">
+        <section className="rounded-3xl border border-[var(--border)] bg-[#090805] shadow-[0_30px_100px_rgba(0,0,0,0.35)]">
+          <div className="flex flex-col gap-4 border-b border-[var(--border)] px-6 py-5 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="font-[var(--font-display)] text-2xl">Master Build Prompt</h2>
               <p className="mt-1 text-sm text-[var(--text-muted)]">
@@ -737,24 +737,24 @@ export default function BuildSpecPage() {
 
         
         {/* Quick Actions */}
-        <div className="mt-10 flex flex-wrap gap-3 border-t border-white/10 pt-8">
+        <div className="mt-10 flex flex-wrap gap-3 border-t border-[var(--border)] pt-8">
           <Link
             href="/docs"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-white transition hover:bg-white/10"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--dark2)]/50 px-5 py-3 text-sm text-white transition hover:bg-[var(--dark2)]"
           >
             <FileText className="h-4 w-4" />
             View Documentation
           </Link>
           <Link
             href="/api/build-spec/export"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-white transition hover:bg-white/10"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--dark2)]/50 px-5 py-3 text-sm text-white transition hover:bg-[var(--dark2)]"
           >
             <Download className="h-4 w-4" />
             Export as JSON
           </Link>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm text-white transition hover:bg-white/10"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--dark2)]/50 px-5 py-3 text-sm text-white transition hover:bg-[var(--dark2)]"
           >
             <Eye className="h-4 w-4" />
             Print View
@@ -764,3 +764,4 @@ export default function BuildSpecPage() {
     </main>
   )
 }
+

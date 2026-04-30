@@ -54,3 +54,4 @@ export class LoadingBoundary extends Component<Props, State> {
 }
 
 export default LoadingBoundary
+

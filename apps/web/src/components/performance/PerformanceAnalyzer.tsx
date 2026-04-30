@@ -99,7 +99,7 @@ export function PerformanceAnalyzer({
       case 'poor':
         return <AlertTriangle className="w-4 h-4 text-red-500" />
       default:
-        return <AlertCircle className="w-4 h-4 text-gray-500" />
+        return <AlertCircle className="w-4 h-4 text-[var(--text-muted)]" />
     }
   }
 
@@ -114,7 +114,7 @@ export function PerformanceAnalyzer({
       case 'good': return 'text-green-500'
       case 'needs-improvement': return 'text-yellow-500'
       case 'poor': return 'text-red-500'
-      default: return 'text-gray-500'
+      default: return 'text-[var(--text-muted)]'
     }
   }
 
@@ -122,8 +122,8 @@ export function PerformanceAnalyzer({
     switch (impact) {
       case 'high': return 'text-red-500'
       case 'medium': return 'text-yellow-500'
-      case 'low': return 'text-blue-500'
-      default: return 'text-gray-500'
+      case 'low': return 'text-[var(--gold)]'
+      default: return 'text-[var(--text-muted)]'
     }
   }
 
@@ -625,3 +625,4 @@ export function PerformanceAnalyzer({
     </div>
   )
 }
+

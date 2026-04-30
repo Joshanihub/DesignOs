@@ -1,21 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { createCheckoutSession, createCustomer, isStripeConfigured } from '@/lib/stripe';
 import { rateLimit, getClientIp } from '@/lib/security';
 import { z } from 'zod';
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
 const CheckoutInputSchema = z.object({
   priceId: z.string()
 });
 
-export async function POST(request: NextRequest) {
+export const POST = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+  const userEmail = user.email;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    const userEmail = request.headers.get('x-user-email');
-    
-    if (!userId || !userEmail) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     if (!isStripeConfigured) {
       return NextResponse.json({ error: 'Billing is not configured' }, { status: 501 });
@@ -27,21 +25,29 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { priceId } = CheckoutInputSchema.parse(body);
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
+    const { data: userData, error: userError } = await SupabaseDB.db
+      .from('users')
+      .select('name, stripecustomerid')
+      .eq('id', userId)
+      .single();
+
+    if (userError) throw userError;
+    if (!userData) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    let customerId = user.stripeCustomerId;
+    let customerId = userData.stripecustomerid;
 
     if (!customerId) {
-      const customer = await createCustomer(userEmail, user.name || '');
+      const customer = await createCustomer(userEmail, userData.name || '');
       customerId = customer.id;
       
-      await prisma.user.update({
-        where: { id: userId },
-        data: { stripeCustomerId: customerId }
-      });
+      const { error: updateError } = await SupabaseDB.db
+        .from('users')
+        .update({ stripecustomerid: customerId })
+        .eq('id', userId);
+
+      if (updateError) throw updateError;
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
@@ -61,4 +67,4 @@ export async function POST(request: NextRequest) {
     console.error('Checkout creation error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PrismaClient } from '@prisma/client'
 import { z } from 'zod'
 
-import { prisma } from '@/lib/prisma'
+import { SupabaseDB } from '@/lib/database/supabase-db'
 
 const SaveAIDocSchema = z.object({
   id: z.string().optional(),
@@ -27,24 +26,34 @@ export async function POST(request: NextRequest) {
 
     if (validated.id) {
       // Update existing document
-      document = await prisma.aiDocument.update({
-        where: { id: validated.id },
-        data: {
+      const { data: updatedDoc, error: updateError } = await SupabaseDB.db
+        .from('ai_documents')
+        .update({
           title: validated.title,
           content: validated.content,
-          updatedAt: new Date()
-        }
-      })
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', validated.id)
+        .select()
+        .single();
+      
+      if (updateError) throw updateError;
+      document = updatedDoc;
     } else {
       // Create new document
-      document = await prisma.aiDocument.create({
-        data: {
+      const { data: newDoc, error: createError } = await SupabaseDB.db
+        .from('ai_documents')
+        .insert({
           title: validated.title,
           type: validated.type,
           content: validated.content,
-          userId: userId
-        }
-      })
+          user_id: userId
+        })
+        .select()
+        .single();
+      
+      if (createError) throw createError;
+      document = newDoc;
     }
 
     return NextResponse.json({

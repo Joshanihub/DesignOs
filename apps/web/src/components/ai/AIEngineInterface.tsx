@@ -467,3 +467,4 @@ export function AIEngineInterface({ onGenerate, isGenerating = false, className 
     </div>
   );
 }
+

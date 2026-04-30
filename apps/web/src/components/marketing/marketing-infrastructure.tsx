@@ -371,18 +371,18 @@ export default function MarketingInfrastructure({
   }, [])
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-[var(--dark)]">
       <SkipLink />
       <Navigation />
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div>
-              <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+              <h1 className="text-xl font-semibold text-[var(--text)]">
                 Marketing Infrastructure
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-[var(--text-muted)]">
                 SEO, analytics, campaigns, and social media management
               </p>
             </div>
@@ -390,7 +390,7 @@ export default function MarketingInfrastructure({
             <div className="flex items-center space-x-4">
               <button
                 onClick={generateSEOPreview}
-                className="px-4 py-2 bg-gold text-black rounded-md hover:bg-gold/90 font-medium"
+                className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] font-medium transition-all"
               >
                 Export SEO
               </button>
@@ -400,7 +400,7 @@ export default function MarketingInfrastructure({
       </div>
 
       {/* Tab Navigation */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-[var(--dark2)] border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex space-x-8" aria-label="Marketing Tabs">
             {[
@@ -414,8 +414,8 @@ export default function MarketingInfrastructure({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab.id
-                    ? 'border-gold text-gold'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
+                    ? 'border-[var(--gold)] text-[var(--gold)]'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border)]'
                 }`}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
               >
@@ -440,15 +440,14 @@ export default function MarketingInfrastructure({
             {activeTab === 'seo' && enableSEO && (
               <div className="space-y-6">
                 {/* SEO Configuration */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-[var(--text)]">
                       SEO Configuration
                     </h2>
-                    
                     <button
                       onClick={() => setShowPreview(!showPreview)}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium"
+                      className="px-4 py-2 bg-[var(--gold)]/10 text-[var(--gold)] border border-[var(--gold)]/20 rounded-md hover:bg-[var(--gold)]/20 font-medium transition-all"
                     >
                       {showPreview ? 'Hide' : 'Show'} Preview
                     </button>
@@ -456,74 +455,74 @@ export default function MarketingInfrastructure({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Basic SEO</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Basic SEO</h3>
                       
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Page Title
                           </label>
                           <input
                             type="text"
                             value={seoData.title}
                             onChange={(e) => updateSeoData({ title: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             maxLength={60}
                           />
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          <p className="text-xs text-[var(--text-muted)] mt-1">
                             {seoData.title.length}/60 characters
                           </p>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Meta Description
                           </label>
                           <textarea
                             value={seoData.description}
                             onChange={(e) => updateSeoData({ description: e.target.value })}
                             rows={3}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             maxLength={160}
                           />
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          <p className="text-xs text-[var(--text-muted)] mt-1">
                             {seoData.description.length}/160 characters
                           </p>
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Keywords
                           </label>
                           <input
                             type="text"
                             value={seoData.keywords.join(', ')}
                             onChange={(e) => updateSeoData({ keywords: e.target.value.split(',').map(k => k.trim()) })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             placeholder="keyword1, keyword2, keyword3"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Canonical URL
                           </label>
                           <input
                             type="url"
                             value={seoData.canonicalUrl}
                             onChange={(e) => updateSeoData({ canonicalUrl: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Robots Meta
                           </label>
                           <select
                             value={seoData.robots}
                             onChange={(e) => updateSeoData({ robots: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           >
                             <option value="index, follow">Index, Follow</option>
                             <option value="noindex, nofollow">No Index, No Follow</option>
@@ -535,54 +534,54 @@ export default function MarketingInfrastructure({
                     </div>
 
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Social Media</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-4">Social Media</h3>
                       
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Open Graph Title
                           </label>
                           <input
                             type="text"
                             value={seoData.ogTitle}
                             onChange={(e) => updateSeoData({ ogTitle: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Open Graph Description
                           </label>
                           <textarea
                             value={seoData.ogDescription}
                             onChange={(e) => updateSeoData({ ogDescription: e.target.value })}
                             rows={2}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Open Graph Image
                           </label>
                           <input
                             type="text"
                             value={seoData.ogImage}
                             onChange={(e) => updateSeoData({ ogImage: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             placeholder="/og-image.jpg"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Twitter Card Type
                           </label>
                           <select
                             value={seoData.twitterCard}
                             onChange={(e) => updateSeoData({ twitterCard: e.target.value as any })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                           >
                             <option value="summary">Summary</option>
                             <option value="summary_large_image">Summary Large Image</option>
@@ -592,14 +591,14 @@ export default function MarketingInfrastructure({
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                             Twitter Image
                           </label>
                           <input
                             type="text"
                             value={seoData.twitterImage}
                             onChange={(e) => updateSeoData({ twitterImage: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white"
+                            className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)]"
                             placeholder="/twitter-image.jpg"
                           />
                         </div>
@@ -609,7 +608,7 @@ export default function MarketingInfrastructure({
 
                   {/* Structured Data */}
                   <div className="mt-6">
-                    <h3 className="text-md font-medium text-gray-900 dark:text-white mb-4">Structured Data (JSON-LD)</h3>
+                    <h3 className="text-md font-medium text-[var(--text)] mb-4">Structured Data (JSON-LD)</h3>
                     <textarea
                       value={JSON.stringify(seoData.structuredData[0], null, 2)}
                       onChange={(e) => {
@@ -621,7 +620,7 @@ export default function MarketingInfrastructure({
                         }
                       }}
                       rows={8}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-gold dark:bg-gray-700 dark:text-white font-mono text-sm"
+                      className="w-full px-3 py-2 border border-[var(--border)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--gold)] bg-[var(--dark)] text-[var(--text)] font-mono text-sm"
                     />
                   </div>
                 </div>
@@ -633,48 +632,48 @@ export default function MarketingInfrastructure({
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="bg-white dark:bg-gray-800 rounded-lg shadow p-6"
+                      className="bg-[var(--dark2)] rounded-lg shadow p-6"
                     >
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                      <h3 className="text-lg font-semibold text-[var(--text)] mb-4">
                         Google Search Preview
                       </h3>
                       
-                      <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4 max-w-2xl">
+                      <div className="border border-[var(--border)] rounded-lg p-4 max-w-2xl">
                         <div className="mb-2">
-                          <a href="#" className="text-xl text-blue-600 hover:underline dark:text-blue-400">
+                          <a href="#" className="text-xl text-[var(--gold)] hover:underline">
                             {seoData.title}
                           </a>
                         </div>
-                        <div className="text-sm text-green-600 dark:text-green-400 mb-2">
+                        <div className="text-sm text-green-500 mb-2">
                           {seoData.canonicalUrl}
                         </div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                        <div className="text-sm text-[var(--text-muted)]">
                           {seoData.description}
                         </div>
                       </div>
 
-                      <h4 className="text-md font-medium text-gray-900 dark:text-white mt-6 mb-3">
+                      <h4 className="text-md font-medium text-[var(--text)] mt-6 mb-3">
                         Social Media Preview
                       </h4>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                          <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Facebook/Open Graph</div>
-                          <div className="bg-gray-100 dark:bg-gray-700 rounded p-3">
-                            <div className="font-medium text-sm mb-1">{seoData.ogTitle}</div>
-                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-2">{seoData.ogDescription}</div>
-                            <div className="bg-gray-300 dark:bg-gray-600 h-32 rounded flex items-center justify-center text-xs text-gray-500">
+                        <div className="border border-[var(--border)] rounded-lg p-4">
+                          <div className="text-xs text-[var(--text-muted)] mb-2">Facebook/Open Graph</div>
+                          <div className="bg-[var(--dark2)] rounded p-3">
+                            <div className="font-medium text-sm mb-1 text-[var(--text)]">{seoData.ogTitle}</div>
+                            <div className="text-xs text-[var(--text-muted)] mb-2">{seoData.ogDescription}</div>
+                            <div className="bg-[var(--dark)] h-32 rounded flex items-center justify-center text-xs text-[var(--text-muted)]">
                               {seoData.ogImage || 'Image preview'}
                             </div>
                           </div>
                         </div>
 
-                        <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4">
-                          <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Twitter Card</div>
-                          <div className="bg-gray-100 dark:bg-gray-700 rounded p-3">
-                            <div className="font-medium text-sm mb-1">{seoData.twitterTitle}</div>
-                            <div className="text-xs text-gray-600 dark:text-gray-400 mb-2">{seoData.twitterDescription}</div>
-                            <div className="bg-gray-300 dark:bg-gray-600 h-32 rounded flex items-center justify-center text-xs text-gray-500">
+                        <div className="border border-[var(--border)] rounded-lg p-4">
+                          <div className="text-xs text-[var(--text-muted)] mb-2">Twitter Card</div>
+                          <div className="bg-[var(--dark2)] rounded p-3">
+                            <div className="font-medium text-sm mb-1 text-[var(--text)]">{seoData.twitterTitle}</div>
+                            <div className="text-xs text-[var(--text-muted)] mb-2">{seoData.twitterDescription}</div>
+                            <div className="bg-[var(--dark)] h-32 rounded flex items-center justify-center text-xs text-[var(--text-muted)]">
                               {seoData.twitterImage || 'Image preview'}
                             </div>
                           </div>
@@ -689,18 +688,18 @@ export default function MarketingInfrastructure({
             {activeTab === 'analytics' && enableAnalytics && (
               <div className="space-y-6">
                 {/* Traffic Overview */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Traffic Overview
                   </h2>
                   
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                     {Object.entries(analyticsData.traffic).map(([source, value]) => (
                       <div key={source} className="text-center">
-                        <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                        <div className="text-2xl font-bold text-[var(--text)]">
                           {formatNumber(value)}
                         </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400 capitalize">
+                        <div className="text-sm text-[var(--text-muted)] capitalize">
                           {source}
                         </div>
                       </div>
@@ -709,118 +708,118 @@ export default function MarketingInfrastructure({
                 </div>
 
                 {/* Engagement Metrics */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Engagement Metrics
                   </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                      <div className="text-2xl font-bold text-[var(--text)]">
                         {formatNumber(analyticsData.engagement.pageViews)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Page Views</div>
+                      <div className="text-sm text-[var(--text-muted)]">Page Views</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                      <div className="text-2xl font-bold text-[var(--text)]">
                         {formatNumber(analyticsData.engagement.uniqueVisitors)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Unique Visitors</div>
+                      <div className="text-sm text-[var(--text-muted)]">Unique Visitors</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                      <div className="text-2xl font-bold text-[var(--text)]">
                         {Math.round(analyticsData.engagement.avgSessionDuration / 60)}m
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Avg Session</div>
+                      <div className="text-sm text-[var(--text-muted)]">Avg Session</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                      <div className="text-2xl font-bold text-[var(--text)]">
                         {formatPercentage(analyticsData.engagement.bounceRate)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Bounce Rate</div>
+                      <div className="text-sm text-[var(--text-muted)]">Bounce Rate</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                      <div className="text-2xl font-bold text-[var(--text)]">
                         {analyticsData.engagement.pagesPerSession.toFixed(1)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Pages/Session</div>
+                      <div className="text-sm text-[var(--text-muted)]">Pages/Session</div>
                     </div>
                   </div>
                 </div>
 
                 {/* Conversion Metrics */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Conversion Metrics
                   </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+                      <div className="text-2xl font-bold text-green-500">
                         {formatNumber(analyticsData.conversions.signups)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Signups</div>
+                      <div className="text-sm text-[var(--text-muted)]">Signups</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                      <div className="text-2xl font-bold text-[var(--gold)] dark:text-blue-400">
                         {formatNumber(analyticsData.conversions.trials)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Trials</div>
+                      <div className="text-sm text-[var(--text-muted)]">Trials</div>
                     </div>
                     
                     <div className="text-center">
                       <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
                         {formatNumber(analyticsData.conversions.subscriptions)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Subscriptions</div>
+                      <div className="text-sm text-[var(--text-muted)]">Subscriptions</div>
                     </div>
                     
                     <div className="text-center">
                       <div className="text-2xl font-bold text-gold">
                         {formatCurrency(analyticsData.conversions.revenue)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Revenue</div>
+                      <div className="text-sm text-[var(--text-muted)]">Revenue</div>
                     </div>
                     
                     <div className="text-center">
                       <div className="text-2xl font-bold text-gray-900 dark:text-white">
                         {formatPercentage(analyticsData.conversions.conversionRate)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Conversion Rate</div>
+                      <div className="text-sm text-[var(--text-muted)]">Conversion Rate</div>
                     </div>
                   </div>
                 </div>
 
                 {/* SEO Metrics */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     SEO Metrics
                   </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-3">Keyword Rankings</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-3">Keyword Rankings</h3>
                       <div className="space-y-2">
                         {analyticsData.seo.keywordRankings.map((keyword, index) => (
-                          <div key={index} className="flex items-center justify-between p-2 border border-gray-200 dark:border-gray-700 rounded">
+                          <div key={index} className="flex items-center justify-between p-2 border border-[var(--border)] rounded">
                             <div>
-                              <div className="text-sm font-medium text-gray-900 dark:text-white">
+                              <div className="text-sm font-medium text-[var(--text)]">
                                 {keyword.keyword}
                               </div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                              <div className="text-xs text-[var(--text-muted)]">
                                 Volume: {formatNumber(keyword.searchVolume)} • Difficulty: {keyword.difficulty}
                               </div>
                             </div>
                             <div className="text-right">
-                              <div className="text-lg font-bold text-green-600 dark:text-green-400">
+                              <div className="text-lg font-bold text-green-500">
                                 #{keyword.position}
                               </div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                              <div className="text-xs text-[var(--text-muted)]">
                                 {keyword.url}
                               </div>
                             </div>
@@ -830,18 +829,18 @@ export default function MarketingInfrastructure({
                     </div>
 
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-3">Technical SEO</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-3">Technical SEO</h3>
                       <div className="space-y-4">
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">Domain Authority</span>
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                            <span className="text-sm text-[var(--text-muted)]">Domain Authority</span>
+                            <span className="text-sm font-medium text-[var(--text)]">
                               {analyticsData.seo.domainAuthority}/100
                             </span>
                           </div>
-                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div className="w-full bg-[var(--dark)] rounded-full h-2 border border-[var(--border)]">
                             <div
-                              className="bg-blue-600 h-2 rounded-full"
+                              className="bg-[var(--gold)] h-2 rounded-full shadow-[0_0_8px_rgba(212,175,55,0.4)]"
                               style={{ width: `${analyticsData.seo.domainAuthority}%` }}
                             />
                           </div>
@@ -849,8 +848,8 @@ export default function MarketingInfrastructure({
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">Backlinks</span>
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                            <span className="text-sm text-[var(--text-muted)]">Backlinks</span>
+                            <span className="text-sm font-medium text-[var(--text)]">
                               {formatNumber(analyticsData.seo.backlinks)}
                             </span>
                           </div>
@@ -858,14 +857,14 @@ export default function MarketingInfrastructure({
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">Page Speed Desktop</span>
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                            <span className="text-sm text-[var(--text-muted)]">Page Speed Desktop</span>
+                            <span className="text-sm font-medium text-[var(--text)]">
                               {analyticsData.seo.pageSpeed.desktop}/100
                             </span>
                           </div>
-                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div className="w-full bg-[var(--dark)] rounded-full h-2 border border-[var(--border)]">
                             <div
-                              className="bg-green-600 h-2 rounded-full"
+                              className="bg-green-500 h-2 rounded-full"
                               style={{ width: `${analyticsData.seo.pageSpeed.desktop}%` }}
                             />
                           </div>
@@ -873,37 +872,37 @@ export default function MarketingInfrastructure({
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-sm text-gray-600 dark:text-gray-400">Page Speed Mobile</span>
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                            <span className="text-sm text-[var(--text-muted)]">Page Speed Mobile</span>
+                            <span className="text-sm font-medium text-[var(--text)]">
                               {analyticsData.seo.pageSpeed.mobile}/100
                             </span>
                           </div>
-                          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                          <div className="w-full bg-[var(--dark)] rounded-full h-2 border border-[var(--border)]">
                             <div
-                              className="bg-green-600 h-2 rounded-full"
+                              className="bg-green-500 h-2 rounded-full"
                               style={{ width: `${analyticsData.seo.pageSpeed.mobile}%` }}
                             />
                           </div>
                         </div>
 
                         <div>
-                          <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-2">Core Web Vitals</h4>
+                          <h4 className="text-sm font-medium text-[var(--text)] mb-2">Core Web Vitals</h4>
                           <div className="space-y-1 text-xs">
                             <div className="flex justify-between">
                               <span>LCP:</span>
-                              <span className={analyticsData.seo.coreWebVitals.lcp <= 2.5 ? 'text-green-600' : 'text-red-600'}>
+                              <span className={analyticsData.seo.coreWebVitals.lcp <= 2.5 ? 'text-green-500' : 'text-red-500'}>
                                 {analyticsData.seo.coreWebVitals.lcp}s
                               </span>
                             </div>
                             <div className="flex justify-between">
                               <span>FID:</span>
-                              <span className={analyticsData.seo.coreWebVitals.fid >= 75 ? 'text-green-600' : 'text-red-600'}>
+                              <span className={analyticsData.seo.coreWebVitals.fid >= 75 ? 'text-green-500' : 'text-red-500'}>
                                 {analyticsData.seo.coreWebVitals.fid}ms
                               </span>
                             </div>
                             <div className="flex justify-between">
                               <span>CLS:</span>
-                              <span className={analyticsData.seo.coreWebVitals.cls <= 0.1 ? 'text-green-600' : 'text-red-600'}>
+                              <span className={analyticsData.seo.coreWebVitals.cls <= 0.1 ? 'text-green-500' : 'text-red-500'}>
                                 {analyticsData.seo.coreWebVitals.cls}
                               </span>
                             </div>
@@ -915,62 +914,62 @@ export default function MarketingInfrastructure({
                 </div>
 
                 {/* Social Media Metrics */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Social Media Metrics
                   </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                      <div className="text-2xl font-bold text-[var(--gold)]">
                         {formatNumber(analyticsData.social.followers)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Followers</div>
+                      <div className="text-sm text-[var(--text-muted)]">Followers</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+                      <div className="text-2xl font-bold text-green-500">
                         {formatNumber(analyticsData.social.engagement)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Engagement</div>
+                      <div className="text-sm text-[var(--text-muted)]">Engagement</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                      <div className="text-2xl font-bold text-purple-500">
                         {formatNumber(analyticsData.social.reach)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Reach</div>
+                      <div className="text-sm text-[var(--text-muted)]">Reach</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gold">
+                      <div className="text-2xl font-bold text-[var(--gold)]">
                         {formatNumber(analyticsData.social.shares)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Shares</div>
+                      <div className="text-sm text-[var(--text-muted)]">Shares</div>
                     </div>
                     
                     <div className="text-center">
-                      <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                      <div className="text-2xl font-bold text-[var(--text)]">
                         {formatNumber(analyticsData.social.mentions)}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">Mentions</div>
+                      <div className="text-sm text-[var(--text-muted)]">Mentions</div>
                     </div>
                     
                     <div className="text-center">
                       <div className="space-y-1">
-                        <div className="text-sm text-gray-500 dark:text-gray-400">Sentiment</div>
+                        <div className="text-sm text-[var(--text-muted)]">Sentiment</div>
                         <div className="text-xs space-y-1">
                           <div className="flex justify-between">
                             <span>Positive:</span>
-                            <span className="text-green-600">{analyticsData.social.sentiment.positive}%</span>
+                            <span className="text-green-500">{analyticsData.social.sentiment.positive}%</span>
                           </div>
                           <div className="flex justify-between">
                             <span>Neutral:</span>
-                            <span className="text-gray-600">{analyticsData.social.sentiment.neutral}%</span>
+                            <span className="text-[var(--text)]">{analyticsData.social.sentiment.neutral}%</span>
                           </div>
                           <div className="flex justify-between">
                             <span>Negative:</span>
-                            <span className="text-red-600">{analyticsData.social.sentiment.negative}%</span>
+                            <span className="text-red-500">{analyticsData.social.sentiment.negative}%</span>
                           </div>
                         </div>
                       </div>
@@ -983,32 +982,32 @@ export default function MarketingInfrastructure({
             {activeTab === 'campaigns' && enableCampaigns && (
               <div className="space-y-6">
                 {/* Campaign Management */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-[var(--text)]">
                       Marketing Campaigns
                     </h2>
                     
-                    <button className="px-4 py-2 bg-gold text-black rounded-md hover:bg-gold/90 font-medium">
+                    <button className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] font-medium transition-all">
                       Create Campaign
                     </button>
                   </div>
 
                   <div className="space-y-4">
                     {campaigns.map((campaign) => (
-                      <div key={campaign.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                      <div key={campaign.id} className="border border-[var(--border)] rounded-lg p-4">
                         <div className="flex items-center justify-between mb-4">
                           <div>
-                            <h3 className="text-md font-medium text-gray-900 dark:text-white">
+                            <h3 className="text-md font-medium text-[var(--text)]">
                               {campaign.name}
                             </h3>
-                            <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+                            <div className="flex items-center space-x-4 text-sm text-[var(--text-muted)]">
                               <span className="capitalize">{campaign.type}</span>
-                              <span className={`px-2 py-1 rounded text-xs ${
-                                campaign.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                                campaign.status === 'draft' ? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200' :
-                                campaign.status === 'paused' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                                'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                              <span className={`px-2 py-1 rounded text-xs border ${
+                                campaign.status === 'active' ? 'bg-green-500/10 text-green-500 border-green-500/20' :
+                                campaign.status === 'draft' ? 'bg-[var(--dark)] text-[var(--text-muted)] border-[var(--border)]' :
+                                campaign.status === 'paused' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' :
+                                'bg-blue-500/10 text-blue-500 border-blue-500/20'
                               }`}>
                                 {campaign.status}
                               </span>
@@ -1017,10 +1016,10 @@ export default function MarketingInfrastructure({
                           </div>
                           
                           <div className="flex items-center space-x-2">
-                            <button className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">
+                            <button className="px-3 py-1 bg-[var(--gold)]/10 text-[var(--gold)] border border-[var(--gold)]/20 rounded text-sm hover:bg-[var(--gold)]/20 transition-all">
                               Edit
                             </button>
-                            <button className="px-3 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-700">
+                            <button className="px-3 py-1 bg-[var(--dark)] border border-[var(--border)] text-[var(--text)] rounded text-sm hover:bg-[var(--mid)] transition-colors">
                               {campaign.status === 'active' ? 'Pause' : 'Activate'}
                             </button>
                           </div>
@@ -1028,49 +1027,49 @@ export default function MarketingInfrastructure({
 
                         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
                           <div>
-                            <div className="text-lg font-bold text-gray-900 dark:text-white">
+                            <div className="text-lg font-bold text-[var(--text)]">
                               {formatNumber(campaign.metrics.impressions)}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">Impressions</div>
+                            <div className="text-xs text-[var(--text-muted)]">Impressions</div>
                           </div>
                           
                           <div>
-                            <div className="text-lg font-bold text-gray-900 dark:text-white">
+                            <div className="text-lg font-bold text-[var(--text)]">
                               {formatNumber(campaign.metrics.clicks)}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">Clicks</div>
+                            <div className="text-xs text-[var(--text-muted)]">Clicks</div>
                           </div>
                           
                           <div>
-                            <div className="text-lg font-bold text-gray-900 dark:text-white">
+                            <div className="text-lg font-bold text-[var(--text)]">
                               {formatNumber(campaign.metrics.conversions)}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">Conversions</div>
+                            <div className="text-xs text-[var(--text-muted)]">Conversions</div>
                           </div>
                           
                           <div>
-                            <div className="text-lg font-bold text-gray-900 dark:text-white">
+                            <div className="text-lg font-bold text-[var(--text)]">
                               {formatCurrency(campaign.metrics.cost)}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">Cost</div>
+                            <div className="text-xs text-[var(--text-muted)]">Cost</div>
                           </div>
                           
                           <div>
-                            <div className="text-lg font-bold text-green-600 dark:text-green-400">
+                            <div className="text-lg font-bold text-green-500">
                               {campaign.metrics.roi.toFixed(1)}x
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">ROI</div>
+                            <div className="text-xs text-[var(--text-muted)]">ROI</div>
                           </div>
                         </div>
 
-                        <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                          <div className="text-sm text-gray-600 dark:text-gray-400">
+                        <div className="mt-4 pt-4 border-t border-[var(--border)]">
+                          <div className="text-sm text-[var(--text-muted)]">
                             <span className="font-medium">Content:</span> {campaign.content.headline}
                           </div>
-                          <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                          <div className="text-sm text-[var(--text-muted)] mt-1">
                             <span className="font-medium">Channels:</span> {campaign.channels.join(', ')}
                           </div>
-                          <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                          <div className="text-sm text-[var(--text-muted)] mt-1">
                             <span className="font-medium">Target:</span> {campaign.targetAudience.join(', ')}
                           </div>
                         </div>
@@ -1084,14 +1083,14 @@ export default function MarketingInfrastructure({
             {activeTab === 'social' && enableSocial && (
               <div className="space-y-6">
                 {/* Social Media Management */}
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                <div className="bg-[var(--dark2)] rounded-lg shadow p-6">
+                  <h2 className="text-lg font-semibold text-[var(--text)] mb-4">
                     Social Media Management
                   </h2>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-3">Connected Accounts</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-3">Connected Accounts</h3>
                       
                       <div className="space-y-3">
                         {[
@@ -1101,26 +1100,26 @@ export default function MarketingInfrastructure({
                           { platform: 'Instagram', followers: '15.8K', connected: true },
                           { platform: 'YouTube', followers: '3.4K', connected: false }
                         ].map((account) => (
-                          <div key={account.platform} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded">
+                          <div key={account.platform} className="flex items-center justify-between p-3 border border-[var(--border)] rounded">
                             <div className="flex items-center space-x-3">
-                              <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center">
-                                <span className="text-xs font-bold">{account.platform[0]}</span>
+                              <div className="w-8 h-8 bg-[var(--dark2)] rounded flex items-center justify-center border border-[var(--border)]">
+                                <span className="text-xs font-bold text-[var(--gold)]">{account.platform[0]}</span>
                               </div>
                               <div>
-                                <div className="text-sm font-medium text-gray-900 dark:text-white">
+                                <div className="text-sm font-medium text-[var(--text)]">
                                   {account.platform}
                                 </div>
-                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                <div className="text-xs text-[var(--text-muted)]">
                                   {account.followers} followers
                                 </div>
                               </div>
                             </div>
                             
                             <button
-                              className={`px-3 py-1 rounded text-sm ${
+                              className={`px-3 py-1 rounded text-sm transition-all ${
                                 account.connected
-                                  ? 'bg-green-600 text-white hover:bg-green-700'
-                                  : 'bg-gray-600 text-white hover:bg-gray-700'
+                                  ? 'bg-green-500/10 text-green-500 border border-green-500/20 hover:bg-green-500/20'
+                                  : 'bg-[var(--dark)] text-[var(--text-muted)] border border-[var(--border)] hover:bg-[var(--mid)]'
                               }`}
                             >
                               {account.connected ? 'Connected' : 'Connect'}
@@ -1131,7 +1130,7 @@ export default function MarketingInfrastructure({
                     </div>
 
                     <div>
-                      <h3 className="text-md font-medium text-gray-900 dark:text-white mb-3">Content Calendar</h3>
+                      <h3 className="text-md font-medium text-[var(--text)] mb-3">Content Calendar</h3>
                       
                       <div className="space-y-2">
                         {[
@@ -1141,20 +1140,20 @@ export default function MarketingInfrastructure({
                           { date: 'Monday', content: 'Industry insights post', status: 'idea' },
                           { date: 'Wednesday', content: 'Tutorial video', status: 'idea' }
                         ].map((post, index) => (
-                          <div key={index} className="flex items-center justify-between p-2 border border-gray-200 dark:border-gray-700 rounded">
+                          <div key={index} className="flex items-center justify-between p-2 border border-[var(--border)] rounded">
                             <div className="flex items-center space-x-3">
-                              <div className="text-xs text-gray-500 dark:text-gray-400 w-16">
+                              <div className="text-xs text-[var(--text-muted)] w-16">
                                 {post.date}
                               </div>
-                              <div className="text-sm text-gray-900 dark:text-white">
+                              <div className="text-sm text-[var(--text)]">
                                 {post.content}
                               </div>
                             </div>
                             
-                            <span className={`px-2 py-1 rounded text-xs ${
-                              post.status === 'scheduled' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
-                              post.status === 'draft' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                              'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+                            <span className={`px-2 py-1 rounded text-xs border ${
+                              post.status === 'scheduled' ? 'bg-blue-500/10 text-blue-500 border-blue-500/20' :
+                              post.status === 'draft' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' :
+                              'bg-[var(--dark)] text-[var(--text-muted)] border-[var(--border)]'
                             }`}>
                               {post.status}
                             </span>
@@ -1164,19 +1163,19 @@ export default function MarketingInfrastructure({
                     </div>
                   </div>
 
-                  <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-                    <h3 className="text-md font-medium text-gray-900 dark:text-white mb-3">Quick Actions</h3>
+                  <div className="mt-6 pt-6 border-t border-[var(--border)]">
+                    <h3 className="text-md font-medium text-[var(--text)] mb-3">Quick Actions</h3>
                     
                     <div className="flex space-x-4">
-                      <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium">
+                      <button className="px-4 py-2 bg-[var(--gold)] text-[var(--dark)] rounded-md hover:bg-[var(--gold-light)] font-medium transition-all">
                         Schedule Post
                       </button>
                       
-                      <button className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 font-medium">
+                      <button className="px-4 py-2 bg-[var(--dark)] text-[var(--text)] border border-[var(--border)] rounded-md hover:bg-[var(--mid)] font-medium transition-colors">
                         Create Content
                       </button>
                       
-                      <button className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 font-medium">
+                      <button className="px-4 py-2 bg-[var(--gold)]/10 text-[var(--gold)] border border-[var(--gold)]/20 rounded-md hover:bg-[var(--gold)]/20 font-medium transition-all">
                         Analyze Performance
                       </button>
                     </div>
@@ -1198,3 +1197,4 @@ export default function MarketingInfrastructure({
     </div>
   )
 }
+

@@ -152,14 +152,14 @@ export function AdvancedAnalyticsDashboard({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-gray-800 rounded-lg p-6 border border-gray-700 hover:border-gold transition-colors"
+      className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700 hover:border-gold transition-colors"
     >
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-medium text-gray-400">{metric.name}</h3>
+        <h3 className="text-sm font-medium text-[var(--text-muted)]">{metric.name}</h3>
         {metric.change !== undefined && (
           <div className={`flex items-center text-xs ${
             metric.changeType === 'increase' ? 'text-green-400' :
-            metric.changeType === 'decrease' ? 'text-red-400' : 'text-gray-400'
+            metric.changeType === 'decrease' ? 'text-red-400' : 'text-[var(--text-muted)]'
           }`}>
             <span className="mr-1">
               {metric.changeType === 'increase' ? '↑' : 
@@ -173,7 +173,7 @@ export function AdvancedAnalyticsDashboard({
       <div className="text-2xl font-bold text-white mb-1">
         {metric.value}
         {metric.unit && (
-          <span className="text-sm text-gray-400 ml-1">{metric.unit}</span>
+          <span className="text-sm text-[var(--text-muted)] ml-1">{metric.unit}</span>
         )}
       </div>
       
@@ -223,7 +223,7 @@ export function AdvancedAnalyticsDashboard({
         }} />
       </div>
       
-      <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+      <div className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700">
         <h3 className="text-lg font-medium text-white mb-4">Top Pages</h3>
         <div className="space-y-3">
           {data?.users?.topPages?.map((page, index) => (
@@ -232,7 +232,7 @@ export function AdvancedAnalyticsDashboard({
                 <span className="text-gold font-mono">#{index + 1}</span>
                 <span className="text-gray-300">{page.page}</span>
               </div>
-              <div className="flex items-center space-x-4 text-sm text-gray-400">
+              <div className="flex items-center space-x-4 text-sm text-[var(--text-muted)]">
                 <span>{page.views.toLocaleString()} views</span>
                 <span>{(page.avgDuration / 1000).toFixed(1)}s</span>
               </div>
@@ -273,7 +273,7 @@ export function AdvancedAnalyticsDashboard({
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+        <div className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700">
           <h3 className="text-lg font-medium text-white mb-4">Popular Frameworks</h3>
           <div className="space-y-3">
             {data?.projects?.popularFrameworks?.map((framework) => (
@@ -286,7 +286,7 @@ export function AdvancedAnalyticsDashboard({
                       style={{ width: `${framework.percentage}%` }}
                     />
                   </div>
-                  <span className="text-sm text-gray-400 w-12 text-right">
+                  <span className="text-sm text-[var(--text-muted)] w-12 text-right">
                     {framework.percentage.toFixed(0)}%
                   </span>
                 </div>
@@ -295,7 +295,7 @@ export function AdvancedAnalyticsDashboard({
           </div>
         </div>
         
-        <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+        <div className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700">
           <h3 className="text-lg font-medium text-white mb-4">Export Statistics</h3>
           <div className="space-y-3">
             {data?.projects?.exportStats?.map((exportItem) => (
@@ -339,7 +339,7 @@ export function AdvancedAnalyticsDashboard({
         }} />
       </div>
       
-      <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+      <div className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700">
         <h3 className="text-lg font-medium text-white mb-4">Slowest Endpoints</h3>
         <div className="space-y-3">
           {data?.performance?.slowestEndpoints?.map((endpoint, index) => (
@@ -350,7 +350,7 @@ export function AdvancedAnalyticsDashboard({
               </div>
               <div className="flex items-center space-x-4 text-sm">
                 <span className="text-orange-400">{endpoint.avgTime.toFixed(0)}ms</span>
-                <span className="text-gray-400">{endpoint.count.toLocaleString()} req</span>
+                <span className="text-[var(--text-muted)]">{endpoint.count.toLocaleString()} req</span>
               </div>
             </div>
           ))}
@@ -388,14 +388,14 @@ export function AdvancedAnalyticsDashboard({
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+        <div className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700">
           <h3 className="text-lg font-medium text-white mb-4">Popular Prompts</h3>
           <div className="space-y-3">
             {data?.ai?.popularPrompts?.slice(0, 5)?.map((prompt, index) => (
               <div key={prompt.prompt} className="flex items-center justify-between">
                 <div className="flex-1">
                   <div className="text-gray-300 text-sm truncate">{prompt.prompt}</div>
-                  <div className="text-gray-500 text-xs">{prompt.category}</div>
+                  <div className="text-[var(--text-muted)] text-xs">{prompt.category}</div>
                 </div>
                 <span className="text-gold font-mono text-sm ml-3">
                   {prompt.count}
@@ -405,14 +405,14 @@ export function AdvancedAnalyticsDashboard({
           </div>
         </div>
         
-        <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+        <div className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700">
           <h3 className="text-lg font-medium text-white mb-4">Model Usage</h3>
           <div className="space-y-3">
             {data?.ai?.modelUsage?.map((model) => (
               <div key={model.model} className="flex items-center justify-between">
                 <span className="text-gray-300">{model.model}</span>
                 <div className="flex items-center space-x-3">
-                  <span className="text-sm text-gray-400">{model.usage.toLocaleString()}</span>
+                  <span className="text-sm text-[var(--text-muted)]">{model.usage.toLocaleString()}</span>
                   <span className="text-gold font-mono text-sm">
                     ${model.cost.toFixed(2)}
                   </span>
@@ -451,7 +451,7 @@ export function AdvancedAnalyticsDashboard({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Advanced Analytics</h1>
-          <p className="text-gray-400">
+          <p className="text-[var(--text-muted)]">
             Last updated: {data.lastUpdated.toLocaleTimeString()}
           </p>
         </div>
@@ -493,7 +493,7 @@ export function AdvancedAnalyticsDashboard({
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               selectedMetric === tab
                 ? 'border-gold text-white'
-                : 'border-transparent text-gray-400 hover:text-gray-300'
+                : 'border-transparent text-[var(--text-muted)] hover:text-gray-300'
             }`}
           >
             {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -522,7 +522,7 @@ export function AdvancedAnalyticsDashboard({
               </div>
               <div className="space-y-6">
                 <h2 className="text-xl font-semibold text-white">System Health</h2>
-                <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                <div className="bg-[var(--dark2)] rounded-lg p-6 border border-gray-700">
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300">System Status</span>
@@ -555,3 +555,4 @@ export function AdvancedAnalyticsDashboard({
     </div>
   )
 }
+

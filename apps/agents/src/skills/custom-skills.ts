@@ -168,7 +168,7 @@ export class CustomSkillManager {
    */
   getUserSkills(user_id: string): CustomSkill[] {
     return Array.from(this.skills.values())
-      .filter(skill => skill.author === userId);
+      .filter(skill => skill.author === user_id);
   }
 
   /**
@@ -242,7 +242,7 @@ export class CustomSkillManager {
       
       const skill: CustomSkill = {
         id: `skill_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        author: userId,
+        author: user_id,
         created_at: new Date(),
         updated_at: new Date(),
         usage_count: 0,
@@ -434,9 +434,9 @@ export class CustomSkillManager {
   /**
    * Get skill statistics
    */
-  getSkillStats(userId?: string): any {
-    const skills = userId 
-      ? this.getUserSkills(userId)
+  getSkillStats(user_id?: string): any {
+    const skills = user_id 
+      ? this.getUserSkills(user_id)
       : Array.from(this.skills.values());
 
     return {
@@ -474,7 +474,7 @@ export class CustomSkillManager {
   /**
    * Import skill
    */
-  async importSkill(skillJson: string, userId?: string): Promise<CustomSkill | null> {
+  async importSkill(skillJson: string, user_id?: string): Promise<CustomSkill | null> {
     try {
       const skillData = JSON.parse(skillJson);
       
@@ -484,8 +484,8 @@ export class CustomSkillManager {
       }
 
       // Override author if provided
-      if (userId) {
-        skillData.author = userId;
+      if (user_id) {
+        skillData.author = user_id;
       }
 
       const skill: CustomSkill = {

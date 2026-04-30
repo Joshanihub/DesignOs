@@ -68,7 +68,7 @@ export function SubscriptionManager() {
 
   const fetchSubscriptionData = async () => {
     try {
-      const response = await fetch('/api/stripe/subscriptions', {
+      const response = await fetch('/api/billing/subscriptions', {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
@@ -99,7 +99,7 @@ export function SubscriptionManager() {
   const handleManageBilling = async () => {
     setLoading(true)
     try {
-      const response = await fetch('/api/stripe/portal', {
+      const response = await fetch('/api/billing/portal', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -142,7 +142,7 @@ export function SubscriptionManager() {
       case 'incomplete':
         return 'bg-blue-500/20 text-blue-400 border-blue-500/50'
       default:
-        return 'bg-gray-500/20 text-gray-400 border-gray-500/50'
+        return 'bg-gray-500/20 text-[var(--text-muted)] border-gray-500/50'
     }
   }
 
@@ -352,3 +352,4 @@ export function SubscriptionManager() {
     </div>
   )
 }
+

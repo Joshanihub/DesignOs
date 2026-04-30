@@ -25,7 +25,7 @@ interface User {
     compactMode?: boolean
     plan?: string
     aiGenerationsUsed?: number
-    aiGenerationsLimit?: number
+    aiGenerationsLimit?: number | string
     onboardingCompleted?: boolean
     [key: string]: any
   }
@@ -82,12 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const router = useRouter()
   const isFetchingRef = useRef(false)
-  // Track when we last successfully fetched auth so we can skip redundant checks
   const lastFetchedAt = useRef<number>(0)
-  // Minimum ms between full re-fetches (45 min). Background refresh timer handles rotation.
   const REFETCH_COOLDOWN_MS = 45 * 60 * 1000
 
-  // ── Silent token refresh ────────────────────────────────────────────────────
   const refreshToken = async (): Promise<boolean> => {
     try {
       const res = await fetch('/api/auth/refresh', {
@@ -101,34 +98,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // ── Core auth check (hits /api/auth/me, runs ONCE then served from context) ─
   const checkAuth = useCallback(async (force = false) => {
-    // Prevent concurrent fetches
     if (isFetchingRef.current) return
-
-    // Skip if we already have a valid session and it's not forced and within cooldown
     const now = Date.now()
-    if (
-      !force &&
-      authState.isSignedIn &&
-      lastFetchedAt.current > 0 &&
-      now - lastFetchedAt.current < REFETCH_COOLDOWN_MS
-    ) {
-      return
-    }
+    if (!force && authState.isSignedIn && lastFetchedAt.current > 0 && now - lastFetchedAt.current < REFETCH_COOLDOWN_MS) return
 
     isFetchingRef.current = true
     setAuthState(prev => ({ ...prev, isLoading: true }))
 
+    // 30s timeout — long enough to survive a slow Supabase cold start
+    const loadingTimeout = setTimeout(() => {
+      if (isFetchingRef.current) {
+        console.warn('Auth check timed out — keeping existing session state')
+        // Do NOT sign out on timeout — keep whatever state we had
+        setAuthState(prev => ({ ...prev, isLoading: false }))
+        isFetchingRef.current = false
+      }
+    }, 30000)
+
     try {
       let response = await fetch('/api/auth/me', {
         credentials: 'include',
-        // Allow short-lived browser cache to de-duplicate concurrent in-flight requests
         cache: 'default',
         headers: { 'Content-Type': 'application/json' },
       })
 
-      // Access token expired → try silent refresh then retry
       if (response.status === 401) {
         const refreshed = await refreshToken()
         if (refreshed) {
@@ -139,6 +133,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           })
         }
       }
+
+      clearTimeout(loadingTimeout)
 
       if (response.ok) {
         const data = await response.json()
@@ -156,77 +152,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return
         }
       }
-    } catch {
-      // Network error — leave existing state intact if we were already signed in
+
+      // A definitive non-ok response (not a network error) → user is not logged in
+      setAuthState({ user: null, isSignedIn: false, isLoading: false, error: null, authMethod: null })
+
+    } catch (error) {
+      clearTimeout(loadingTimeout)
+      const isNetworkError = error instanceof TypeError && (
+        error.message.includes('fetch failed') ||
+        error.message.includes('ENOTFOUND') ||
+        error.message.includes('network') ||
+        error.message.includes('Failed to fetch')
+      )
+
+      if (isNetworkError) {
+        // Network blip — keep existing session, retry silently in 5s
+        console.warn('[Auth] Network error during auth check — retrying in 5s, keeping session')
+        setAuthState(prev => ({ ...prev, isLoading: false }))
+        setTimeout(() => {
+          isFetchingRef.current = false
+          checkAuth(true)
+        }, 5000)
+        return
+      }
+
+      // Unexpected non-network error
+      console.error('[Auth] Auth check failed:', error)
+      setAuthState({ user: null, isSignedIn: false, isLoading: false, error: null, authMethod: null })
     }
 
-    // Not authenticated
-    setAuthState({
-      user: null,
-      isSignedIn: false,
-      isLoading: false,
-      error: null,
-      authMethod: null,
-    })
     isFetchingRef.current = false
     lastFetchedAt.current = 0
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authState.isSignedIn, REFETCH_COOLDOWN_MS])
+
 
   // ── Initial load ────────────────────────────────────────────────────────────
   useEffect(() => {
     checkAuth(true)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [checkAuth])
 
-  // ── Background token refresh (every 45 min) ─────────────────────────────────
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (authState.isSignedIn) {
-        checkAuth(true)
-      }
-    }, REFETCH_COOLDOWN_MS)
+    const timer = setInterval(() => { if (authState.isSignedIn) checkAuth(true) }, REFETCH_COOLDOWN_MS)
     return () => clearInterval(timer)
-  }, [authState.isSignedIn]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authState.isSignedIn, checkAuth, REFETCH_COOLDOWN_MS])
 
-  // ── Re-validate when user comes back to the tab ─────────────────────────────
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        // Only re-check if we've been away for more than 10 minutes
-        const tenMin = 10 * 60 * 1000
-        if (Date.now() - lastFetchedAt.current > tenMin) {
-          checkAuth(true)
-        }
-      }
+      if (document.visibilityState === 'visible' && Date.now() - lastFetchedAt.current > 10 * 60 * 1000) checkAuth(true)
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [checkAuth])
 
-  // ── Sign out ────────────────────────────────────────────────────────────────
   const signOut = async () => {
     try {
-      // Clear local state before network request for immediate feedback
       lastFetchedAt.current = 0
       isFetchingRef.current = false
-      
-      setAuthState({
-        user: null,
-        isSignedIn: false,
-        isLoading: false,
-        error: null,
-        authMethod: null,
-      })
-
-      // Attempt network logout but don't wait for it to finish if it's slow
+      setAuthState({ user: null, isSignedIn: false, isLoading: false, error: null, authMethod: null })
       fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(console.error)
-      
-      // Force navigation to home/signin
-      if (typeof window !== 'undefined') {
-        router.push('/')
-      }
+      if (typeof window !== 'undefined') router.push('/')
     } catch (err) {
-      console.error('[AuthProvider] Sign out error:', err)
-      // Fallback redirect
       window.location.href = '/'
     }
   }
@@ -246,12 +231,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-// ─── Consumer hook (used internally by useUnifiedAuth) ────────────────────────
-
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
-  if (!ctx) {
-    throw new Error('useAuth must be used within <AuthProvider>')
-  }
+  if (!ctx) throw new Error('useAuth must be used within <AuthProvider>')
   return ctx
 }

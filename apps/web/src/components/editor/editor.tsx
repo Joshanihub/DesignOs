@@ -9,3 +9,4 @@ interface EditorProps {
 export function Editor({ projectId }: EditorProps) {
   return <DesignEditor projectId={projectId} />
 }
+

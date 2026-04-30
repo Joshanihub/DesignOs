@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/security';
 
@@ -22,21 +22,33 @@ export async function PATCH(
 
     const { id: projectId, sid: screenId } = await params;
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId }
-    });
+    const { data: project, error: projectError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', projectId)
+      .single();
 
-    if (!project || project.userId !== userId) {
+    if (projectError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
     const body = await request.json();
     const validatedInput = UpdateScreenSchema.parse(body);
 
-    const screen = await prisma.projectScreen.update({
-      where: { id: screenId },
-      data: validatedInput
-    });
+    const updateData: any = {};
+    if (validatedInput.name) updateData.name = validatedInput.name;
+    if (validatedInput.htmlContent) updateData.html_content = validatedInput.htmlContent;
+    if (validatedInput.canvasPosition) updateData.canvas_position = validatedInput.canvasPosition;
+    if (validatedInput.hotspots) updateData.hotspots = validatedInput.hotspots;
+
+    const { data: screen, error } = await SupabaseDB.db
+      .from('project_screens')
+      .update(updateData)
+      .eq('id', screenId)
+      .select()
+      .single();
+
+    if (error) throw error;
 
     return NextResponse.json({ screen });
   } catch (error) {
@@ -60,17 +72,22 @@ export async function DELETE(
 
     const { id: projectId, sid: screenId } = await params;
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId }
-    });
+    const { data: project, error: projectError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', projectId)
+      .single();
 
-    if (!project || project.userId !== userId) {
+    if (projectError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    await prisma.projectScreen.delete({
-      where: { id: screenId }
-    });
+    const { error: deleteError } = await SupabaseDB.db
+      .from('project_screens')
+      .delete()
+      .eq('id', screenId);
+
+    if (deleteError) throw deleteError;
 
     return NextResponse.json({ success: true });
   } catch (error) {

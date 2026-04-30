@@ -84,9 +84,9 @@ export function AccessibilityScanner({
       case 'moderate':
         return <Eye className="w-4 h-4 text-yellow-500" />
       case 'minor':
-        return <CheckCircle className="w-4 h-4 text-blue-500" />
+        return <CheckCircle className="w-4 h-4 text-[var(--gold)]" />
       default:
-        return <AlertCircle className="w-4 h-4 text-gray-500" />
+        return <AlertCircle className="w-4 h-4 text-[var(--text-muted)]" />
     }
   }
 
@@ -283,7 +283,7 @@ export function AccessibilityScanner({
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--text)]">Minor Issues</span>
-                <span className="text-blue-500 font-medium">{currentReport.statistics.minorIssues}</span>
+                <span className="text-[var(--gold)] font-medium">{currentReport.statistics.minorIssues}</span>
               </div>
             </div>
           </CardContent>
@@ -522,3 +522,4 @@ export function AccessibilityScanner({
     </div>
   )
 }
+

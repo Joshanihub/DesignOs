@@ -99,7 +99,7 @@ export const PrototypePlayer: React.FC<PrototypePlayerProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.3 }}
-            className="bg-white shadow-2xl relative overflow-hidden"
+            className="bg-[var(--dark2)] shadow-2xl relative overflow-hidden"
             style={{ width: currentScreen.width, height: currentScreen.height, maxHeight: '100%' }}
           >
             <iframe 
@@ -132,3 +132,4 @@ export const PrototypePlayer: React.FC<PrototypePlayerProps> = ({
     </div>
   );
 };
+

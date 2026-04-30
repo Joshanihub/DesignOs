@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/security';
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
 const UpdateProjectSchema = z.object({
   name: z.string().max(100).optional(),
@@ -15,29 +16,27 @@ const UpdateProjectSchema = z.object({
   canvasState: z.any().optional()
 });
 
-export async function GET(
+export const GET = withAuthRefresh(async (
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+  { user, params }: { user: AuthenticatedUser, params: { id: string } }
+) => {
+  const userId = user.id;
+  const { id } = await params;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Use explicit FK hint to avoid PGRST201 ambiguous relationship error
+    const { data: project, error } = await SupabaseDB.db
+      .from('projects')
+      .select('*, versions:project_versions!project_versions_project_id_fkey(*)')
+      .eq('id', id)
+      .eq('user_id', userId)
+      .order('created_at', { foreignTable: 'project_versions', ascending: false })
+      .limit(1, { foreignTable: 'project_versions' })
+      .single();
 
-    const { id } = await params;
-    
-    const project = await prisma.project.findUnique({
-      where: { id },
-      include: {
-        versions: {
-          orderBy: { createdAt: 'desc' },
-          take: 1
-        }
-      }
-    });
+    if (error && error.code !== 'PGRST116') throw error;
 
-    if (!project || project.userId !== userId) {
+    if (!project) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
@@ -46,31 +45,49 @@ export async function GET(
     console.error('Project get error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});
 
-export async function PATCH(
+export const PATCH = withAuthRefresh(async (
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+  { user, params }: { user: AuthenticatedUser, params: { id: string } }
+) => {
+  const userId = user.id;
+  const { id } = await params;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { id } = await params;
-
-    const currentProject = await prisma.project.findUnique({ where: { id } });
-    if (!currentProject || currentProject.userId !== userId) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    }
-
     const body = await request.json();
     const validatedInput = UpdateProjectSchema.parse(body);
 
-    const updated = await prisma.project.update({
-      where: { id },
-      data: validatedInput
+    const { data: updated, error } = await SupabaseDB.db
+      .from('projects')
+      .update({
+        name: validatedInput.name,
+        description: validatedInput.description,
+        html_content: validatedInput.htmlContent,
+        css_content: validatedInput.cssContent,
+        js_content: validatedInput.jsContent,
+        component_tree: validatedInput.componentTree,
+        design_tokens: validatedInput.designTokens,
+        design_md: validatedInput.designMd,
+        canvas_state: validatedInput.canvasState,
+      })
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // Log the activity
+    await SupabaseDB.db.from('audit_logs').insert({
+      user_id: userId,
+      action: 'UPDATE_PROJECT',
+      resource_type: 'PROJECT',
+      resource_id: id,
+      details: { 
+        name: updated.name,
+        change: validatedInput.canvasState ? 'Modified Canvas' : 'Updated Settings'
+      },
     });
 
     return NextResponse.json(updated);
@@ -81,31 +98,38 @@ export async function PATCH(
     console.error('Project update error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});
 
-export async function DELETE(
+export const PUT = PATCH;
+
+export const DELETE = withAuthRefresh(async (
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+  { user, params }: { user: AuthenticatedUser, params: { id: string } }
+) => {
+  const userId = user.id;
+  const { id } = await params;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Log before delete while we still have project info (or just log the ID)
+    await SupabaseDB.db.from('audit_logs').insert({
+      user_id: userId,
+      action: 'DELETE_PROJECT',
+      resource_type: 'PROJECT',
+      resource_id: id,
+      details: { id },
+    });
 
-    const { id } = await params;
+    const { error: deleteError } = await SupabaseDB.db
+      .from('projects')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', userId);
 
-    const project = await prisma.project.findUnique({ where: { id } });
-    if (!project || project.userId !== userId) {
-      return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    }
-
-    // Hard delete for now until soft-delete field is in schema
-    await prisma.project.delete({ where: { id } });
+    if (deleteError) throw deleteError;
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Project delete error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

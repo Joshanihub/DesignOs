@@ -386,3 +386,4 @@ export default function SkillCreator({ isOpen, onClose, onSave, initialSkill }: 
     </div>
   );
 }
+

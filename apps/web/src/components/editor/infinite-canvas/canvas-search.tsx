@@ -126,7 +126,7 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
     <motion.div
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 p-4"
+      className="bg-[var(--dark2)] rounded-lg shadow-lg border border-[var(--border)] p-4"
     >
       <div className="space-y-4">
         {/* Search Input */}
@@ -136,13 +136,13 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search elements by name, type, or tags..."
-            className="w-full px-4 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-gold focus:border-transparent"
+            className="w-full px-4 py-2 pr-10 border border-[var(--border)] rounded-lg bg-[var(--dark2)] text-[var(--text)] focus:ring-2 focus:ring-gold focus:border-transparent"
           />
           <div className="absolute right-2 top-2.5">
             {isSearching ? (
               <div className="animate-spin w-4 h-4 border-2 border-gold border-t-transparent rounded-full"></div>
             ) : (
-              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             )}
@@ -163,11 +163,11 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="space-y-4 border-t border-gray-200 dark:border-gray-600 pt-4"
+            className="space-y-4 border-t border-[var(--border)] pt-4"
           >
             {/* Type Filter */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                 Element Types
               </label>
               <div className="flex flex-wrap gap-2">
@@ -184,7 +184,7 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
                     className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                       selectedTypes.includes(type)
                         ? 'bg-gold text-white'
-                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                        : 'bg-[var(--dark2)] dark:bg-gray-700 text-[var(--text-muted)] hover:bg-[var(--dark2)] dark:hover:bg-gray-600'
                     }`}
                   >
                     {type}
@@ -196,7 +196,7 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
             {/* Tag Filter */}
             {allTags.length > 0 && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-[var(--text-muted)] mb-2">
                   Tags
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -213,7 +213,7 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
                       className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                         selectedTags.includes(tag)
                           ? 'bg-gold text-white'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                          : 'bg-[var(--dark2)] dark:bg-gray-700 text-[var(--text-muted)] hover:bg-[var(--dark2)] dark:hover:bg-gray-600'
                       }`}
                     >
                       #{tag}
@@ -226,7 +226,7 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
         )}
 
         {/* Search Results Summary */}
-        <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+        <div className="flex items-center justify-between text-sm text-[var(--text-muted)]">
           <span>
             {searchResults.length} of {elements.length} elements found
           </span>
@@ -241,7 +241,7 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
             )}
             <button
               onClick={clearSearch}
-              className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+              className="text-[var(--text-muted)] hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
             >
               Clear
             </button>
@@ -251,3 +251,4 @@ export default function CanvasSearch({ elements, onFilter, onSelectElements }: C
     </motion.div>
   )
 }
+

@@ -387,3 +387,4 @@ export default function AgentPanel({ isOpen, onClose, onExecuteSkill }: AgentPan
     </div>
   );
 }
+

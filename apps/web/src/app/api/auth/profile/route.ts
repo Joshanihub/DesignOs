@@ -1,63 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { validateAccessToken } from '@/lib/auth/auth-utils'
-import { createAdminClient } from '@/utils/supabase/server'
+import { SupabaseDB } from '@/lib/database/supabase-db';
 
 export async function PUT(req: NextRequest) {
   try {
-    // Get token from Authorization header or cookie
-    const authHeader = req.headers.get('authorization')
-    const token = authHeader?.replace('Bearer ', '') || 
-                  req.cookies.get('auth-token')?.value
-
-    if (!token) {
-      return NextResponse.json(
-        { error: 'No authentication token provided' },
-        { status: 401 }
-      )
+    const userId = req.headers.get('x-user-id');
+    if (!userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Validate token
-    const decoded = await validateAccessToken(token)
-
-    // Get request body
     const body = await req.json()
-    const { name } = body
+    const { name, avatar } = body
 
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
+    if (!name && !avatar) {
       return NextResponse.json(
-        { error: 'Name is required and must be a non-empty string' },
+        { error: 'Nothing to update' },
         { status: 400 }
       )
     }
 
-    // Create Supabase admin client
-    const supabase = createAdminClient()
+    const updateData: any = {};
+    if (name) updateData.name = name.trim();
+    if (avatar) updateData.avatar = avatar;
 
-    // Update user profile using correct field names
-    const { data: user, error: updateError } = await supabase
+    const { data: user, error } = await SupabaseDB.db
       .from('users')
-      .update({ 
-        name: name.trim(),
-        updatedat: new Date().toISOString()
-      })
-      .eq('uuid', decoded.user_id)
+      .update(updateData)
+      .eq('id', userId)
       .select()
-      .single()
+      .single();
 
-    if (updateError) {
-      console.error('Database update error:', updateError)
-      return NextResponse.json(
-        { error: 'Failed to update profile', details: updateError.message },
-        { status: 500 }
-      )
-    }
-
-    if (!user) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      )
-    }
+    if (error) throw error;
 
     return NextResponse.json({
       message: 'Profile updated successfully',
@@ -69,11 +41,7 @@ export async function PUT(req: NextRequest) {
         avatar: user.avatar,
         plan: user.plan,
         emailVerified: user.emailverified,
-        authProvider: user.authprovider,
         hasCompletedOnboarding: user.hascompletedonboarding,
-        aiGenerationsUsed: user.aigenerationsused,
-        aiGenerationsLimit: user.aigenerationslimit,
-        projectLimit: user.projectlimit,
         createdAt: user.createdat,
         updatedAt: user.updatedat
       }
@@ -81,16 +49,8 @@ export async function PUT(req: NextRequest) {
 
   } catch (error) {
     console.error('Update profile error:', error)
-
-    if (error instanceof Error && error.message === 'Invalid access token') {
-      return NextResponse.json(
-        { error: 'Invalid authentication token' },
-        { status: 401 }
-      )
-    }
-
     return NextResponse.json(
-      { error: 'Internal server error', details: error instanceof Error ? error.message : 'Unknown error' },
+      { error: 'Internal server error' },
       { status: 500 }
     )
   }

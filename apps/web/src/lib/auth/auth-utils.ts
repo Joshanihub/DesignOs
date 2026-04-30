@@ -246,6 +246,29 @@ export const isValidPasswordResetToken = (token: string, expires: Date): boolean
   return Boolean(token && expires > new Date())
 }
 
+// Encryption for sensitive data (2FA secrets, etc.)
+const ENCRYPTION_KEY = process.env.JWT_SECRET?.substring(0, 32) || 'designos-fallback-encryption-key-32'
+
+export const encrypt = async (text: string): Promise<string> => {
+  const { crypto } = await getAuthModules()
+  const iv = crypto.randomBytes(16)
+  const cipher = crypto.createCipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY), iv)
+  let encrypted = cipher.update(text)
+  encrypted = Buffer.concat([encrypted, cipher.final()])
+  return iv.toString('hex') + ':' + encrypted.toString('hex')
+}
+
+export const decrypt = async (text: string): Promise<string> => {
+  const { crypto } = await getAuthModules()
+  const textParts = text.split(':')
+  const iv = Buffer.from(textParts.shift()!, 'hex')
+  const encryptedText = Buffer.from(textParts.join(':'), 'hex')
+  const decipher = crypto.createDecipheriv('aes-256-cbc', Buffer.from(ENCRYPTION_KEY), iv)
+  let decrypted = decipher.update(encryptedText)
+  decrypted = Buffer.concat([decrypted, decipher.final()])
+  return decrypted.toString()
+}
+
 // Cookie configuration
 export const COOKIE_CONFIG = {
   accessToken: {

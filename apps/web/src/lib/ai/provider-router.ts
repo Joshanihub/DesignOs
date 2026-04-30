@@ -10,7 +10,7 @@ import {
   AIProviderAdapter,
   ProviderConfig
 } from '@/types/ai-provider';
-import { db } from '@/lib/user-sync';
+import { prisma as db } from '@/lib/prisma';
 import { ProviderError } from '@/lib/ai/provider-error';
 
 export class AIProviderRouter {

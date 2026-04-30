@@ -57,7 +57,7 @@ export class WebSearchTool {
         throw new Error(`Search API error: ${response.status} ${response.statusText}`);
       }
 
-      const data = await response.json();
+      const data = await response.json() as any;
       const searchTime = Date.now() - startTime;
 
       return {

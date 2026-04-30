@@ -36,17 +36,7 @@ export function withAPI(
   handler: (req: NextRequest, context: APIContext) => Promise<NextResponse>,
   options: APIOptions = {}
 ) {
-  // Apply route protection if flow type is specified
-  if (options.flowType) {
-    return withRouteProtection(handler, {
-      flowType: options.flowType,
-      requireAuth: options.requireAuth,
-      requireOnboarding: options.requireOnboarding,
-      minRole: options.minRole
-    })
-  }
-
-  return async (req: NextRequest, context?: any) => {
+  const apiWrapper = async (req: NextRequest, context?: any) => {
     const requestId = generateRequestId()
     const startTime = Date.now()
 
@@ -125,6 +115,17 @@ export function withAPI(
       })
     }
   }
+
+  if (options.flowType) {
+    return withRouteProtection(apiWrapper as any, {
+      flowType: options.flowType,
+      requireAuth: options.requireAuth,
+      requireOnboarding: options.requireOnboarding,
+      minRole: options.minRole
+    })
+  }
+
+  return apiWrapper
 }
 
 /**

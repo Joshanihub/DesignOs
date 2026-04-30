@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 // Using custom JWT authentication
-import { db } from '@/lib/user-sync'
+import { prisma as db } from '@/lib/prisma'
 
 // GET /api/ai/providers - List all providers
 export async function GET() {

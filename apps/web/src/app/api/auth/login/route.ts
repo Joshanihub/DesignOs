@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createAdminClient } from '@/utils/supabase/server'
-import { verifyPassword, isValidEmail, checkAuthRateLimit, getClientIP, generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint } from '@/lib/auth/auth-utils'
+import { TOTP } from 'otplib'
+
+const totp = new TOTP()
+import { verifyPassword, isValidEmail, checkAuthRateLimit, getClientIP, generateAccessToken, generateRefreshToken, hashToken, generateDeviceFingerprint, decrypt } from '@/lib/auth/auth-utils'
 import { COOKIE_CONFIG } from '@/lib/auth/auth-utils'
 
 const loginSchema = z.object({
@@ -53,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if user is locked due to too many failed attempts
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
+    if (user.locked_until && user.locked_until > new Date()) {
       return NextResponse.json(
         { error: 'Account temporarily locked due to too many failed attempts. Please try again later.' },
         { status: 423 }
@@ -61,7 +64,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if user uses local authentication
-    if (user.authProvider !== 'local' || !user.passwordHash) {
+    if (user.auth_provider !== 'local' || !user.password_hash) {
       return NextResponse.json(
         { error: 'This account uses social login. Please sign in with your social provider.' },
         { status: 400 }
@@ -69,15 +72,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify password
-    const isPasswordValid = await verifyPassword(validatedData.password, user.passwordHash)
+    const isPasswordValid = await verifyPassword(validatedData.password, user.password_hash)
 
     if (!isPasswordValid) {
       // Increment login attempts
       await supabase
         .from('users')
         .update({
-          loginattempts: user.loginattempts + 1,
-          lockeduntil: user.loginattempts + 1 >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : user.lockeduntil
+          login_attempts: user.login_attempts + 1,
+          locked_until: user.login_attempts + 1 >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : user.locked_until
         })
         .eq('id', user.id)
 
@@ -91,15 +94,38 @@ export async function POST(req: NextRequest) {
     await supabase
       .from('users')
       .update({
-        loginattempts: 0,
-        lockeduntil: null,
-        lastloginat: new Date()
+        login_attempts: 0,
+        locked_until: null,
+        last_login_at: new Date()
       })
       .eq('id', user.id)
 
+    // Check for 2FA
+    const { data: twoFactor } = await supabase
+      .from('two_factor_secrets')
+      .select('is_enabled, secret')
+      .eq('user_id', user.id)
+      .single()
+
+    if (twoFactor?.is_enabled) {
+      const code = body.code
+      if (!code) {
+        return NextResponse.json({ 
+          require2FA: true, 
+          message: 'Two-factor authentication required' 
+        }, { status: 200 })
+      }
+
+      const secret = await decrypt(twoFactor.secret)
+      const result = await totp.verify(String(code), { secret })
+      if (!result.valid) {
+        return NextResponse.json({ error: 'Invalid 2FA code' }, { status: 401 })
+      }
+    }
+
     // Generate JWT tokens
-    const accessToken = await generateAccessToken(user.uuid, user.email)
-    const refreshToken = await generateRefreshToken(user.uuid)
+    const accessToken = await generateAccessToken(user.id, user.email)
+    const refreshToken = await generateRefreshToken(user.id)
 
     // Create session record
     const deviceFingerprint = await generateDeviceFingerprint(req.headers.get('user-agent') || '', clientIP)
@@ -117,10 +143,19 @@ export async function POST(req: NextRequest) {
         expires_at: expiresAt
       })
 
+    // Log security event
+    await supabase.from('audit_logs').insert({
+      user_id: user.id,
+      action: 'LOGIN_SUCCESS',
+      resource_type: 'AUTH',
+      ip_address: clientIP,
+      details: { method: 'PASSWORD', mfa: !!twoFactor?.is_enabled },
+    })
+
     // Set secure HTTP-only cookies
     const response = NextResponse.json({
       user: {
-        id: user.uuid,
+        id: user.id,
         email: user.email,
         name: user.name,
         plan: user.plan,

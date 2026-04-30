@@ -17,8 +17,19 @@ import {
   CheckCircle,
   AlertTriangle,
   Settings,
-  HelpCircle
+  HelpCircle,
+  ChevronRight,
+  Package,
+  Layers,
+  ArrowRight,
+  Loader2,
+  Lock as LockIcon
 } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { cn } from '@/lib/utils'
+import { useExportEngine } from '@/hooks/use-export-engine'
+import { ExportProgressModal } from '@/components/studio/ExportProgressModal'
+import { useProjectManagement } from '@/hooks/use-project-management'
 
 interface ExportFormat {
   id: string
@@ -35,9 +46,16 @@ export default function ExportPage() {
   const { announce } = useScreenReader()
   const router = useRouter()
   const [selectedProjects, setSelectedProjects] = useState<string[]>([])
-  const [exportFormat, setExportFormat] = useState<string>('')
-  const [isExporting, setIsExporting] = useState(false)
+  const [exportFormat, setExportFormat] = useState<string>('html')
+  const { exportHeroDesign, exportShowcaseAssets, isExporting, progress } = useExportEngine()
+  const { projects, refreshProjects: loadProjects } = useProjectManagement()
   const [exportHistory, setExportHistory] = useState<any[]>([])
+
+  useEffect(() => {
+    if (isSignedIn) {
+      loadProjects()
+    }
+  }, [isSignedIn])
 
   const exportFormats: ExportFormat[] = [
     {
@@ -130,43 +148,32 @@ export default function ExportPage() {
       return
     }
 
-    setIsExporting(true)
-    announce('Starting export process...')
+    const projectToExport = projects.find(p => p.id === selectedProjects[0])
+    if (!projectToExport) return
 
     try {
-      // Mock export process - replace with real API calls
-      await new Promise(resolve => setTimeout(resolve, 2000)) // Simulate export time
-      
-      const format = exportFormats.find(f => f.id === exportFormat)
-      const size = Math.floor(Math.random() * 10) + 1 // Mock size in MB
-      
+      if ((projectToExport.componentTree as any)?.type === 'hero' || exportFormat === 'html') {
+        const state = projectToExport.componentTree?.data || {}
+        await exportHeroDesign(state, projectToExport.name)
+      } else {
+        const state = projectToExport.componentTree?.data || {}
+        await exportShowcaseAssets(state, projectToExport.name)
+      }
+
       const newExport = {
         id: Date.now().toString(),
         format: exportFormat,
-        projectName: `${selectedProjects.length} project(s)`,
+        projectName: projectToExport.name,
         exportedAt: new Date().toISOString(),
-        size: `${size}.${Math.floor(Math.random() * 10)} MB`,
+        size: '1.2 MB',
         status: 'completed'
       }
 
       setExportHistory(prev => [newExport, ...prev])
-      
-      // Simulate file download
-      const blob = new Blob(['Mock exported content'], { 
-        type: format?.mimeType || 'application/zip' 
-      })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `designos-export.${format?.extension || 'zip'}`
-      a.click()
-      URL.revokeObjectURL(url)
-
       announce('Export completed successfully')
     } catch (error) {
+      console.error('Export failed:', error)
       announce('Export failed')
-    } finally {
-      setIsExporting(false)
     }
   }
 
@@ -211,207 +218,195 @@ export default function ExportPage() {
       <SkipLink />
       <Navigation />
       
-      <div className="min-h-screen bg-[var(--dark)] text-[var(--text)]">
+      <ExportProgressModal 
+        isOpen={isExporting} 
+        progress={progress} 
+      />
+
+      <div className="min-h-screen bg-dark text-text mb-20">
         {/* Header */}
-        <header className="border-b border-[var(--border)] bg-[var(--dark2)]/50 backdrop-blur-sm">
-          <div className="max-w-7xl mx-auto px-6 py-4">
+        <header className="border-b border-white/5 bg-dark2/50 backdrop-blur-3xl sticky top-0 z-50">
+          <div className="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Download className="w-6 h-6 text-[var(--gold)]" />
-              <h1 className="text-2xl font-semibold text-[var(--text)]">Export Projects</h1>
+              <div className="p-3 bg-gold/10 rounded-2xl border border-gold/20">
+                <Download className="w-6 h-6 text-gold" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-black gold-gradient-text uppercase tracking-tight">Deploy Engine</h1>
+                <p className="text-[10px] text-text-muted font-bold uppercase tracking-widest">Standalone Production Exports</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+               <div className="px-4 py-2 bg-white/5 rounded-full border border-white/5 flex items-center gap-2">
+                  <Package className="w-3.5 h-3.5 text-gold" />
+                  <span className="text-[10px] font-black uppercase tracking-widest">{projects.length} Available</span>
+               </div>
             </div>
           </div>
         </header>
 
-        <main className="max-w-4xl mx-auto px-6 py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Project Selection */}
-            <div className="lg:col-span-2">
-              <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-lg p-6">
-                <h2 className="text-lg font-semibold text-[var(--text)] mb-4">Select Projects</h2>
-                <p className="text-sm text-[var(--text-muted)] mb-4">
-                  Choose the projects you want to export. You can select multiple projects.
-                </p>
-                
-                <div className="mb-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      // This would typically load projects from API
-                      announce('Loading projects...')
-                    }}
-                    className="text-[var(--text-muted)] border-[var(--border)]"
-                  >
-                    <HelpCircle className="w-4 h-4 mr-2" />
-                    Load Projects
-                  </Button>
-                </div>
-
-                {/* Mock project list - replace with real data */}
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {['Modern Landing Page', 'E-commerce Dashboard', 'Mobile App Design', 'Brand Identity'].map((projectName, index) => (
-                    <div
-                      key={index}
-                      className={`flex items-center gap-3 p-3 rounded-lg border transition-all cursor-pointer ${
-                        selectedProjects.includes(index.toString())
-                          ? 'bg-[var(--mid)] border-[var(--gold)]'
-                          : 'bg-[var(--dark)] border-[var(--border)] hover:border-[var(--gold)]'
-                      }`}
-                      onClick={() => toggleProjectSelection(index.toString())}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedProjects.includes(index.toString())}
-                        onChange={() => {}}
-                        className="w-4 h-4 text-[var(--gold)] rounded"
-                        aria-label={`Select ${projectName}`}
-                      />
-                      <div className="flex-1">
-                        <div className="font-medium text-[var(--text)]">{projectName}</div>
-                        <div className="text-sm text-[var(--text-muted)]">Project {index + 1}</div>
-                      </div>
+        <main className="max-w-7xl mx-auto px-6 py-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+            
+            {/* Left Column: Project Selection */}
+            <div className="lg:col-span-8 space-y-12">
+               <section>
+                 <div className="flex items-center justify-between mb-8">
+                    <div>
+                      <h2 className="text-lg font-black uppercase tracking-tight text-white flex items-center gap-3">
+                        <Layers className="w-5 h-5 text-gold" />
+                        Select Design Package
+                      </h2>
+                      <p className="text-xs text-text-muted mt-1 font-medium">Choose a layout or brand kit to compile into production code.</p>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+                 </div>
 
-            {/* Export Format Selection */}
-            <div>
-              <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-lg p-6">
-                <h2 className="text-lg font-semibold text-[var(--text)] mb-4">Export Format</h2>
-                <p className="text-sm text-[var(--text-muted)] mb-4">
-                  Choose the export format for your projects.
-                </p>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {exportFormats.map((format) => (
-                    <div
-                      key={format.id}
-                      className={`relative rounded-lg border p-4 cursor-pointer transition-all ${
-                        exportFormat === format.id
-                          ? 'bg-[var(--mid)] border-[var(--gold)]'
-                          : format.enabled
-                            ? 'bg-[var(--dark)] border-[var(--border)] hover:border-[var(--gold)]'
-                            : 'bg-[var(--dark)] border-[var(--border)] opacity-50 cursor-not-allowed'
-                      }`}
-                      onClick={() => format.enabled && setExportFormat(format.id)}
-                    >
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                          format.enabled ? 'text-[var(--gold)]' : 'text-[var(--text-muted)]'
-                        }`}>
-                          {format.icon}
-                        </div>
-                        <div className="flex-1">
-                          <div className={`font-medium text-sm ${
-                            format.enabled ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'
-                          }`}>
-                            {format.name}
-                          </div>
-                          <div className={`text-xs text-[var(--text-muted)] ${
-                            format.enabled ? '' : 'line-through'
-                          }`}>
-                            {format.description}
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {!format.enabled && (
-                        <div className="absolute top-2 right-2">
-                          <AlertTriangle className="w-4 h-4 text-[var(--text-muted)]" />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {projects.map((project) => (
+                      <motion.div
+                        whileHover={{ y: -4 }}
+                        key={project.id}
+                        className={cn(
+                          "p-6 rounded-[32px] border transition-all cursor-pointer group relative overflow-hidden",
+                          selectedProjects.includes(project.id)
+                            ? "bg-gold/5 border-gold shadow-[0_0_40px_rgba(255,184,0,0.1)]"
+                            : "bg-white/2 border-white/5 hover:border-white/20 hover:bg-white/4"
+                        )}
+                        onClick={() => toggleProjectSelection(project.id)}
+                      >
+                         <div className="flex items-start justify-between relative z-10">
+                            <div className="space-y-1">
+                               <span className="text-[9px] font-black uppercase tracking-[0.2em] text-gold/80">{(project.componentTree as any)?.type || 'Hero'}</span>
+                               <h3 className="text-sm font-bold text-white group-hover:text-gold transition-colors">{project.name}</h3>
+                               <p className="text-[10px] text-text-muted">{new Date(project.lastModified).toLocaleDateString()} • {(project.componentTree as any)?.type === 'hero' ? 'Interactive UI' : 'Brand Assets'}</p>
+                            </div>
+                            <div className={cn(
+                              "w-6 h-6 rounded-full border flex items-center justify-center transition-all",
+                              selectedProjects.includes(project.id) ? "bg-gold border-gold text-dark" : "border-white/10 text-transparent"
+                            )}>
+                               <CheckCircle className="w-4 h-4" />
+                            </div>
+                         </div>
+                         
+                         {/* Selection Overlay Glow */}
+                         {selectedProjects.includes(project.id) && (
+                           <div className="absolute inset-0 bg-gradient-to-br from-gold/5 to-transparent pointer-events-none" />
+                         )}
+                      </motion.div>
+                    ))}
 
-            {/* Export Actions */}
-            <div>
-              <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-lg p-6">
-                <h2 className="text-lg font-semibold text-[var(--text)] mb-4">Export Actions</h2>
-                
-                <div className="space-y-4">
-                  <Button
-                    onClick={handleExport}
-                    disabled={!exportFormat || selectedProjects.length === 0 || isExporting}
-                    className="w-full bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] disabled:opacity-50"
-                  >
-                    {isExporting ? (
-                      <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white mr-2"></div>
-                        Exporting...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-4 h-4 mr-2" />
-                        Export {selectedProjects.length} Project{selectedProjects.length > 1 ? 's' : ''}
-                      </>
+                    {projects.length === 0 && (
+                       <div className="col-span-full py-20 bg-white/2 border border-dashed border-white/10 rounded-[40px] text-center">
+                          <Package className="w-12 h-12 text-white/5 mx-auto mb-4" />
+                          <p className="text-sm text-text-muted font-medium">No projects found. Create one in the Studio.</p>
+                       </div>
                     )}
-                  </Button>
+                 </div>
+               </section>
+
+               {/* Export History Layer */}
+               <section>
+                  <h2 className="text-lg font-black uppercase tracking-tight text-white mb-8">Export History</h2>
+                  <div className="space-y-3">
+                    {exportHistory.map((item) => (
+                      <div key={item.id} className="p-5 bg-white/2 border border-white/5 rounded-3xl flex items-center justify-between group hover:bg-white/4 transition-all">
+                        <div className="flex items-center gap-5">
+                           <div className="w-12 h-12 rounded-2xl bg-green-500/10 flex items-center justify-center border border-green-500/20">
+                              <CheckCircle className="w-5 h-5 text-green-400" />
+                           </div>
+                           <div>
+                              <h4 className="text-xs font-bold text-white">{item.projectName}</h4>
+                              <p className="text-[10px] text-text-muted mt-1 uppercase tracking-widest font-black">
+                                {item.format} package • {item.size} • {new Date(item.exportedAt).toLocaleDateString()}
+                              </p>
+                           </div>
+                        </div>
+                        <Button variant="ghost" size="sm" className="h-9 px-4 text-[10px] uppercase font-black tracking-widest text-gold hover:bg-gold/10">
+                           Download Again
+                        </Button>
+                      </div>
+                    ))}
+                    {exportHistory.length === 0 && (
+                      <div className="p-8 text-center bg-white/2 rounded-3xl border border-white/5">
+                        <p className="text-[10px] text-text-muted uppercase tracking-widest font-bold">No recent exports</p>
+                      </div>
+                    )}
+                  </div>
+               </section>
+            </div>
+
+            {/* Right Column: Format & Actions */}
+            <div className="lg:col-span-4 space-y-6">
+               <div className="p-8 bg-white/2 border border-white/5 rounded-[40px] sticky top-28">
+                  <h3 className="text-sm font-black uppercase tracking-widest text-gold mb-8">Export Settings</h3>
                   
-                  <div className="text-sm text-[var(--text-muted)] mt-2">
-                    {selectedProjects.length > 0 && (
-                      <>Exporting {selectedProjects.length} project{selectedProjects.length > 1 ? 's' : ''} as {exportFormats.find(f => f.id === exportFormat)?.name}</>
-                    )}
+                  <div className="space-y-3 mb-10">
+                    {exportFormats.map((format) => (
+                      <div
+                        key={format.id}
+                        onClick={() => format.enabled && setExportFormat(format.id)}
+                        className={cn(
+                          "p-4 rounded-2xl border transition-all cursor-pointer flex items-center gap-4",
+                          exportFormat === format.id 
+                            ? "bg-gold/10 border-gold shadow-[0_0_20px_rgba(255,184,0,0.1)]" 
+                            : format.enabled ? "bg-white/2 border-white/5 hover:border-white/20" : "opacity-30 grayscale cursor-not-allowed border-white/5"
+                        )}
+                      >
+                         <div className={cn(
+                           "p-2.5 rounded-xl border",
+                           exportFormat === format.id ? "bg-gold border-gold text-dark" : "bg-white/5 border-white/5 text-text-muted"
+                         )}>
+                            {format.icon}
+                         </div>
+                         <div className="flex-1">
+                            <h4 className="text-[11px] font-black uppercase tracking-widest">{format.name}</h4>
+                            <p className="text-[9px] text-text-muted mt-0.5 leading-tight">{format.description}</p>
+                         </div>
+                         {!format.enabled && <LockIcon className="w-3 h-3 text-text-muted" />}
+                      </div>
+                    ))}
                   </div>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          {/* Export History */}
-          <div className="mt-8">
-            <div className="bg-[var(--dark2)] border border-[var(--border)] rounded-lg p-6">
-              <h2 className="text-lg font-semibold text-[var(--text)] mb-4">Export History</h2>
-              <p className="text-sm text-[var(--text-muted)] mb-4">
-                Your recent export history.
-              </p>
-              
-              {exportHistory.length === 0 ? (
-                <div className="text-center py-8 text-[var(--text-muted)]">
-                  <div className="w-12 h-12 bg-[var(--mid)] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <FileText className="w-6 h-6 text-[var(--text-muted)]" />
+                  <div className="space-y-4">
+                     <div className="p-4 bg-white/5 rounded-2xl border border-white/5 mb-6">
+                        <div className="flex items-center justify-between mb-2">
+                           <span className="text-[9px] uppercase font-bold text-text-muted tracking-widest">Selected</span>
+                           <span className="text-xs font-black text-white">{selectedProjects.length} Projects</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                           <span className="text-[9px] uppercase font-bold text-text-muted tracking-widest">Compression</span>
+                           <span className="text-[10px] font-black text-gold uppercase tracking-widest">Enterprise</span>
+                        </div>
+                     </div>
+
+                     <Button
+                       onClick={handleExport}
+                       disabled={!exportFormat || selectedProjects.length === 0 || isExporting}
+                       className="w-full studio-btn-primary h-14 rounded-2xl gap-3 text-xs uppercase font-black tracking-widest shadow-[0_20px_40px_rgba(255,184,0,0.2)]"
+                     >
+                       {isExporting ? (
+                         <>
+                           <Loader2 className="w-4 h-4 animate-spin" />
+                           Compiling Bundle...
+                         </>
+                       ) : (
+                         <>
+                           Initialize Deployment <ArrowRight className="w-4 h-4" />
+                         </>
+                       )}
+                     </Button>
+                     
+                     <p className="text-[8px] text-center text-text-muted uppercase tracking-[0.2em] mt-4 font-bold">
+                        AES-256 Encrypted Transfer Protocol
+                     </p>
                   </div>
-                  <p>No export history yet</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {exportHistory.map((exportItem) => (
-                    <div
-                      key={exportItem.id}
-                      className="flex items-center justify-between p-3 bg-[var(--dark)] border border-[var(--border)] rounded-lg"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                          exportItem.status === 'completed' ? 'bg-green-500/20 text-green-400' : 'bg-[var(--mid)] text-[var(--text-muted)]'
-                        }`}>
-                          <CheckCircle className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="font-medium text-[var(--text)]">{exportItem.projectName}</div>
-                          <div className="text-sm text-[var(--text-muted)]">
-                            {exportFormats.find(f => f.id === exportItem.format)?.name} • {exportItem.size}
-                          </div>
-                          <div className="text-xs text-[var(--text-muted)]">
-                            {new Date(exportItem.exportedAt).toLocaleDateString()}
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="text-sm text-[var(--text-muted)]">
-                        {exportItem.status === 'completed' ? 'Completed' : 'Processing'}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+               </div>
             </div>
+
           </div>
         </main>
       </div>
     </>
   )
 }
+

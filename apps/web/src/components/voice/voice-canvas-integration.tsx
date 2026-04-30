@@ -203,7 +203,7 @@ export default function VoiceCanvasIntegration({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="absolute bottom-full mb-2 left-0 right-0 p-2 bg-gold text-black rounded-lg text-xs font-medium shadow-lg"
+              className="absolute bottom-full mb-2 left-0 right-0 p-2 bg-[var(--gold)] text-[var(--dark)] rounded-lg text-xs font-medium shadow-lg"
             >
               {lastAction}
             </motion.div>
@@ -215,7 +215,7 @@ export default function VoiceCanvasIntegration({
           <div className={`w-3 h-3 rounded-full ${
             isConnected ? 'bg-green-500' : 'bg-red-500'
           }`} />
-          <span className="text-xs text-gray-600 dark:text-gray-400">
+          <span className="text-xs text-[var(--text-muted)]">
             {isConnected ? 'Connected' : 'Disconnected'}
           </span>
         </div>
@@ -226,15 +226,15 @@ export default function VoiceCanvasIntegration({
             height: isMinimized ? 'auto' : 'auto',
             scale: isMinimized ? 0.95 : 1
           }}
-          className="bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-600 overflow-hidden"
+          className="bg-[var(--dark2)] rounded-lg shadow-xl border border-[var(--border)] overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-600">
+          <div className="flex items-center justify-between p-3 border-b border-[var(--border)]">
             <div className="flex items-center space-x-2">
               <div className={`w-2 h-2 rounded-full ${
                 voiceIntegration.isConnected ? 'bg-green-500 animate-pulse' : 'bg-gray-400'
               }`} />
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+              <h3 className="text-sm font-semibold text-[var(--text)]">
                 Voice Canvas Control
               </h3>
             </div>
@@ -242,11 +242,11 @@ export default function VoiceCanvasIntegration({
             <div className="flex items-center space-x-1">
               <button
                 onClick={() => setIsMinimized(!isMinimized)}
-                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+                className="p-1 hover:bg-[var(--dark2)] dark:hover:bg-gray-700 rounded transition-colors"
                 aria-label={isMinimized ? 'Expand voice panel' : 'Minimize voice panel'}
               >
                 <svg 
-                  className="w-4 h-4 text-gray-600 dark:text-gray-400 transition-transform"
+                  className="w-4 h-4 text-[var(--text-muted)] transition-transform"
                   style={{ transform: isMinimized ? 'rotate(180deg)' : 'rotate(0deg)' }}
                   fill="none" 
                   stroke="currentColor" 
@@ -280,7 +280,7 @@ export default function VoiceCanvasIntegration({
           {isMinimized && (
             <div className="p-3">
               <div className="text-center">
-                <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                <div className="text-xs text-[var(--text-muted)] mb-2">
                   Voice Control {voiceIntegration.isEnabled ? 'Active' : 'Inactive'}
                 </div>
                 
@@ -288,8 +288,8 @@ export default function VoiceCanvasIntegration({
                   onClick={() => voiceIntegration.setEnabled(!voiceIntegration.isEnabled)}
                   className={`w-full px-3 py-2 rounded-md text-xs font-medium transition-colors ${
                     voiceIntegration.isEnabled
-                      ? 'bg-gold text-white hover:bg-gold/90'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300'
+                      ? 'bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)]'
+                      : 'bg-[var(--dark2)] text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300'
                   }`}
                 >
                   {voiceIntegration.isEnabled ? 'Disable' : 'Enable'} Voice
@@ -388,3 +388,4 @@ export function useVoiceCanvasIntegration(canvasRef: any) {
     disconnectCanvas
   }
 }
+

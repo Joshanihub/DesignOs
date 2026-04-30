@@ -435,3 +435,4 @@ export const PhysicsPresets = {
 
 // Individual physics components for specific use cases
 export { PhysicsBox, PhysicsSphere, PhysicsGround, PhysicsWall, SpringPhysics }
+

@@ -559,10 +559,19 @@ export const qualityCheckTool: AgentTool = {
   }
 };
 
+import { requestVisionSyncTool } from './vision';
+import { spatialTools } from './spatial';
+import { synthesisTools } from './synthesis';
+import { animationTools } from './animation';
+
 // Export all tools
 export const agentTools = {
   web_search: webSearchTool,
   screenshot_capture: screenshotTool,
+  request_visual_inspection: requestVisionSyncTool,
+  ...spatialTools,
+  ...synthesisTools,
+  ...animationTools,
   generate_image: imageGenerationTool,
   fetch_url: urlFetchTool,
   analyze_request: requestAnalysisTool,

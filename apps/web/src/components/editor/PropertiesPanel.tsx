@@ -697,3 +697,4 @@ export function PropertiesPanel({ canvas, selectedObjects, onPropertyChange }: P
     </div>
   )
 }
+

@@ -328,12 +328,12 @@ export default function GalleryPage() {
                           Featured
                         </span>
                       )}
-                      {item.trending && (
-                        <span className="px-2 py-1 bg-green-500 text-white text-xs font-medium rounded-md flex items-center">
-                          <TrendingUp className="w-3 h-3 mr-1" />
-                          Trending
-                        </span>
-                      )}
+                       {item.trending && (
+                         <span className="px-2 py-1 bg-emerald-950/40 text-emerald-400 text-xs font-medium rounded-md flex items-center border border-emerald-500/20 backdrop-blur-sm">
+                           <TrendingUp className="w-3 h-3 mr-1" />
+                           Trending
+                         </span>
+                       )}
                     </div>
 
                     {/* Hover Actions */}
@@ -455,12 +455,12 @@ export default function GalleryPage() {
                                 Featured
                               </span>
                             )}
-                            {item.trending && (
-                              <span className="px-2 py-1 bg-green-500 text-white text-xs font-medium rounded-md flex items-center">
-                                <TrendingUp className="w-3 h-3 mr-1" />
-                                Trending
-                              </span>
-                            )}
+                             {item.trending && (
+                               <span className="px-2 py-1 bg-emerald-950/40 text-emerald-400 text-xs font-medium rounded-md flex items-center border border-emerald-500/20">
+                                 <TrendingUp className="w-3 h-3 mr-1" />
+                                 Trending
+                               </span>
+                             )}
                           </div>
                         </div>
                         
@@ -586,3 +586,4 @@ export default function GalleryPage() {
     </div>
   )
 }
+

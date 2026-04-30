@@ -1,75 +1,54 @@
 import { NextRequest, NextResponse } from 'next/server'
-// Using custom JWT authentication
-// Using database directly
+import { SupabaseDB } from '@/lib/database/supabase-db'
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth'
+
 /**
  * GET /api/profile - Get current user's profile
- * Uses upstream authentication with direct data access
+ * Uses unified authentication with direct data access
  */
-export async function GET(request: NextRequest) {
+export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    // Authentication is handled upstream
-    // Get userId from custom JWT middleware
-    const userId = request.headers.get('x-user-id')
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    const { data: profile, error } = await SupabaseDB.db
+      .from('users')
+      .select('id, uuid, name, avatar, plan, createdat, updatedat')
+      .eq('id', userId)
+      .single();
+
+    if (error || !profile) {
+       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Mock implementation - remove Supabase dependency
-    const profile = {
-      id: 'mock-profile-id',
-      uuid: userId,
-      name: 'Mock User',
-      avatar_url: null,
-      plan: 'FREE',
-      created_at: new Date(),
-      updated_at: new Date()
-    }
-
-    return NextResponse.json({ profile })
+    return NextResponse.json({ profile });
   } catch (error) {
-    console.error('Error in GET /api/profile:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error in GET /api/profile:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});
 
-/**
- * PUT /api/profile - Update current user's profile
- * Uses upstream authentication with direct data access
- */
-export async function PUT(request: NextRequest) {
+export const PUT = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    // Authentication is handled upstream
-    // Get userId from custom JWT middleware
-    const userId = request.headers.get('x-user-id')
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    const body = await request.json();
+    const { name, avatar_url, plan } = body;
+
+    const result = await SupabaseDB.updateUserProfile(userId, {
+      name: name !== undefined ? name : undefined,
+    });
+
+    if (!result.success) {
+      return NextResponse.json({ error: result.error }, { status: 500 });
     }
 
-    const body = await request.json()
-    const { name, avatar_url, plan } = body
+    const updatedUser = result.data;
 
-    // Validate input
-    if (name && typeof name !== 'string') {
-      return NextResponse.json({ error: 'Invalid name' }, { status: 400 })
-    }
-
-    if (plan && !['FREE', 'PRO', 'TEAM', 'ENTERPRISE'].includes(plan)) {
-      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
-    }
-
-    // Mock implementation - remove Supabase dependency
-    const updatedProfile = {
-      id: 'mock-profile-id',
-      uuid: userId,
-      name: name || 'Mock User',
-      avatar_url: avatar_url || null,
-      plan: plan || 'FREE',
-      updated_at: new Date()
-    }
-
-    return NextResponse.json({ profile: updatedProfile })
+    return NextResponse.json({ profile: updatedUser });
   } catch (error) {
-    console.error('Error in PUT /api/profile:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    console.error('Error in PUT /api/profile:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

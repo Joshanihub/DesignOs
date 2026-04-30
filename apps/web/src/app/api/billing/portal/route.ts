@@ -1,28 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { createBillingPortalSession, isStripeConfigured } from '@/lib/stripe';
+import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth';
 
-export async function POST(request: NextRequest) {
+export const POST = withAuthRefresh(async (request: NextRequest, { user }: { user: AuthenticatedUser }) => {
+  const userId = user.id;
+
   try {
-    const userId = request.headers.get('x-user-id');
-    
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
     if (!isStripeConfigured) {
       return NextResponse.json({ error: 'Billing is not configured' }, { status: 501 });
     }
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user || !user.stripeCustomerId) {
+    const { data: userData, error } = await SupabaseDB.db
+      .from('users')
+      .select('stripecustomerid')
+      .eq('id', userId)
+      .single();
+
+    if (error) throw error;
+    if (!userData || !userData.stripecustomerid) {
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
     
     const session = await createBillingPortalSession(
-      user.stripeCustomerId,
+      userData.stripecustomerid,
       `${appUrl}/billing`
     );
 
@@ -31,4 +35,4 @@ export async function POST(request: NextRequest) {
     console.error('Portal creation error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-}
+});

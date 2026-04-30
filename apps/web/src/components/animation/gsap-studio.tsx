@@ -202,7 +202,7 @@ export const GSAPStudio: React.FC<GSAPStudioProps> = ({ className, children }) =
           <CardTitle>Preview</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="min-h-[200px] flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg p-8">
+          <div className="min-h-[200px] flex items-center justify-center bg-[var(--dark)] dark:bg-[var(--dark2)] rounded-lg p-8">
             <div
               ref={previewRef}
               className="text-2xl font-bold text-center"
@@ -220,7 +220,7 @@ export const GSAPStudio: React.FC<GSAPStudioProps> = ({ className, children }) =
           <CardTitle>Timeline</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-20 bg-gray-100 dark:bg-gray-800 rounded-lg relative overflow-hidden">
+          <div className="h-20 bg-[var(--dark2)] dark:bg-[var(--dark2)] rounded-lg relative overflow-hidden">
             <div className="absolute inset-0 flex items-center px-4">
               <div className="text-xs text-muted-foreground">
                 {isAnimating ? 'Animation playing...' : 'Ready to animate'}
@@ -343,3 +343,4 @@ export const StaggeredList: React.FC<{
     </div>
   );
 };
+

@@ -406,3 +406,4 @@ export function CanvasTools({ canvas, selectedTool, onToolSelect, selectedObject
     </div>
   )
 }
+

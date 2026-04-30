@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { handleWebhook, stripe } from '@/lib/stripe';
 
 export async function POST(request: NextRequest) {
@@ -18,10 +18,12 @@ export async function POST(request: NextRequest) {
       case 'checkout.session.completed': {
         const session = event.data.object as any;
         if (session.customer) {
-          await prisma.user.updateMany({
-            where: { stripeCustomerId: session.customer },
-            data: { stripeSubscriptionId: session.subscription }
-          });
+          const { error } = await SupabaseDB.db
+            .from('users')
+            .update({ stripe_subscription_id: session.subscription })
+            .eq('stripecustomerid', session.customer);
+          
+          if (error) console.error('Error updating user subscription:', error);
         }
         break;
       }
@@ -31,10 +33,12 @@ export async function POST(request: NextRequest) {
         const subscription = event.data.object as any;
         if (subscription.status === 'canceled') {
            // Provide grace period or instantly downgrade
-           await prisma.user.updateMany({
-            where: { stripeCustomerId: subscription.customer },
-            data: { stripeSubscriptionId: null }
-          });
+           const { error } = await SupabaseDB.db
+            .from('users')
+            .update({ stripe_subscription_id: null })
+            .eq('stripecustomerid', subscription.customer);
+
+          if (error) console.error('Error canceling user subscription:', error);
         }
         break;
       }

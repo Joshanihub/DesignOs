@@ -153,7 +153,7 @@ export default function MultiScreenPreview({
       >
         {/* Device Frame */}
         <div
-          className="bg-white dark:bg-gray-800 overflow-hidden"
+          className="bg-[var(--dark2)] overflow-hidden"
           style={{
             ...frameStyle,
             width: `${dimensions.width}px`,
@@ -170,9 +170,9 @@ export default function MultiScreenPreview({
                 
                 {/* Content Area */}
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2" />
-                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-5/6" />
+                  <div className="h-4 bg-[var(--dark2)] dark:bg-gray-700 rounded w-3/4" />
+                  <div className="h-4 bg-[var(--dark2)] dark:bg-gray-700 rounded w-1/2" />
+                  <div className="h-4 bg-[var(--dark2)] dark:bg-gray-700 rounded w-5/6" />
                 </div>
                 
                 {/* Footer */}
@@ -211,7 +211,7 @@ export default function MultiScreenPreview({
                   className={`p-1 rounded text-xs ${
                     isComparing 
                       ? 'bg-blue-500 text-white' 
-                      : 'bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600'
+                      : 'bg-[var(--dark2)] hover:bg-[var(--dark2)] dark:hover:bg-gray-600'
                   }`}
                   title={isComparing ? 'Remove from comparison' : 'Add to comparison'}
                 >
@@ -226,7 +226,7 @@ export default function MultiScreenPreview({
                     scale: Math.min(1, screen.scale + 0.1) 
                   })
                 }}
-                className="p-1 bg-white dark:bg-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-600"
+                className="p-1 bg-[var(--dark2)] rounded hover:bg-[var(--dark2)] dark:hover:bg-gray-600"
                 title="Zoom in"
               >
                 +
@@ -239,7 +239,7 @@ export default function MultiScreenPreview({
                     scale: Math.max(0.1, screen.scale - 0.1) 
                   })
                 }}
-                className="p-1 bg-white dark:bg-gray-700 rounded hover:bg-gray-100 dark:hover:bg-gray-600"
+                className="p-1 bg-[var(--dark2)] rounded hover:bg-[var(--dark2)] dark:hover:bg-gray-600"
                 title="Zoom out"
               >
                 -
@@ -279,7 +279,7 @@ export default function MultiScreenPreview({
               const prevIndex = currentIndex > 0 ? currentIndex - 1 : screens.length - 1
               handleScreenSelect(screens[prevIndex].id)
             }}
-            className="p-2 bg-white dark:bg-gray-800 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+            className="p-2 bg-[var(--dark2)] rounded-full shadow-lg hover:bg-[var(--dark2)] dark:hover:bg-gray-700"
           >
             ←
           </button>
@@ -290,7 +290,7 @@ export default function MultiScreenPreview({
               const nextIndex = currentIndex < screens.length - 1 ? currentIndex + 1 : 0
               handleScreenSelect(screens[nextIndex].id)
             }}
-            className="p-2 bg-white dark:bg-gray-800 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+            className="p-2 bg-[var(--dark2)] rounded-full shadow-lg hover:bg-[var(--dark2)] dark:hover:bg-gray-700"
           >
             →
           </button>
@@ -320,12 +320,12 @@ export default function MultiScreenPreview({
 
   if (screens.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 bg-gray-50 dark:bg-gray-900 rounded-lg">
+      <div className="flex items-center justify-center h-64 bg-[var(--dark)] dark:bg-gray-900 rounded-lg">
         <div className="text-center">
-          <div className="text-gray-500 dark:text-gray-400 mb-2">
+          <div className="text-[var(--text-muted)] mb-2">
             No screens to preview
           </div>
-          <div className="text-sm text-gray-400 dark:text-gray-500">
+          <div className="text-sm text-[var(--text-muted)] dark:text-[var(--text-muted)]">
             Generate or import screens to see them here
           </div>
         </div>
@@ -334,14 +334,14 @@ export default function MultiScreenPreview({
   }
 
   return (
-    <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-6">
+    <div className="bg-[var(--dark)] dark:bg-gray-900 rounded-lg p-6">
       {/* Controls Bar */}
       {showControls && (
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-4">
             {/* Layout Selector */}
             <div className="flex items-center space-x-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className="text-sm font-medium text-[var(--text-muted)]">
                 Layout:
               </label>
               <select
@@ -350,7 +350,7 @@ export default function MultiScreenPreview({
                   // Layout change would be handled by parent
                   announce(`Changed to ${e.target.value} layout`)
                 }}
-                className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded-md text-sm dark:bg-gray-700 dark:text-white"
+                className="px-3 py-1 border border-[var(--border)] rounded-md text-sm dark:bg-gray-700 dark:text-white"
               >
                 <option value="grid">Grid</option>
                 <option value="carousel">Carousel</option>
@@ -360,13 +360,13 @@ export default function MultiScreenPreview({
 
             {/* Viewport Mode */}
             <div className="flex items-center space-x-2">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className="text-sm font-medium text-[var(--text-muted)]">
                 View:
               </label>
               <select
                 value={viewportMode}
                 onChange={(e) => setViewportMode(e.target.value as any)}
-                className="px-3 py-1 border border-gray-300 dark:border-gray-600 rounded-md text-sm dark:bg-gray-700 dark:text-white"
+                className="px-3 py-1 border border-[var(--border)] rounded-md text-sm dark:bg-gray-700 dark:text-white"
               >
                 <option value="preview">Preview</option>
                 <option value="actual">Actual Size</option>
@@ -380,7 +380,7 @@ export default function MultiScreenPreview({
                 className={`px-3 py-1 rounded-md text-sm font-medium ${
                   comparisonMode
                     ? 'bg-blue-500 text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                    : 'bg-[var(--dark2)] dark:bg-gray-700 text-[var(--text-muted)]'
                 }`}
               >
                 {comparisonMode ? 'Comparing' : 'Compare'}
@@ -393,24 +393,24 @@ export default function MultiScreenPreview({
             <div className="flex items-center space-x-1">
               <button
                 onClick={zoomOut}
-                className="p-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                className="p-1 bg-[var(--dark2)] border border-[var(--border)] rounded hover:bg-[var(--dark2)] dark:hover:bg-gray-700"
                 title="Zoom out"
               >
                 −
               </button>
-              <span className="px-2 text-sm text-gray-700 dark:text-gray-300 min-w-[3rem] text-center">
+              <span className="px-2 text-sm text-[var(--text-muted)] min-w-[3rem] text-center">
                 {Math.round(currentScale * 100)}%
               </span>
               <button
                 onClick={zoomIn}
-                className="p-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                className="p-1 bg-[var(--dark2)] border border-[var(--border)] rounded hover:bg-[var(--dark2)] dark:hover:bg-gray-700"
                 title="Zoom in"
               >
                 +
               </button>
               <button
                 onClick={resetZoom}
-                className="p-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                className="p-1 bg-[var(--dark2)] border border-[var(--border)] rounded hover:bg-[var(--dark2)] dark:hover:bg-gray-700"
                 title="Reset zoom"
               >
                 ⟲
@@ -446,3 +446,4 @@ export default function MultiScreenPreview({
     </div>
   )
 }
+

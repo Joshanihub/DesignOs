@@ -1,0 +1,21 @@
+﻿src/orchestration/checkpointer.ts(14,14): error TS2654: Non-abstract class 'PrismaCheckpointer' is missing implementations for the following members of 'BaseCheckpointSaver<number>': 'getTuple', 'list'.
+src/orchestration/checkpointer.ts(46,3): error TS2416: Property 'get' in type 'PrismaCheckpointer' is not assignable to the same property in base type 'BaseCheckpointSaver<number>'.
+  Type '(config: any) => Checkpoint<string, string> | undefined' is not assignable to type '(config: RunnableConfig<Record<string, any>>) => Promise<Checkpoint<string, string> | undefined>'.
+    Type 'Checkpoint<string, string> | undefined' is not assignable to type 'Promise<Checkpoint<string, string> | undefined>'.
+      Type 'undefined' is not assignable to type 'Promise<Checkpoint<string, string> | undefined>'.
+src/orchestration/checkpointer.ts(70,3): error TS2416: Property 'put' in type 'PrismaCheckpointer' is not assignable to the same property in base type 'BaseCheckpointSaver<number>'.
+  Type '(config: any, checkpoint: Checkpoint<string, string>) => void' is not assignable to type '(config: RunnableConfig<Record<string, any>>, checkpoint: Checkpoint<string, string>, metadata: CheckpointMetadata, newVersions: ChannelVersions) => Promise<...>'.
+    Type 'void' is not assignable to type 'Promise<RunnableConfig<Record<string, any>>>'.
+src/orchestration/graph.ts(18,33): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '{ channels: { messages: { value: (x: BaseMessage[], y: BaseMessage[]) => BaseMessage<MessageStructure<MessageToolSet>, MessageType>[]; default: () => never[]; }; ... 14 more ...; thematic_brief: { ...; }; }; }' is not assignable to parameter of type 'StateGraphArgs<unknown>'.
+      Types of property 'channels' are incompatible.
+        Property '__root__' is missing in type '{ messages: { value: (x: BaseMessage[], y: BaseMessage[]) => BaseMessage<MessageStructure<MessageToolSet>, MessageType>[]; default: () => never[]; }; ... 14 more ...; thematic_brief: { ...; }; }' but required in type 'ChannelReducers<{ __root__: unknown; }>'.
+src/orchestration/graph.ts(29,24): error TS2345: Argument of type '"supervisor"' is not assignable to parameter of type '"__start__"'.
+src/orchestration/graph.ts(32,30): error TS2345: Argument of type '"supervisor"' is not assignable to parameter of type '"__start__"'.
+src/orchestration/graph.ts(42,18): error TS2345: Argument of type '"perception"' is not assignable to parameter of type '"__start__" | "__start__"[]'.
+src/orchestration/graph.ts(43,18): error TS2345: Argument of type '"dna"' is not assignable to parameter of type '"__start__" | "__start__"[]'.
+src/orchestration/graph.ts(44,18): error TS2345: Argument of type '"planner"' is not assignable to parameter of type '"__start__" | "__start__"[]'.
+src/orchestration/graph.ts(45,18): error TS2345: Argument of type '"executor"' is not assignable to parameter of type '"__start__" | "__start__"[]'.
+src/orchestration/graph.ts(46,18): error TS2345: Argument of type '"critic"' is not assignable to parameter of type '"__start__" | "__start__"[]'.
+src/orchestration/graph.ts(49,48): error TS2559: Type 'PrismaCheckpointer' has no properties in common with type '{ checkpointer?: boolean | BaseCheckpointSaver<number> | undefined; store?: BaseStore | undefined; cache?: BaseCache<unknown> | undefined; interruptBefore?: "__start__"[] | ... 1 more ... | undefined; interruptAfter?: "__start__"[] | ... 1 more ... | undefined; name?: string | undefined; description?: string | undef...'.

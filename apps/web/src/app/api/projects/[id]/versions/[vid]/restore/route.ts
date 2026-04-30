@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { rateLimit, getClientIp } from '@/lib/security';
 
 export async function POST(
@@ -17,43 +17,55 @@ export async function POST(
     const clientIp = getClientIp(request);
     await rateLimit(`project_version_restore:${userId}:${clientIp}`, 'API_DEFAULT');
 
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
-    if (!project || project.userId !== userId) {
+    const { data: project, error: projectError } = await SupabaseDB.db
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .single();
+
+    if (projectError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    const version = await prisma.projectVersion.findUnique({
-      where: { id: versionId }
-    });
+    const { data: version, error: versionError } = await SupabaseDB.db
+      .from('project_versions')
+      .select('*')
+      .eq('id', versionId)
+      .single();
 
-    if (!version || version.projectId !== projectId) {
+    if (versionError || !version || version.project_id !== projectId) {
       return NextResponse.json({ error: 'Version not found' }, { status: 404 });
     }
 
     // 1. Snapshot current state before restoring
-    await prisma.projectVersion.create({
-      data: {
-        projectId,
+    await SupabaseDB.db
+      .from('project_versions')
+      .insert({
+        project_id: projectId,
         name: `Auto-save before restoring ${version.name}`,
-        htmlContent: project.htmlContent || '',
-        cssContent: project.cssContent,
-        jsContent: project.jsContent,
-        componentTree: project.componentTree as any,
-        designTokens: project.designTokens as any
-      }
-    });
+        html_content: project.html_content || '',
+        css_content: project.css_content,
+        js_content: project.js_content,
+        component_tree: project.component_tree,
+        design_tokens: project.design_tokens,
+        created_by_id: userId
+      });
 
     // 2. Restore state from version
-    const updatedProject = await prisma.project.update({
-      where: { id: projectId },
-      data: {
-        htmlContent: version.htmlContent,
-        cssContent: version.cssContent,
-        jsContent: version.jsContent,
-        componentTree: version.componentTree as any,
-        designTokens: version.designTokens as any
-      }
-    });
+    const { data: updatedProject, error: updateError } = await SupabaseDB.db
+      .from('projects')
+      .update({
+        html_content: version.html_content,
+        css_content: version.css_content,
+        js_content: version.js_content,
+        component_tree: version.component_tree,
+        design_tokens: version.design_tokens
+      })
+      .eq('id', projectId)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
 
     return NextResponse.json({ success: true, project: updatedProject });
   } catch (error) {

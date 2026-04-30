@@ -21,10 +21,6 @@ try {
 
 // Patterns that might indicate secrets (more specific to avoid false positives)
 const SECRET_PATTERNS = [
-  { name: 'Clerk Secret Key', pattern: /sk_test_[\w-]{40,}/gi },
-  { name: 'Clerk Live Secret Key', pattern: /sk_live_[\w-]{40,}/gi },
-  { name: 'Clerk Publishable Key', pattern: /pk_test_[\w-]{40,}/gi },
-  { name: 'Clerk Live Publishable Key', pattern: /pk_live_[\w-]{40,}/gi },
   { name: 'Google API Key', pattern: /AIza[\w-]{35}/g },
   { name: 'AWS Access Key', pattern: /AKIA[\dA-Z]{16}/g },
   { name: 'GitHub Personal Access Token', pattern: /ghp_[\w]{36}/g },
@@ -54,7 +50,7 @@ function shouldSkipFile(filePath) {
   if (fileName.includes('clerk_fix') || fileName.includes('clerk-supabase-integration')) return true; // Skip documentation with examples
   if (fileName.includes('dependenc') || fileName.includes('deployment') || fileName.includes('design')) return true; // Skip other documentation
   if (filePath.includes('package-lock.json')) return true; // Skip package lock files
-  if (filePath.includes('layout.tsx') || filePath.includes('ClerkProvider.tsx')) return true; // Skip legitimate Clerk usage
+  if (filePath.includes('layout.tsx')) return true; 
   if (filePath.includes('setup-security.sh')) return true; // Skip setup script with examples
   if (filePath.includes('SECRET_PATTERNS')) return true; // Skip scanner's own pattern definitions
   

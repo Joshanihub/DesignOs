@@ -102,3 +102,4 @@ export const HotspotEditor: React.FC<HotspotEditorProps> = ({
     </div>
   );
 };
+

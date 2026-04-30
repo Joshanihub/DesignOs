@@ -264,7 +264,7 @@ export default function VoiceCommands() {
                       <motion.div
                         animate={{ scale: [1, 1.2, 1] }}
                         transition={{ duration: 1, repeat: Infinity }}
-                        className="w-2 h-2 bg-white rounded-full mr-2"
+                        className="w-2 h-2 bg-[var(--dark2)] rounded-full mr-2"
                       />
                       Stop
                     </span>
@@ -273,7 +273,7 @@ export default function VoiceCommands() {
                   )}
                 </motion.button>
               ) : (
-                <div className="px-4 py-2 bg-gray-300 text-gray-600 rounded-md font-medium">
+                <div className="px-4 py-2 bg-gray-300 text-[var(--text)] rounded-md font-medium">
                   Not Supported
                 </div>
               )}
@@ -305,7 +305,7 @@ export default function VoiceCommands() {
           
           {/* Available Commands */}
           <div className="space-y-3">
-            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <h3 className="text-sm font-medium text-[var(--text-muted)] mb-2">
               Available Commands:
             </h3>
             
@@ -316,21 +316,21 @@ export default function VoiceCommands() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => executeCommand(command.id)}
-                  className="p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md text-left hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                  className="p-3 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-md text-left hover:bg-[var(--dark2)] dark:hover:bg-gray-600 transition-colors"
                   aria-label={`Execute command: ${command.description}`}
                 >
                   <div className="flex items-start space-x-2">
                     <div className={`w-2 h-2 rounded-full mt-1 ${
-                      command.category === 'design' ? 'bg-gold' :
+                      command.category === 'design' ? 'bg-[var(--gold)]' :
                       command.category === 'navigation' ? 'bg-blue-500' :
                       command.category === 'editing' ? 'bg-red-500' :
                       'bg-green-500'
                     }`}></div>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                      <p className="text-sm font-medium text-[var(--text)]">
                         {command.command}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      <p className="text-xs text-[var(--text-muted)] mt-1">
                         {command.description}
                       </p>
                     </div>
@@ -345,20 +345,20 @@ export default function VoiceCommands() {
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
-              className="mt-4 p-3 bg-gold/10 dark:bg-gold/5 border border-gold/30 rounded-md"
+              className="mt-4 p-3 bg-[var(--gold)]/10 border border-[var(--gold)]/30 rounded-md"
             >
-              <p className="text-sm text-gold/80 dark:text-gold/60">
-                Listening: <span className="font-medium text-gold dark:text-gold/40">{transcript || '...'}</span>
+              <p className="text-sm text-[var(--gold)]/80">
+                Listening: <span className="font-medium text-[var(--gold)]">{transcript || '...'}</span>
               </p>
             </motion.div>
           )}
           
           {/* Instructions */}
-          <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md">
-            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <div className="mt-4 p-3 bg-[var(--dark)] dark:bg-gray-700 border border-[var(--border)] rounded-md">
+            <h4 className="text-sm font-medium text-[var(--text-muted)] mb-2">
               Voice Control Tips:
             </h4>
-            <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+            <ul className="text-xs text-[var(--text-muted)] space-y-1">
               <li>• Speak clearly and naturally</li>
               <li>• Use commands like "add component" or "delete"</li>
               <li>• Works best in quiet environments</li>
@@ -378,3 +378,4 @@ declare global {
     webkitSpeechRecognition: any
   }
 }
+

@@ -294,17 +294,17 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'high':
-      case 'must-have':
-        return 'bg-red-100 text-red-800 border-red-200'
-      case 'medium':
-      case 'should-have':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200'
-      case 'low':
-      case 'nice-to-have':
-        return 'bg-green-100 text-green-800 border-green-200'
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-200'
+       case 'high':
+       case 'must-have':
+         return 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+       case 'medium':
+       case 'should-have':
+         return 'bg-[var(--gold)]/10 text-[var(--gold)] border-[var(--gold)]/20'
+       case 'low':
+       case 'nice-to-have':
+         return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+       default:
+         return 'bg-[var(--dark2)] text-[var(--text-muted)] border-[var(--border)]'
     }
   }
 
@@ -322,7 +322,7 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Input Form */}
-        <Card>
+        <Card className="bg-[var(--dark1)] border-[var(--border)]">
           <CardHeader>
             <CardTitle>Project Information</CardTitle>
             <CardDescription>
@@ -570,8 +570,8 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
             <Button
               onClick={handleGenerate}
               disabled={isGenerating}
-              className="w-full"
-              size="lg"
+               className="w-full bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)] font-bold transition-all shadow-[0_0_15px_rgba(212,175,55,0.2)]"
+               size="lg"
             >
               {isGenerating ? 'Generating Brief...' : 'Generate Design Brief'}
             </Button>
@@ -581,7 +581,7 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
         {/* Generated Brief Output */}
         <div>
           {isGenerating ? (
-            <Card>
+            <Card className="bg-[var(--dark1)] border-[var(--border)]">
               <CardHeader>
                 <Skeleton className="h-6 w-3/4" />
                 <Skeleton className="h-4 w-1/2" />
@@ -595,7 +595,7 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
               </CardContent>
             </Card>
           ) : generatedBrief ? (
-            <Card>
+            <Card className="bg-[var(--dark1)] border-[var(--border)]">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2">
@@ -616,8 +616,8 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
                     size="sm" 
                     variant="default" 
                     disabled={isSaving}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                  >
+                     className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] font-bold transition-all shadow-[0_4px_12px_rgba(212,175,55,0.2)]"
+                   >
                     {isSaving ? 'Saving...' : (
                       <>
                         <Sparkles className="w-4 h-4 mr-2" />
@@ -922,3 +922,4 @@ ${generatedBrief.successMetrics.map(metric => `- ${metric.metric}: ${metric.targ
     </div>
   )
 }
+

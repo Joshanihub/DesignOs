@@ -699,7 +699,7 @@ export function EditorShell({ children, projectData, onSave, onExport }: EditorS
                 }}
               >
                 <div
-                  className="bg-white border border-[var(--border)] shadow-2xl transition-transform"
+                  className="bg-[var(--dark2)] border border-[var(--border)] shadow-2xl transition-transform"
                   style={{
                     width: `${currentDevice.width}px`,
                     height: `${currentDevice.height}px`,
@@ -860,3 +860,4 @@ export function EditorShell({ children, projectData, onSave, onExport }: EditorS
     </>
   )
 }
+

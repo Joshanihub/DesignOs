@@ -3,12 +3,14 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import { getEasing, EasingType } from '@/lib/animation/easing'
+import { Play, Pause, Plus, Trash2, Settings, ZoomIn, ZoomOut, Maximize2, Layers } from 'lucide-react'
 
 interface AnimationKeyframe {
   id: string
   time: number
   properties: Record<string, any>
-  easing: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out' | 'custom'
+  easing: EasingType
   label?: string
 }
 
@@ -216,58 +218,65 @@ export default function TimelineEditor({
   }, [fps])
 
   return (
-    <div className="bg-gray-900 text-white p-4 h-full flex flex-col">
+    <div className="bg-[var(--dark)] text-[var(--text)] p-6 h-full flex flex-col border-t border-[var(--border)] select-none">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center space-x-4">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center space-x-6">
           <button
             onClick={isPlaying ? onPause : onPlay}
-            className="w-10 h-10 bg-blue-600 hover:bg-blue-700 rounded-full flex items-center justify-center"
+            className="w-12 h-12 bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)] rounded-full flex items-center justify-center transition-all shadow-[0_0_15px_rgba(212,175,55,0.2)] hover:scale-105 active:scale-95"
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
-            {isPlaying ? '⏸️' : '▶️'}
+            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-1" />}
           </button>
           
-          <div className="text-sm font-mono">
-            {formatTime(currentTime)} / {formatTime(duration)}
+          <div className="flex flex-col">
+             <span className="text-[10px] uppercase font-black tracking-widest text-[var(--text-muted)] mb-0.5">Timecode</span>
+             <div className="text-xl font-mono tabular-nums text-[var(--gold)]">
+               {formatTime(currentTime)}
+             </div>
           </div>
           
-          <div className="flex items-center space-x-2">
+          <div className="h-10 w-px bg-[var(--border)] mx-2" />
+
+          <div className="flex items-center space-x-3 bg-[var(--dark1)] p-1 rounded-xl border border-[var(--border)]">
             <button
               onClick={() => setZoom(Math.max(0.1, zoom - 0.1))}
-              className="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm"
+              className="p-1.5 text-[var(--text-muted)] hover:text-[var(--gold)] transition-colors"
             >
-              -
+              <ZoomOut className="w-4 h-4" />
             </button>
-            <span className="text-sm">{Math.round(zoom * 100)}%</span>
+            <span className="text-[10px] font-bold w-12 text-center">{Math.round(zoom * 100)}%</span>
             <button
               onClick={() => setZoom(Math.min(5, zoom + 0.1))}
-              className="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-sm"
+              className="p-1.5 text-[var(--text-muted)] hover:text-[var(--gold)] transition-colors"
             >
-              +
+              <ZoomIn className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-3">
           <button
             onClick={addLayer}
-            className="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-sm"
+            className="px-4 py-2 bg-[var(--dark1)] hover:bg-[var(--mid)] text-[var(--text)] border border-[var(--border)] rounded-xl text-xs font-bold transition-all flex items-center gap-2"
           >
-            Add Layer
+            <Plus className="w-3.5 h-3.5" />
+            New Layer
           </button>
           
           <button
             onClick={() => setShowProperties(!showProperties)}
-            className={`px-3 py-1 rounded text-sm ${showProperties ? 'bg-blue-600' : 'bg-gray-700'}`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${showProperties ? 'bg-[var(--gold)] text-[var(--dark)] border-[var(--gold)]' : 'bg-[var(--dark1)] text-[var(--text)] border-[var(--border)]'}`}
           >
-            Properties
+            <Settings className="w-3.5 h-3.5" />
+            Config
           </button>
         </div>
       </div>
 
       {/* Timeline Ruler */}
-      <div className="relative h-8 bg-gray-800 border-b border-gray-700 mb-2">
+      <div className="relative h-8 bg-[var(--dark2)] border-b border-gray-700 mb-2">
         <div
           ref={timelineRef}
           className="relative h-full overflow-x-auto"
@@ -280,7 +289,7 @@ export default function TimelineEditor({
               className="absolute top-0 h-full border-l border-gray-600"
               style={{ left: `${timeToPixels(i)}px` }}
             >
-              <span className="text-xs text-gray-400 absolute -top-5 -left-2">
+              <span className="text-xs text-[var(--text-muted)] absolute -top-5 -left-2">
                 {i}s
               </span>
             </div>
@@ -318,7 +327,7 @@ export default function TimelineEditor({
           {/* Playhead */}
           <div
             ref={playheadRef}
-            className="absolute top-0 h-full w-0.5 bg-red-500 cursor-ew-resize z-10"
+            className="absolute top-0 h-full w-[2px] bg-[var(--gold)] cursor-ew-resize z-20"
             style={{ left: `${timeToPixels(currentTime)}px` }}
             onMouseDown={(e) => {
               setIsDragging(true)
@@ -326,7 +335,7 @@ export default function TimelineEditor({
               e.preventDefault()
             }}
           >
-            <div className="absolute -top-1 -left-2 w-5 h-5 bg-red-500 rounded-full" />
+            <div className="absolute -top-1 -left-[9px] w-5 h-5 bg-[var(--gold)] rounded-full border-2 border-[var(--dark)] shadow-lg" />
           </div>
         </div>
       </div>
@@ -337,13 +346,13 @@ export default function TimelineEditor({
           <div key={layer.id} className="mb-2">
             {/* Layer Header */}
             <div
-              className={`flex items-center px-2 py-1 cursor-pointer ${
-                selectedLayer === layer.id ? 'bg-gray-700' : 'bg-gray-800'
+              className={`flex items-center px-4 py-2 cursor-pointer transition-colors border-b border-[var(--border)]/10 ${
+                selectedLayer === layer.id ? 'bg-[var(--dark1)]' : 'bg-transparent hover:bg-[var(--dark1)]/50'
               }`}
               onClick={() => setSelectedLayer(layer.id === selectedLayer ? null : layer.id)}
             >
               <div
-                className="w-4 h-4 rounded mr-2"
+                className="w-3 h-3 rounded-full mr-3 shadow-md"
                 style={{ backgroundColor: layer.color }}
               />
               
@@ -388,7 +397,7 @@ export default function TimelineEditor({
 
             {/* Layer Tracks */}
             {selectedLayer === layer.id && (
-              <div className="bg-gray-800">
+              <div className="bg-[var(--dark2)]">
                 {layer.tracks.map(track => (
                   <div key={track.id} className="flex items-center h-8 border-t border-gray-700">
                     {/* Track Header */}
@@ -495,7 +504,7 @@ export default function TimelineEditor({
             
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Time</label>
+                <label className="block text-xs text-[var(--text-muted)] mb-1">Time</label>
                 <input
                   type="number"
                   value={(() => {
@@ -504,7 +513,7 @@ export default function TimelineEditor({
                     return keyframe?.time || 0
                   })()}
                   onChange={(e) => onKeyframeUpdate(selectedKeyframe, { time: parseFloat(e.target.value) })}
-                  className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
+                  className="w-full px-2 py-1 bg-[var(--dark2)] border border-gray-700 rounded text-sm"
                   step="0.01"
                   min="0"
                   max={duration}
@@ -512,7 +521,7 @@ export default function TimelineEditor({
               </div>
               
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Easing</label>
+                <label className="block text-xs text-[var(--text-muted)] mb-1">Easing</label>
                 <select
                   value={(() => {
                     const keyframe = layers.flatMap(l => l.tracks.flatMap(t => t.keyframes))
@@ -520,7 +529,7 @@ export default function TimelineEditor({
                     return keyframe?.easing || 'linear'
                   })()}
                   onChange={(e) => onKeyframeUpdate(selectedKeyframe, { easing: e.target.value as any })}
-                  className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
+                  className="w-full px-2 py-1 bg-[var(--dark2)] border border-gray-700 rounded text-sm"
                 >
                   <option value="linear">Linear</option>
                   <option value="ease-in">Ease In</option>
@@ -531,7 +540,7 @@ export default function TimelineEditor({
               </div>
               
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Label</label>
+                <label className="block text-xs text-[var(--text-muted)] mb-1">Label</label>
                 <input
                   type="text"
                   value={(() => {
@@ -540,7 +549,7 @@ export default function TimelineEditor({
                     return keyframe?.label || ''
                   })()}
                   onChange={(e) => onKeyframeUpdate(selectedKeyframe, { label: e.target.value })}
-                  className="w-full px-2 py-1 bg-gray-800 border border-gray-700 rounded text-sm"
+                  className="w-full px-2 py-1 bg-[var(--dark2)] border border-gray-700 rounded text-sm"
                   placeholder="Keyframe label"
                 />
               </div>
@@ -584,3 +593,4 @@ export default function TimelineEditor({
     </div>
   )
 }
+

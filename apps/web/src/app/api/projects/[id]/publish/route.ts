@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/security';
 
@@ -24,39 +24,48 @@ export async function POST(
     const clientIp = getClientIp(request);
     await rateLimit(`project_publish:${userId}:${clientIp}`, 'API_DEFAULT');
 
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
-    if (!project || project.userId !== userId) {
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id, published_slug, slug')
+      .eq('id', projectId)
+      .single();
+
+    if (fetchError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
     // Default slug logic if not set
-    const publishedSlug = project.publishedSlug || project.slug;
+    const publishedSlug = project.published_slug || project.slug;
 
     // Optional settings from body
     let updateData: any = {
-      isPublished: true,
-      publishedAt: new Date(),
-      publishedSlug,
+      is_published: true,
+      published_at: new Date().toISOString(),
+      published_slug: publishedSlug,
     };
 
     try {
       const body = await request.json();
       const settings = PublishSettingsSchema.parse(body);
-      if (settings.slug) updateData.publishedSlug = settings.slug;
-      if (settings.password) updateData.publishPassword = settings.password;
-      if (settings.isPasswordProtected !== undefined) updateData.isPasswordProtected = settings.isPasswordProtected;
+      if (settings.slug) updateData.published_slug = settings.slug;
+      if (settings.password) updateData.publish_password = settings.password;
+      if (settings.isPasswordProtected !== undefined) updateData.is_password_protected = settings.isPasswordProtected;
     } catch(e) {
       // Ignored if no body provided
     }
 
-    const updated = await prisma.project.update({
-      where: { id: projectId },
-      data: updateData
-    });
+    const { data: updated, error: updateError } = await SupabaseDB.db
+      .from('projects')
+      .update(updateData)
+      .eq('id', projectId)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
 
     return NextResponse.json({ 
       success: true, 
-      publishedUrl: `${process.env.NEXT_PUBLIC_APP_URL}/p/${updated.publishedSlug}`
+      publishedUrl: `${process.env.NEXT_PUBLIC_APP_URL}/p/${updated.published_slug}`
     });
   } catch (error) {
     console.error('Publish error:', error);
@@ -76,18 +85,25 @@ export async function DELETE(
 
     const { id: projectId } = await params;
 
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
-    if (!project || project.userId !== userId) {
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', projectId)
+      .single();
+
+    if (fetchError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    await prisma.project.update({
-      where: { id: projectId },
-      data: {
-        isPublished: false,
-        publishedAt: null
-      }
-    });
+    const { error: updateError } = await SupabaseDB.db
+      .from('projects')
+      .update({
+        is_published: false,
+        published_at: null
+      })
+      .eq('id', projectId);
+
+    if (updateError) throw updateError;
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -108,8 +124,13 @@ export async function PATCH(
 
     const { id: projectId } = await params;
 
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
-    if (!project || project.userId !== userId) {
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', projectId)
+      .single();
+
+    if (fetchError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
@@ -117,14 +138,18 @@ export async function PATCH(
     const validatedInput = PublishSettingsSchema.parse(body);
 
     const updateData: any = {};
-    if (validatedInput.slug) updateData.publishedSlug = validatedInput.slug;
-    if (validatedInput.password !== undefined) updateData.publishPassword = validatedInput.password;
-    if (validatedInput.isPasswordProtected !== undefined) updateData.isPasswordProtected = validatedInput.isPasswordProtected;
+    if (validatedInput.slug) updateData.published_slug = validatedInput.slug;
+    if (validatedInput.password !== undefined) updateData.publish_password = validatedInput.password;
+    if (validatedInput.isPasswordProtected !== undefined) updateData.is_password_protected = validatedInput.isPasswordProtected;
 
-    const updated = await prisma.project.update({
-      where: { id: projectId },
-      data: updateData
-    });
+    const { data: updated, error: updateError } = await SupabaseDB.db
+      .from('projects')
+      .update(updateData)
+      .eq('id', projectId)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
 
     return NextResponse.json({ success: true, project: updated });
   } catch (error) {

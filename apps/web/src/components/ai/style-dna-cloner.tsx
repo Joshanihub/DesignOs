@@ -54,13 +54,13 @@ export const StyleDNACloner: React.FC = () => {
   }
 
   return (
-    <Card className="bg-black/60 border-gold/20 backdrop-blur-2xl">
+    <Card className="bg-[var(--dark2)]/60 border-[var(--gold)]/20 backdrop-blur-2xl">
       <CardHeader>
-        <CardTitle className="text-lg font-bold flex items-center gap-2 text-white">
-          <Library className="w-5 h-5 text-gold" />
+        <CardTitle className="text-lg font-bold flex items-center gap-2 text-[var(--text)]">
+          <Library className="w-5 h-5 text-[var(--gold)]" />
           Style DNA Library
         </CardTitle>
-        <CardDescription className="text-white/40 text-xs">
+        <CardDescription className="text-[var(--text-muted)] text-xs">
           Adopt world-class visual fingerprints into your own profile
         </CardDescription>
       </CardHeader>
@@ -73,21 +73,21 @@ export const StyleDNACloner: React.FC = () => {
               whileHover={{ scale: 1.02 }}
               className={`p-3 rounded-xl border transition-all cursor-pointer ${
                 selectedId === style.id 
-                  ? 'bg-gold/10 border-gold shadow-[0_0_20px_rgba(255,215,0,0.1)]' 
-                  : 'bg-white/5 border-white/10 hover:border-white/20'
+                  ? 'bg-[var(--gold)]/10 border-[var(--gold)] shadow-[0_0_20px_rgba(212,175,55,0.1)]' 
+                  : 'bg-[var(--dark)]/50 border-[var(--border)] hover:border-[var(--gold)]/40'
               }`}
               onClick={() => setSelectedId(style.id)}
             >
               <div className="flex justify-between items-start">
                 <div className="space-y-1">
-                  <h4 className="text-sm font-bold text-white mb-1">{style.name}</h4>
-                  <p className="text-[10px] text-white/40 leading-relaxed">{style.description}</p>
+                  <h4 className="text-sm font-bold text-[var(--text)] mb-1">{style.name}</h4>
+                  <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">{style.description}</p>
                 </div>
-                {selectedId === style.id && <Check className="w-4 h-4 text-gold" />}
+                {selectedId === style.id && <Check className="w-4 h-4 text-[var(--gold)]" />}
               </div>
               <div className="flex gap-1.5 mt-3">
                 {style.tags.map(tag => (
-                  <span key={tag} className="px-1.5 py-0.5 rounded-sm bg-black/40 text-[8px] text-gold/60 font-mono border border-gold/10">
+                  <span key={tag} className="px-1.5 py-0.5 rounded-sm bg-[var(--dark)]/60 text-[8px] text-[var(--gold)]/60 font-mono border border-[var(--gold)]/10">
                     {tag}
                   </span>
                 ))}
@@ -101,7 +101,7 @@ export const StyleDNACloner: React.FC = () => {
             <button 
               onClick={() => setCloneMode('merge')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-[10px] font-bold transition-all ${
-                cloneMode === 'merge' ? 'bg-gold/20 text-gold border border-gold/30' : 'bg-white/5 text-white/40 border border-white/10'
+                cloneMode === 'merge' ? 'bg-[var(--gold)]/20 text-[var(--gold)] border border-[var(--gold)]/30' : 'bg-[var(--dark)]/50 text-[var(--text-muted)] border border-[var(--border)]'
               }`}
             >
               <Merge className="w-3 h-3" />
@@ -110,7 +110,7 @@ export const StyleDNACloner: React.FC = () => {
             <button 
               onClick={() => setCloneMode('replace')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-[10px] font-bold transition-all ${
-                cloneMode === 'replace' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-white/5 text-white/40 border border-white/10'
+                cloneMode === 'replace' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-[var(--dark)]/50 text-[var(--text-muted)] border border-[var(--border)]'
               }`}
             >
               <Replace className="w-3 h-3" />
@@ -126,7 +126,7 @@ export const StyleDNACloner: React.FC = () => {
         <button
           disabled={!selectedId || isLearning}
           onClick={handleClone}
-          className="w-full py-3 rounded-xl bg-gold text-black font-bold text-xs hover:bg-gold/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[0_4px_15px_rgba(255,215,0,0.3)] shadow-gold/20 uppercase tracking-widest flex items-center justify-center gap-2"
+          className="w-full py-3 rounded-xl bg-[var(--gold)] text-[var(--dark)] font-bold text-xs hover:bg-[var(--gold-light)] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[0_4px_15px_rgba(212,175,55,0.3)] uppercase tracking-widest flex items-center justify-center gap-2"
         >
           {isLearning ? (
             <>
@@ -144,3 +144,4 @@ export const StyleDNACloner: React.FC = () => {
     </Card>
   )
 }
+

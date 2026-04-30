@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PrismaClient } from '@prisma/client'
+import { SupabaseDB } from '@/lib/database/supabase-db'
 import { z } from 'zod'
 import { compileEmailBlocksToHTML } from '@/lib/email-compiler'
 
-// Initialize Prisma
-const prisma = new PrismaClient()
+// Supabase connection handled by SupabaseDB
 
 // Schema definitions for incoming data structure
 const StyleSchema = z.object({
@@ -56,18 +55,24 @@ export async function POST(request: NextRequest) {
     // Upsert into Supabase `Project` schema natively
     let project;
     if (validated.projectId && validated.projectId !== 'undefined') {
-       project = await prisma.project.update({
-         where: { id: validated.projectId },
-         data: {
+       const { data: updated, error } = await SupabaseDB.db
+         .from('projects')
+         .update({
            name: validated.name,
-           componentTree: validated.blocks as any,
-           htmlContent: compiledHTML,
-           updatedAt: new Date()
-         }
-       })
+           component_tree: validated.blocks as any,
+           html_content: compiledHTML,
+           updated_at: new Date().toISOString()
+         })
+         .eq('id', validated.projectId)
+         .select()
+         .single();
+       
+       if (error) throw error;
+       project = updated;
     } else {
-      project = await prisma.project.create({
-        data: {
+      const { data: created, error } = await SupabaseDB.db
+        .from('projects')
+        .insert({
           name: validated.name,
           slug: slug,
           description: validated.description || 'Email Template generated from Visual Builder',
@@ -76,11 +81,15 @@ export async function POST(request: NextRequest) {
             projectType: 'email_template',
             clientCompatible: true
           },
-          componentTree: validated.blocks as any,
-          htmlContent: compiledHTML,
-          userId: userId,
-        }
-      })
+          component_tree: validated.blocks as any,
+          html_content: compiledHTML,
+          user_id: userId,
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      project = created;
     }
 
     return NextResponse.json({

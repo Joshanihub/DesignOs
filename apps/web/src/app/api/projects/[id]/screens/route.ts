@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { SupabaseDB } from '@/lib/database/supabase-db';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/security';
 
@@ -21,18 +21,23 @@ export async function GET(
 
     const { id: projectId } = await params;
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId }
-    });
+    const { data: project, error: projectError } = await SupabaseDB.db
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .single();
 
-    if (!project || project.userId !== userId) {
+    if (projectError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    const screens = await prisma.projectScreen.findMany({
-      where: { projectId },
-      orderBy: { screenOrder: 'asc' }
-    });
+    const { data: screens, error: screensError } = await SupabaseDB.db
+      .from('project_screens')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('screen_order', { ascending: true });
+
+    if (screensError) throw screensError;
 
     return NextResponse.json({ screens, project });
   } catch (error) {
@@ -56,33 +61,42 @@ export async function POST(
     const clientIp = getClientIp(request);
     await rateLimit(`project_screen_create:${userId}:${clientIp}`, 'API_DEFAULT');
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId }
-    });
+    const { data: project, error: projectError } = await SupabaseDB.db
+      .from('projects')
+      .select('user_id')
+      .eq('id', projectId)
+      .single();
 
-    if (!project || project.userId !== userId) {
+    if (projectError || !project || project.user_id !== userId) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
     const body = await request.json();
     const validatedInput = CreateScreenSchema.parse(body);
 
-    const maxOrderScreen = await prisma.projectScreen.findFirst({
-      where: { projectId },
-      orderBy: { screenOrder: 'desc' }
-    });
+    const { data: maxOrderScreen } = await SupabaseDB.db
+      .from('project_screens')
+      .select('screen_order')
+      .eq('project_id', projectId)
+      .order('screen_order', { ascending: false })
+      .limit(1)
+      .single();
 
-    const newOrder = maxOrderScreen ? maxOrderScreen.screenOrder + 1 : 0;
+    const newOrder = maxOrderScreen ? maxOrderScreen.screen_order + 1 : 0;
 
-    const screen = await prisma.projectScreen.create({
-      data: {
-        projectId,
+    const { data: screen, error: createError } = await SupabaseDB.db
+      .from('project_screens')
+      .insert({
+        project_id: projectId,
         name: validatedInput.name,
-        htmlContent: validatedInput.htmlContent,
-        canvasPosition: validatedInput.canvasPosition,
-        screenOrder: newOrder
-      }
-    });
+        html_content: validatedInput.htmlContent,
+        canvas_position: validatedInput.canvasPosition,
+        screen_order: newOrder
+      })
+      .select()
+      .single();
+
+    if (createError) throw createError;
 
     return NextResponse.json({ screen }, { status: 201 });
   } catch (error) {

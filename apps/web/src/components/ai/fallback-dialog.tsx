@@ -72,7 +72,7 @@ export function FallbackDialog({
         return <AlertTriangle className="h-5 w-5 text-red-500" />
       case 'network_error':
       case 'timeout':
-        return <RefreshCw className="h-5 w-5 text-blue-500" />
+        return <RefreshCw className="h-5 w-5 text-[var(--gold)]" />
       default:
         return <AlertTriangle className="h-5 w-5 text-orange-500" />
     }
@@ -124,7 +124,7 @@ export function FallbackDialog({
             </Button>
             
             {showDetails && (
-              <div className="mt-2 p-3 bg-gray-50 rounded-lg text-sm">
+              <div className="mt-2 p-3 bg-[var(--dark)] rounded-lg text-sm">
                 <div className="space-y-1">
                   <div><strong>Error Type:</strong> {error.type}</div>
                   <div><strong>Message:</strong> {error.message}</div>
@@ -139,7 +139,7 @@ export function FallbackDialog({
           {/* Recommended Action */}
           <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
             <div className="flex items-start gap-3">
-              <Shield className="h-5 w-5 text-blue-600 mt-0.5" />
+              <Shield className="h-5 w-5 text-[var(--gold)] mt-0.5" />
               <div>
                 <h4 className="font-medium text-blue-900">Recommended Action</h4>
                 <p className="text-sm text-blue-700 mt-1">
@@ -199,7 +199,7 @@ export function FallbackDialog({
               )}
 
               <Button 
-                onClick={() => window.open('/settings/ai-providers', '_blank')}
+                onClick={() => window.open('/settings', '_blank')}
                 variant="ghost"
                 size="sm"
               >
@@ -211,7 +211,7 @@ export function FallbackDialog({
 
           {/* Help Section */}
           <div className="pt-4 border-t">
-            <div className="text-sm text-gray-600 space-y-2">
+            <div className="text-sm text-[var(--text)] space-y-2">
               <div className="flex items-center gap-2">
                 <ExternalLink className="h-4 w-4" />
                 <span>
@@ -242,12 +242,12 @@ export function FallbackDialog({
             <div className="flex items-center gap-4 text-sm">
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                <span className="text-gray-600">Provider Status: Failed</span>
+                <span className="text-[var(--text)]">Provider Status: Failed</span>
               </div>
               {userHasKeys && (
                 <div className="flex items-center gap-1">
                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <span className="text-gray-600">Personal Keys: Available</span>
+                  <span className="text-[var(--text)]">Personal Keys: Available</span>
                 </div>
               )}
             </div>
@@ -261,3 +261,4 @@ export function FallbackDialog({
     </Dialog>
   )
 }
+

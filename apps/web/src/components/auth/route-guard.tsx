@@ -69,3 +69,4 @@ export function RouteGuard({ children, requireOnboarding = true }: RouteGuardPro
 
   return <>{children}</>
 }
+

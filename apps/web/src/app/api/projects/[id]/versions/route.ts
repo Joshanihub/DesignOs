@@ -1,84 +1,72 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { z } from 'zod';
-import { rateLimit, getClientIp } from '@/lib/security';
+import { NextRequest, NextResponse } from 'next/server'
+import { SupabaseDB } from '@/lib/database/supabase-db'
+import { requireAuth } from '@/lib/auth/server-auth'
 
-const CreateVersionSchema = z.object({
-  name: z.string().min(1).max(100),
-  description: z.string().optional()
-});
-
-export async function GET(
-  request: NextRequest,
+export async function POST(
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const session = await requireAuth(req)
+    const { id: projectId } = await params
+    const body = await req.json()
+    const { name, htmlContent, cssContent, componentTree, designTokens, thumbnail } = body
+
+    // Verify project ownership
+    const { data: project, error: fetchError } = await SupabaseDB.db
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .single();
+
+    if (fetchError || !project || project.user_id !== session.userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id: projectId } = await params;
+    // Create version
+    const { data: version, error: createError } = await SupabaseDB.db
+      .from('project_versions')
+      .insert({
+        project_id: projectId,
+        name: name || `Version ${new Date().toLocaleString()}`,
+        html_content: htmlContent || project.html_content || '',
+        css_content: cssContent || project.css_content,
+        component_tree: componentTree || project.component_tree,
+        design_tokens: designTokens || project.design_tokens,
+        thumbnail: thumbnail || project.thumbnail,
+        created_by_id: session.userId
+      })
+      .select()
+      .single();
 
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
-    if (!project || project.userId !== userId) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-    }
+    if (createError) throw createError;
 
-    const versions = await prisma.projectVersion.findMany({
-      where: { projectId },
-      orderBy: { createdAt: 'desc' }
-    });
-
-    return NextResponse.json({ versions });
+    return NextResponse.json(version)
   } catch (error) {
-    console.error('Versions list error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error saving version:', error)
+    return NextResponse.json({ error: 'Failed to save version' }, { status: 500 })
   }
 }
 
-export async function POST(
-  request: NextRequest,
+export async function GET(
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const session = await requireAuth(req)
+    const { id: projectId } = await params
 
-    const { id: projectId } = await params;
+    const { data: versions, error: versionsError } = await SupabaseDB.db
+      .from('project_versions')
+      .select('*, creator:users(name, avatar)')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false });
 
-    const clientIp = getClientIp(request);
-    await rateLimit(`project_version_create:${userId}:${clientIp}`, 'API_DEFAULT');
+    if (versionsError) throw versionsError;
 
-    const project = await prisma.project.findUnique({ where: { id: projectId } });
-    if (!project || project.userId !== userId) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-    }
-
-    const body = await request.json();
-    const validatedInput = CreateVersionSchema.parse(body);
-
-    const version = await prisma.projectVersion.create({
-      data: {
-        projectId,
-        name: validatedInput.name,
-        description: validatedInput.description,
-        htmlContent: project.htmlContent || '',
-        cssContent: project.cssContent,
-        jsContent: project.jsContent,
-        componentTree: project.componentTree as any,
-        designTokens: project.designTokens as any
-      }
-    });
-
-    return NextResponse.json({ version }, { status: 201 });
+    return NextResponse.json(versions)
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation error', details: error.issues }, { status: 400 });
-    }
-    console.error('Create version error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error fetching versions:', error)
+    return NextResponse.json({ error: 'Failed to fetch versions' }, { status: 500 })
   }
 }
