@@ -85,79 +85,62 @@ export async function checkDatabaseHealth() {
 
   try {
     // Dynamic import with fallback for build environments
-    let createServerClient
+    let createServerClientFn: any;
+    
     try {
-      const supabaseModule = await import('@designos/supabase')
-      createServerClient = supabaseModule.createServerClient
+      const supabaseModule = await import('@designos/supabase/index-server');
+      createServerClientFn = supabaseModule.createServerClient;
     } catch (importError) {
-      // Fallback to direct Supabase import if package not available
-      const { createServerClient: createDirectServerClient } = await import('@supabase/ssr')
-      const { cookies } = await import('next/headers')
-      const cookieStore = await cookies()
+      // Fallback to direct Supabase import if package not available or resolving incorrectly
+      const { createServerClient } = await import('@supabase/ssr');
+      const { cookies } = await import('next/headers');
+      const cookieStore = await cookies();
       
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
       
       if (!supabaseUrl || !supabaseKey) {
         return { 
           status: 'unhealthy', 
           error: 'Missing Supabase environment variables',
           timestamp: new Date().toISOString()
-        }
+        };
       }
       
-      const supabase = createDirectServerClient(supabaseUrl, supabaseKey, {
+      const supabase = createServerClient(supabaseUrl, supabaseKey, {
         cookies: {
-          getAll() {
-            return cookieStore.getAll()
-          },
+          getAll() { return cookieStore.getAll(); },
           setAll(cookiesToSet: any[]) {
             try {
-              cookiesToSet.forEach(({ name, value, options }: any) => cookieStore.set(name, value, options))
-            } catch {
-              // The `setAll` method was called from a Server Component.
-              // This can be ignored if you have middleware refreshing
-              // user sessions.
-            }
+              cookiesToSet.forEach(({ name, value, options }: any) => cookieStore.set(name, value, options));
+            } catch { /* ignore */ }
           },
         },
-      })
+      });
       
-      // Test connection with a simple query
-      const { error } = await supabase.from('users').select('count').limit(1)
-      
-      if (error) {
-        return { 
-          status: 'unhealthy', 
-          error: error.message,
-          timestamp: new Date().toISOString()
-        }
-      }
-      
-      return { status: 'healthy', timestamp: new Date().toISOString() }
+      const { error } = await supabase.from('users').select('count').limit(1);
+      return error ? { status: 'unhealthy', error: error.message, timestamp: new Date().toISOString() } 
+                   : { status: 'healthy', timestamp: new Date().toISOString() };
     }
     
-    const { cookies } = await import('next/headers')
-    const cookieStore = await cookies()
-    const supabase = createServerClient(cookieStore)
-    
-    // Test connection with a simple query
-    const { error } = await supabase.from('users').select('count').limit(1)
+    // Using the function from @designos/supabase/index-server
+    const supabase = await createServerClientFn();
+    const { error } = await supabase.from('users').select('count').limit(1);
     
     if (error) {
       return { 
         status: 'unhealthy', 
         error: error.message,
         timestamp: new Date().toISOString()
-      }
+      };
     }
     
-    return { status: 'healthy', timestamp: new Date().toISOString() }
+    return { status: 'healthy', timestamp: new Date().toISOString() };
   } catch (error) {
     return { 
       status: 'unhealthy', 
       error: error instanceof Error ? error.message : 'Unknown error',
       timestamp: new Date().toISOString()
-    }
+    };
   }
 }

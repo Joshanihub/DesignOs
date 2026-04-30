@@ -4,6 +4,16 @@
   "description": "DesignOS Supabase utilities",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./index-server": {
+      "types": "./dist/index-server.d.ts",
+      "default": "./dist/index-server.js"
+    }
+  },
   "scripts": {
     "build": "tsc && tsc --project tsconfig.esm.json",
     "dev": "tsc --watch && tsc --project tsconfig.esm.json --watch",
