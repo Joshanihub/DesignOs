@@ -47,6 +47,9 @@ model User {
   socialAccounts    SocialAccount[]
   organizations     OrganizationMember[]
   ownedOrganizations Organization[] @relation("OrganizationOwner")
+  archivalMemories  ArchivalMemory[]
+  recallMemories    RecallMemory[]
+  agentTasks        AgentTask[]
 
   @@map("users")
 }
@@ -479,6 +482,76 @@ model DataRequest {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("data_requests")
+}
+
+// Agent Hierarchical Memory System
+model ArchivalMemory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  key       String   @map("key")
+  value     Json     @map("value")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@map("archival_memory")
+}
+
+model RecallMemory {
+  id        String                 @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String                 @map("user_id")
+  content   String                 @map("content")
+  embedding Unsupported("vector")? @map("embedding")
+  createdAt DateTime               @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("recall_memory")
+}
+
+model ReasoningMemory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  sessionId String   @map("session_id")
+  step      String   @map("step")
+  reasoning String   @map("reasoning")
+  outcome   String?  @map("outcome")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("reasoning_memory")
+}
+
+model AgentTask {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId    String   @map("user_id")
+  input     Json     @map("input")
+  status    String   @default("PLANNING") @map("status")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps AgentTaskStep[]
+
+  @@map("agent_tasks")
+}
+
+model AgentTaskStep {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id")
+  taskId    String   @map("task_id")
+  agentName String   @map("agent_name")
+  status    String   @default("PENDING") @map("status")
+  input     Json     @map("input")
+  output    Json?    @map("output")
+  error     String?  @map("error")
+  startedAt DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  task AgentTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("agent_task_steps")
 }
 
 // Enums
