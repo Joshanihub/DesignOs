@@ -6,19 +6,30 @@ import { createHash, randomBytes } from 'crypto';
 // API_KEY_ENCRYPTION_KEY. If it changes between server restarts, previously
 // encrypted user API keys will become unreadable. Never use a random fallback.
 const RAW_KEY = process.env.API_KEY_ENCRYPTION_KEY;
-
-if (!RAW_KEY || RAW_KEY.length !== 64) {
-  throw new Error(
-    '[APIKeyCrypto] API_KEY_ENCRYPTION_KEY is missing or wrong length in .env.local. ' +
-    'It must be exactly 64 hex characters (32 bytes). ' +
-    'Generate one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"'
-  );
-}
-
 const ALGORITHM = 'aes-256-gcm';
 
 export class APIKeyCrypto {
-  private static readonly encryptionKey = Buffer.from(RAW_KEY as string, 'hex');
+  private static _encryptionKey: Buffer | null = null;
+
+  private static get encryptionKey(): Buffer {
+    if (this._encryptionKey) return this._encryptionKey;
+
+    if (!RAW_KEY || RAW_KEY.length !== 64) {
+      // If we are building, don't crash, just return a dummy key or throw only if used
+      if (process.env.NEXT_PHASE === 'phase-production-build') {
+        return Buffer.alloc(32);
+      }
+      
+      throw new Error(
+        '[APIKeyCrypto] API_KEY_ENCRYPTION_KEY is missing or wrong length in .env.local. ' +
+        'It must be exactly 64 hex characters (32 bytes). ' +
+        'Generate one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"'
+      );
+    }
+
+    this._encryptionKey = Buffer.from(RAW_KEY, 'hex');
+    return this._encryptionKey;
+  }
 
   // Encrypt API key for storage
   static encryptKey(key: string): { encrypted: string; iv: string; tag: string } {
