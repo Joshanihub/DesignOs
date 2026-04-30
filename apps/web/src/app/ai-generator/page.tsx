@@ -1241,9 +1241,9 @@ export default {
       <div className="pt-24 min-h-screen relative overflow-hidden bg-[var(--dark)] text-[var(--text)]" data-page="ai-generator" data-dashboard="false">
       {/* Design OS Theme Animated Glows */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-50 z-0">
-        <div className="absolute -top-[20%] -left-[10%] w-[60%] h-[60%] rounded-full bg-[var(--gold)]/10 blur-[130px] mix-blend-screen animate-pulse duration-[4000ms]"></div>
-        <div className="absolute top-[20%] -right-[10%] w-[50%] h-[50%] rounded-full bg-[var(--dark2)]/50 blur-[120px] mix-blend-screen animate-pulse duration-[5000ms] delay-700"></div>
-        <div className="absolute -bottom-[20%] left-[20%] w-[60%] h-[60%] rounded-full bg-[var(--gold-light)]/5 blur-[140px] mix-blend-screen animate-pulse duration-[6000ms] delay-300"></div>
+        <div className="absolute -top-[20%] -left-[10%] w-[60%] h-[60%] rounded-full bg-[var(--gold)]/10 blur-[130px] mix-blend-screen animate-pulse" style={{ animationDuration: '4000ms' }}></div>
+        <div className="absolute top-[20%] -right-[10%] w-[50%] h-[50%] rounded-full bg-[var(--dark2)]/50 blur-[120px] mix-blend-screen animate-pulse" style={{ animationDuration: '5000ms', animationDelay: '700ms' }}></div>
+        <div className="absolute -bottom-[20%] left-[20%] w-[60%] h-[60%] rounded-full bg-[var(--gold-light)]/5 blur-[140px] mix-blend-screen animate-pulse" style={{ animationDuration: '6000ms', animationDelay: '300ms' }}></div>
       </div>
       
       {/* Skip Navigation Link */}

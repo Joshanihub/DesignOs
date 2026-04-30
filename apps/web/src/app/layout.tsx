@@ -4,8 +4,8 @@ import { Toaster } from '@/components/ui/toaster'
 import { ChunkErrorHandler } from '@/components/chunk-error-handler'
 import { NavigationRequestCanceller } from '@/components/navigation-request-canceller'
 import { GlobalLoadingIndicator } from '@/components/loading/global-loading-indicator'
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { Analytics } from "@vercel/analytics/react"
+import { SpeedInsights } from "@vercel/speed-insights/react"
 import { AuthProvider } from '@/components/providers/auth-provider'
 import { ShortcutProvider } from '@/components/providers/shortcut-provider'
 import { NotificationProvider } from '@/components/providers/notification-provider'
