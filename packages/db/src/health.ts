@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client'
+// Database health check utility for Supabase
 
 // Skip database initialization during build
 const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build' || 

@@ -58,14 +58,7 @@ export const safeDb = {
   }
 }
 
-console.log('Supabase Framework check:', { 
-  isBuildTime, 
-  NEXT_PHASE: process.env.NEXT_PHASE, 
-  DISABLE_DB: process.env.DISABLE_DB, 
-  NODE_ENV: process.env.NODE_ENV, 
-  SUPABASE_URL: !!process.env.NEXT_PUBLIC_SUPABASE_URL, 
-  PUBLISHABLE_KEY: !!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-})
+// Supabase Framework configuration check
 
 // Note: All database operations should use Supabase framework helpers:
 // - Server: import { createClient } from '@/utils/supabase/server'
