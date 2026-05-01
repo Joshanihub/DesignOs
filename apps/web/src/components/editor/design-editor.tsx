@@ -54,6 +54,8 @@ import {
   Pause
 } from 'lucide-react'
 
+import { UnsplashSearchDialog } from '@/components/common/unsplash-search-dialog'
+
 interface DesignEditorProps {
   projectId: string
 }
@@ -97,6 +99,35 @@ export function DesignEditor({ projectId }: DesignEditorProps) {
   const [history, setHistory] = useState<string[]>([])
   const [historyIndex, setHistoryIndex] = useState(-1)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [showUnsplashDialog, setShowUnsplashDialog] = useState(false)
+
+  const handleAddUnsplashImage = (image: { url: string; author: string }) => {
+    if (!canvas) return
+    
+    fabric.Image.fromURL(image.url, { crossOrigin: 'anonymous' }).then((img: fabric.Image) => {
+      // Scale to fit canvas if too large
+      const maxWidth = canvas.width! * 0.8
+      const maxHeight = canvas.height! * 0.8
+      
+      if (img.width! > maxWidth || img.height! > maxHeight) {
+        const scale = Math.min(maxWidth / img.width!, maxHeight / img.height!)
+        img.scale(scale)
+      }
+      
+      img.set({
+        left: 50,
+        top: 50,
+        id: `img-${Date.now()}`,
+        name: `Unsplash by ${image.author}`
+      })
+      
+      canvas.add(img)
+      canvas.setActiveObject(img)
+      canvas.renderAll()
+      setShowUnsplashDialog(false)
+      announce(`Image by ${image.author} added to canvas`)
+    })
+  }
 
   // Initialize canvas
   useEffect(() => {
@@ -835,11 +866,18 @@ export function DesignEditor({ projectId }: DesignEditorProps) {
       <div className="relative w-full h-full bg-[var(--dark)] flex">
         {/* Left Tools Panel */}
         <div className="w-16 bg-[var(--dark2)] border-r border-[var(--border)]">
-          <CanvasTools
-            canvas={canvas}
-            selectedTool={selectedTool}
+          <CanvasTools 
+            canvas={canvas} 
+            selectedTool={selectedTool} 
             onToolSelect={setSelectedTool}
             selectedObjects={canvas?.getActiveObjects() || []}
+            onUnsplashOpen={() => setShowUnsplashDialog(true)}
+          />
+
+          <UnsplashSearchDialog 
+            isOpen={showUnsplashDialog}
+            onClose={() => setShowUnsplashDialog(false)}
+            onSelect={handleAddUnsplashImage}
           />
         </div>
         

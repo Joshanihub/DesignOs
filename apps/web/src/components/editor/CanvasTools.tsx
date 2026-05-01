@@ -50,9 +50,10 @@ interface CanvasToolsProps {
   selectedTool: string
   onToolSelect: (tool: string) => void
   selectedObjects: fabric.Object[]
+  onUnsplashOpen?: () => void
 }
 
-export function CanvasTools({ canvas, selectedTool, onToolSelect, selectedObjects }: CanvasToolsProps) {
+export function CanvasTools({ canvas, selectedTool, onToolSelect, selectedObjects, onUnsplashOpen }: CanvasToolsProps) {
   const { announce } = useScreenReader()
   const [showMore, setShowMore] = useState(false)
 
@@ -314,6 +315,7 @@ export function CanvasTools({ canvas, selectedTool, onToolSelect, selectedObject
     { id: 'star', icon: Star, label: 'Star', action: () => addShape('star') },
     { id: 'heart', icon: Heart, label: 'Heart', action: () => addShape('heart') },
     { id: 'text', icon: Type, label: 'Text', action: addText },
+    { id: 'unsplash', icon: ImageIcon, label: 'Unsplash', action: onUnsplashOpen },
   ]
 
   const moreTools = [

@@ -9,6 +9,13 @@ import React, { useState, useMemo } from 'react';
 import { Search, Filter, Star, Zap, Palette, Eye, Layers, Sparkles, ChevronDown, Info, Check } from 'lucide-react';
 import { AestheticStyle, StyleDefinition, AESTHETIC_STYLES, getStylesByDifficulty, getCompatibleStyles } from '@/lib/ai-engine';
 import { cn } from '@/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface AestheticStyleSelectorProps {
   selectedStyle?: AestheticStyle;
@@ -262,16 +269,20 @@ export function AestheticStyleSelector({
             </button>
             
             {showDifficulty && (
-              <select
+              <Select
                 value={selectedDifficulty}
-                onChange={(e) => setSelectedDifficulty(e.target.value as any)}
-                className="px-3 py-1 bg-[var(--dark2)] border border-[var(--border)] rounded-lg focus:outline-none focus:border-[var(--gold)] text-[var(--text)]"
+                onValueChange={(value) => setSelectedDifficulty(value as any)}
               >
-                <option value="all">All Levels</option>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
+                <SelectTrigger className="w-[140px] bg-[var(--dark2)] border-[var(--border)] h-9 text-xs focus:ring-[var(--gold)]/30">
+                  <SelectValue placeholder="All Levels" />
+                </SelectTrigger>
+                <SelectContent className="bg-[var(--dark2)] border-[var(--border)]">
+                  <SelectItem value="all" className="text-xs">All Levels</SelectItem>
+                  <SelectItem value="beginner" className="text-xs">Beginner</SelectItem>
+                  <SelectItem value="intermediate" className="text-xs">Intermediate</SelectItem>
+                  <SelectItem value="advanced" className="text-xs">Advanced</SelectItem>
+                </SelectContent>
+              </Select>
             )}
           </div>
           

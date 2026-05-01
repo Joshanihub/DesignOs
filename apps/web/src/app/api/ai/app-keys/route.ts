@@ -13,5 +13,6 @@ export async function GET() {
     cohere: !!process.env.COHERE_API_KEY,
     mistral: !!process.env.MISTRAL_API_KEY,
     replicate: !!(process.env.REPLICATE_API_TOKEN || process.env.REPLICATE_API_KEY),
+    unsplash: !!process.env.UNSPLASH_ACCESS_KEY,
   })
 }

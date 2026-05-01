@@ -4,6 +4,17 @@ import React, { useState } from 'react'
 import { Upload, X, Image as ImageIcon, Link as LinkIcon, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { useToast } from '@/components/ui/use-toast'
+import { ScrollArea } from '@/components/ui/scroll-area'
+
+import { AssetService } from '@/lib/asset-service'
 
 export interface Asset {
   id: string
@@ -13,67 +24,161 @@ export interface Asset {
 }
 
 interface AssetManagerProps {
+  assets: Asset[]
+  unsplashQuery: string
+  unsplashResults: any[]
   onAssetsChange: (assets: Asset[]) => void
+  onUnsplashQueryChange: (query: string) => void
+  onUnsplashResultsChange: (results: any[]) => void
 }
 
-export function AssetManager({ onAssetsChange }: AssetManagerProps) {
-  const [assets, setAssets] = useState<Asset[]>([])
+export function AssetManager({ 
+  assets = [], 
+  unsplashQuery = '', 
+  unsplashResults = [], 
+  onAssetsChange,
+  onUnsplashQueryChange,
+  onUnsplashResultsChange
+}: AssetManagerProps) {
   const [newAssetUrl, setNewAssetUrl] = useState('')
   const [newAssetType, setNewAssetType] = useState<'logo' | 'image'>('logo')
+  const [isSearchingUnsplash, setIsSearchingUnsplash] = useState(false)
+  const { toast } = useToast()
 
-  const addAsset = () => {
-    if (!newAssetUrl) return
+  const addAsset = (url: string = newAssetUrl, type: 'logo' | 'image' = newAssetType) => {
+    const finalUrl = url || newAssetUrl
+    if (!finalUrl) return
     
     const asset: Asset = {
       id: Math.random().toString(36).substring(7),
-      url: newAssetUrl,
-      name: newAssetUrl.split('/').pop() || 'Asset',
-      type: newAssetType
+      url: finalUrl,
+      name: finalUrl.split('/').pop() || 'Asset',
+      type: type
     }
     
     const updated = [...assets, asset]
-    setAssets(updated)
     onAssetsChange(updated)
     setNewAssetUrl('')
   }
 
+  const handleUnsplashSearch = async () => {
+    if (!unsplashQuery.trim()) return
+    setIsSearchingUnsplash(true)
+    try {
+      const results = await AssetService.searchImages(unsplashQuery)
+      onUnsplashResultsChange(results)
+    } catch (error) {
+      console.error('Unsplash search failed:', error)
+      toast({
+        title: "Search Failed",
+        description: error instanceof Error ? error.message : "Could not connect to Unsplash. Please try again.",
+        variant: "destructive"
+      })
+    } finally {
+      setIsSearchingUnsplash(false)
+    }
+  }
+
   const removeAsset = (id: string) => {
     const updated = assets.filter(a => a.id !== id)
-    setAssets(updated)
     onAssetsChange(updated)
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="space-y-4">
         <Label className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 flex items-center gap-2">
-          <ImageIcon className="w-3 h-3 text-[var(--gold)]" />
+          <ImageIcon className="w-3.5 h-3.5 text-[var(--gold)]" />
           Brand Assets
         </Label>
         
-        <div className="flex gap-2">
-          <select 
-            className="bg-black/40 border border-white/5 rounded-lg text-xs p-2 text-white focus:outline-none focus:border-[var(--gold)]/30"
-            value={newAssetType}
-            onChange={(e) => setNewAssetType(e.target.value as 'logo' | 'image')}
-          >
-            <option value="logo">Logo</option>
-            <option value="image">Hero Image</option>
-          </select>
-          <div className="flex-1 relative">
-            <LinkIcon className="absolute left-2 top-2.5 w-3 h-3 text-zinc-500" />
+        {/* Unsplash Search - Stacked for better fit */}
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <div className="relative">
+              <Plus className="absolute left-3 top-3 w-3.5 h-3.5 text-zinc-500" />
+              <input 
+                type="text" 
+                placeholder="Search Unsplash for images..." 
+                className="w-full bg-black/40 border border-white/5 rounded-xl text-xs p-3 pl-9 text-white focus:outline-none focus:border-[var(--gold)]/30 transition-all"
+                value={unsplashQuery}
+                onChange={(e) => onUnsplashQueryChange(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleUnsplashSearch()}
+              />
+            </div>
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="w-full h-10 bg-white/5 border-white/10 hover:bg-[var(--gold)]/20 hover:text-[var(--gold)] rounded-xl font-bold uppercase tracking-widest text-[10px]"
+              onClick={handleUnsplashSearch}
+              disabled={isSearchingUnsplash}
+            >
+              {isSearchingUnsplash ? (
+                <span className="flex items-center gap-2">Searching...</span>
+              ) : (
+                'Search Unsplash'
+              )}
+            </Button>
+          </div>
+
+          {unsplashResults.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-600">Search Results</span>
+                <span className="text-[9px] font-mono text-[var(--gold)]/50">{unsplashResults.length} Found</span>
+              </div>
+              <ScrollArea className="h-[320px] w-full rounded-xl border border-white/5 bg-black/40 p-2">
+                <div className="grid grid-cols-3 gap-2">
+                  {unsplashResults.map((img: any) => (
+                    <div 
+                      key={img.id} 
+                      className="aspect-square rounded-lg overflow-hidden cursor-pointer hover:ring-2 hover:ring-[var(--gold)] transition-all group relative shadow-lg"
+                      onClick={() => addAsset(img.url, 'image')}
+                    >
+                      <img src={img.thumb} alt={img.author} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                        <Plus className="w-5 h-5 text-white" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+              <p className="text-[9px] text-zinc-500 italic text-center">Scroll to see more images</p>
+            </div>
+          )}
+        </div>
+
+        {/* Manual URL Add - Stacked Layout */}
+        <div className="space-y-3 pt-2 border-t border-white/5">
+          <Label className="text-[9px] font-bold uppercase tracking-[0.15em] text-zinc-600 block">External Resource</Label>
+          <div className="grid grid-cols-2 gap-2">
+            <Select 
+              value={newAssetType} 
+              onValueChange={(value) => setNewAssetType(value as 'logo' | 'image')}
+            >
+              <SelectTrigger className="bg-black/40 border-white/5 rounded-xl text-[11px] h-10 text-zinc-300 focus:ring-[var(--gold)]/30">
+                <SelectValue placeholder="Asset Type" />
+              </SelectTrigger>
+              <SelectContent className="bg-[var(--dark2)] border-white/10">
+                <SelectItem value="logo" className="text-[11px] focus:bg-[var(--gold)]/10">Logo / SVG</SelectItem>
+                <SelectItem value="image" className="text-[11px] focus:bg-[var(--gold)]/10">Hero / BG</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" className="h-10 bg-white/5 border-white/10 hover:bg-[var(--gold)]/20 hover:text-[var(--gold)] rounded-xl font-bold uppercase tracking-widest text-[10px]" onClick={() => addAsset()}>
+              Add Asset
+            </Button>
+          </div>
+          <div className="relative">
+            <LinkIcon className="absolute left-3 top-3 w-3.5 h-3.5 text-zinc-500" />
             <input 
               type="text" 
-              placeholder="https://example.com/logo.png" 
-              className="w-full bg-black/40 border border-white/5 rounded-lg text-xs p-2 pl-7 text-white focus:outline-none focus:border-[var(--gold)]/30"
+              placeholder="Paste direct image URL..." 
+              className="w-full bg-black/40 border border-white/5 rounded-xl text-xs p-3 pl-9 text-white focus:outline-none focus:border-[var(--gold)]/30 transition-all"
               value={newAssetUrl}
               onChange={(e) => setNewAssetUrl(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addAsset()}
             />
           </div>
-          <Button size="sm" variant="outline" className="bg-white/5 border-white/10 hover:bg-[var(--gold)]/20 hover:text-[var(--gold)]" onClick={addAsset}>
-            <Plus className="w-4 h-4" />
-          </Button>
         </div>
       </div>
 

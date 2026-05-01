@@ -19,10 +19,11 @@ import { ProjectGridWithFolders } from '@/components/dashboard/ProjectGridWithFo
 import { ShufflePanel } from '@/components/shuffle/ShufflePanel'
 import { AnimationTimeline } from '@/components/animation/AnimationTimeline'
 import { ShuffleVersion } from '@/lib/shuffle-engine'
-import { 
-  Plus, 
-  Sparkles, 
-  Layout, 
+import { UnsplashSearchDialog } from '@/components/common/unsplash-search-dialog'
+import {
+  Plus,
+  Sparkles,
+  Layout,
   Shuffle,
   Type,
   Square,
@@ -46,7 +47,8 @@ import {
   Clock,
   Star,
   Grid3x3,
-  List
+  List,
+  Image as ImageIcon
 } from "lucide-react"
 
 export default function DashboardPage() {
@@ -62,21 +64,21 @@ function DashboardContent() {
   const router = useRouter()
   const { announce } = useScreenReader()
   const { toast } = useToast()
-  
+
   // Use unified auth system - no hardcoded fallbacks
   const { user, isSignedIn, isLoading } = useUnifiedAuth()
-  
+
   // Add cancellation hooks
   useAutoCancelOnNavigation('dashboard')
   const { safeFetch } = useSafeFetch('dashboard')
-  
+
   // Dashboard state
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [activeView, setActiveView] = useState<'projects' | 'recent' | 'starred'>('projects')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [selectedProject, setSelectedProject] = useState<any>(null)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
-  
+
   // Editor state (when project is selected)
   const [selectedLayer, setSelectedLayer] = useState("")
   const [activeTab, setActiveTab] = useState("layers")
@@ -88,12 +90,23 @@ function DashboardContent() {
   const [loading, setLoading] = useState(true)
   const [currentSnapshot, setCurrentSnapshot] = useState<any>(null)
   const [animatableElements, setAnimatableElements] = useState<Array<{ id: string; name: string; type: string }>>([])
+  const [showUnsplashDialog, setShowUnsplashDialog] = useState(false)
+
+  const handleAddUnsplashAsset = (image: { url: string; author: string }) => {
+    // In a real app, we would save this to the user's asset library
+    announce(`Asset by ${image.author} added to library`)
+    toast({
+      title: 'Asset Added',
+      description: `Image by ${image.author} added to your library.`,
+    })
+    setShowUnsplashDialog(false)
+  }
 
   // Extract animatable elements from layers
   useEffect(() => {
     const extractElements = (layerList: any[]): Array<{ id: string; name: string; type: string }> => {
       const elements: Array<{ id: string; name: string; type: string }> = []
-      
+
       const processLayer = (layer: any) => {
         if (layer.id && layer.name && layer.type) {
           elements.push({
@@ -102,22 +115,22 @@ function DashboardContent() {
             type: layer.type
           })
         }
-        
+
         if (layer.children) {
           layer.children.forEach(processLayer)
         }
       }
-      
+
       layerList.forEach(processLayer)
       return elements
     }
-    
+
     if (layers.length > 0) {
       setAnimatableElements(extractElements(layers))
     }
   }, [layers])
 
-  
+
   useEffect(() => {
     if (params.id) {
       fetchProjectData(Array.isArray(params.id) ? params.id[0] : params.id)
@@ -137,12 +150,12 @@ function DashboardContent() {
         operationId: `create-project-${Date.now()}`,
         timeout: 10000
       })
-      
+
       toast({
         title: 'Project Created',
         description: 'New project has been created successfully.',
       })
-      
+
       // Refresh projects list
       window.location.reload()
     } catch (error) {
@@ -167,9 +180,9 @@ function DashboardContent() {
         operationId: 'check-projects',
         timeout: 10000
       })
-      
+
       const projects = data.projects || []
-      
+
       if (projects.length > 0) {
         // User has projects, redirect to AI Generator to create new designs
         announce('You have existing projects. Redirecting to AI Generator...')
@@ -181,12 +194,12 @@ function DashboardContent() {
       }
     } catch (error) {
       // Log error securely in production monitoring
-      
+
       // Check if request was cancelled
       if (error instanceof Error && error.message.includes('cancelled')) {
         return
       }
-      
+
       announce('Error checking projects, redirecting to AI Generator...')
       router.push('/ai-generator')
     }
@@ -199,10 +212,10 @@ function DashboardContent() {
         operationId: `fetch-project-${projectId}`,
         timeout: 15000
       })
-      
+
       setProjectData(data)
       setLayers(data.componenttree?.layers || [])
-      
+
       // Create current snapshot for shuffle engine
       const snapshot = {
         htmlcontent: data.htmlcontent || '',
@@ -212,16 +225,16 @@ function DashboardContent() {
         animations: data.animations || []
       }
       setCurrentSnapshot(snapshot)
-      
+
       announce(`Project "${data.name || 'Untitled'}" loaded successfully`)
     } catch (error) {
       // Log error securely in production monitoring
-      
+
       // Check if request was cancelled
       if (error instanceof Error && error.message.includes('cancelled')) {
         return
       }
-      
+
       announce('Failed to load project data')
     } finally {
       setLoading(false)
@@ -239,11 +252,11 @@ function DashboardContent() {
         globalStyles: version.snapshot.globalStyles,
         animations: version.snapshot.animations
       }
-      
+
       setProjectData(updatedProjectData)
       setLayers(version.snapshot.componenttree)
       setCurrentSnapshot(version.snapshot)
-      
+
       announce('Design updated with shuffle results')
     }
   }
@@ -265,12 +278,12 @@ function DashboardContent() {
     return (
       <>
         <SkipLink />
-        
+
         {/* Screen reader announcements */}
         <div aria-live="polite" aria-atomic="true" className="sr-only">
           {/* Dynamic announcements will go here */}
         </div>
-        
+
         <div className="min-h-screen bg-[var(--dark)] text-[var(--text)] flex flex-col" data-page="dashboard" data-dashboard="true">
           {/* Header */}
           <header className="border-b border-[var(--border)] bg-[var(--dark2)]/50 backdrop-blur-sm" role="banner">
@@ -288,20 +301,20 @@ function DashboardContent() {
                   Ready
                 </div>
               </div>
-            
+
               <div className="flex items-center gap-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="text-[var(--text-muted)] hover:text-[var(--text)]"
                   onClick={() => router.push('/dashboard')}
                   aria-label="Back to dashboard"
                 >
                   Back to Dashboard
                 </Button>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="text-[var(--text-muted)] hover:text-[var(--text)]"
                   onClick={() => {
                     const input = document.createElement('input')
@@ -327,9 +340,9 @@ function DashboardContent() {
                   <Upload className="w-4 h-4 mr-1" aria-hidden="true" />
                   Import
                 </Button>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="text-[var(--text-muted)] hover:text-[var(--text)]"
                   onClick={() => {
                     announce('Opening export options...')
@@ -340,9 +353,9 @@ function DashboardContent() {
                   <Download className="w-4 h-4 mr-1" aria-hidden="true" />
                   Export
                 </Button>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="text-[var(--text-muted)] hover:text-[var(--text)]"
                   onClick={() => {
                     announce('Opening project settings...')
@@ -364,9 +377,9 @@ function DashboardContent() {
                   <div className="text-xs text-[var(--text-muted)]">
                     {user?.name || user?.email || 'User'}
                   </div>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="text-[var(--text-muted)] hover:text-red-400"
                     onClick={() => {
                       announce('Signing out...')
@@ -388,9 +401,9 @@ function DashboardContent() {
               <section className="p-3 border-b border-[var(--border)]" aria-label="Design tools">
                 <h2 className="sr-only">Design Tools</h2>
                 <div className="grid grid-cols-4 gap-1" role="toolbar">
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="h-8 w-8 p-0 text-[var(--text-muted)] hover:text-[var(--text)]"
                     onClick={() => {
                       announce('Search tool activated')
@@ -400,9 +413,9 @@ function DashboardContent() {
                   >
                     <Search className="w-4 h-4" aria-hidden="true" />
                   </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="h-8 w-8 p-0 text-[var(--text-muted)] hover:text-[var(--text)]"
                     onClick={() => {
                       announce('Text tool activated')
@@ -412,9 +425,9 @@ function DashboardContent() {
                   >
                     <Type className="w-4 h-4" aria-hidden="true" />
                   </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="h-8 w-8 p-0 text-[var(--text-muted)] hover:text-[var(--text)]"
                     onClick={() => {
                       announce('Rectangle tool activated')
@@ -424,9 +437,9 @@ function DashboardContent() {
                   >
                     <Square className="w-4 h-4" aria-hidden="true" />
                   </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="h-8 w-8 p-0 text-[var(--text-muted)] hover:text-[var(--text)]"
                     onClick={() => {
                       announce('Circle tool activated')
@@ -446,11 +459,10 @@ function DashboardContent() {
                     setActiveTab("layers")
                     announce('Layers panel selected')
                   }}
-                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
-                    activeTab === "layers" 
-                      ? "text-[var(--text)] bg-[var(--mid)]" 
+                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${activeTab === "layers"
+                      ? "text-[var(--text)] bg-[var(--mid)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                   role="tab"
                   aria-selected={activeTab === "layers"}
                   aria-controls="layers-panel"
@@ -463,11 +475,10 @@ function DashboardContent() {
                     setActiveTab("components")
                     announce('Components panel selected')
                   }}
-                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
-                    activeTab === "components" 
-                      ? "text-[var(--text)] bg-[var(--mid)]" 
+                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${activeTab === "components"
+                      ? "text-[var(--text)] bg-[var(--mid)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                   role="tab"
                   aria-selected={activeTab === "components"}
                   aria-controls="components-panel"
@@ -480,11 +491,10 @@ function DashboardContent() {
                     setActiveTab("assets")
                     announce('Assets panel selected')
                   }}
-                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
-                    activeTab === "assets" 
-                      ? "text-[var(--text)] bg-[var(--mid)]" 
+                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${activeTab === "assets"
+                      ? "text-[var(--text)] bg-[var(--mid)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                   role="tab"
                   aria-selected={activeTab === "assets"}
                   aria-controls="assets-panel"
@@ -512,11 +522,10 @@ function DashboardContent() {
                             setSelectedLayer(layer.id)
                             announce(`Selected layer: ${layer.name}`)
                           }}
-                          className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
-                            selectedLayer === layer.id
+                          className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${selectedLayer === layer.id
                               ? "bg-[var(--mid)] text-[var(--text)]"
                               : "hover:bg-[var(--dark2)] text-[var(--text-muted)]"
-                          }`}
+                            }`}
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => {
@@ -528,20 +537,19 @@ function DashboardContent() {
                           }}
                           aria-pressed={selectedLayer === layer.id}
                         >
-                          <div className={`w-4 h-4 flex items-center justify-center text-xs ${
-                            layer.type === "component" ? "text-[var(--gold)]" :
-                            layer.type === "text" ? "text-blue-400" :
-                            layer.type === "shape" ? "text-green-400" :
-                            "text-[var(--text-muted)]"
-                          }`} aria-hidden="true">
+                          <div className={`w-4 h-4 flex items-center justify-center text-xs ${layer.type === "component" ? "text-[var(--gold)]" :
+                              layer.type === "text" ? "text-blue-400" :
+                                layer.type === "shape" ? "text-green-400" :
+                                  "text-[var(--text-muted)]"
+                            }`} aria-hidden="true">
                             {layer.type === "component" ? "❖" :
-                             layer.type === "text" ? "T" :
-                             layer.type === "shape" ? "◉" :
-                             layer.type === "frame" ? "▤" : "□"}
+                              layer.type === "text" ? "T" :
+                                layer.type === "shape" ? "◉" :
+                                  layer.type === "frame" ? "▤" : "□"}
                           </div>
                           <span className="flex-1 text-sm">{layer.name}</span>
                           <div className="flex gap-1">
-                            <button 
+                            <button
                               className="p-1 hover:bg-[var(--mid)] rounded"
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -552,7 +560,7 @@ function DashboardContent() {
                               <Eye className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />
                             </button>
                             {layer.locked && (
-                              <button 
+                              <button
                                 className="p-1 hover:bg-[var(--mid)] rounded"
                                 onClick={(e) => {
                                   e.stopPropagation()
@@ -580,8 +588,26 @@ function DashboardContent() {
                 )}
 
                 {activeTab === "assets" && (
-                  <div className="text-center py-8 text-[var(--text-muted)] text-sm" role="tabpanel" id="assets-panel" aria-labelledby="assets-tab">
-                    Drop images, videos, fonts here
+                  <div className="p-4 space-y-4" role="tabpanel" id="assets-panel" aria-labelledby="assets-tab">
+                    <Button
+                      variant="outline"
+                      className="w-full border-dashed border-[var(--border)] hover:border-[var(--gold)] hover:bg-[var(--gold)]/5 flex flex-col items-center justify-center py-8 gap-2"
+                      onClick={() => setShowUnsplashDialog(true)}
+                    >
+                      <ImageIcon className="w-8 h-8 text-[var(--gold)]" />
+                      <div className="text-sm font-medium">Search Unsplash</div>
+                      <div className="text-[10px] text-[var(--text-muted)]">Browse millions of free photos</div>
+                    </Button>
+
+                    <div className="text-center py-4 text-[var(--text-muted)] text-[10px] border-t border-[var(--border)]">
+                      Drop images, videos, fonts here
+                    </div>
+
+                    <UnsplashSearchDialog
+                      isOpen={showUnsplashDialog}
+                      onClose={() => setShowUnsplashDialog(false)}
+                      onSelect={handleAddUnsplashAsset}
+                    />
                   </div>
                 )}
               </div>
@@ -605,9 +631,9 @@ function DashboardContent() {
                   >
                     {zoom} ⌄
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
                     className="text-[var(--text-muted)] border-[var(--border)]"
                     onClick={() => {
                       setZoom("100%")
@@ -617,9 +643,9 @@ function DashboardContent() {
                   >
                     Fit Screen
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
                     className="text-[var(--text-muted)] border-[var(--border)]"
                     onClick={() => {
                       setZoom("100%")
@@ -633,9 +659,9 @@ function DashboardContent() {
 
                 <div className="flex items-center gap-3">
                   <div className="flex gap-1" role="tablist" aria-label="View modes">
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className="text-xs text-[var(--text-muted)] hover:text-[var(--text)]"
                       onClick={() => {
                         announce('Switched to design view')
@@ -645,9 +671,9 @@ function DashboardContent() {
                     >
                       Design
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className="text-xs text-[var(--text-muted)] hover:text-[var(--text)]"
                       onClick={() => {
                         announce('Switched to code view')
@@ -657,9 +683,9 @@ function DashboardContent() {
                     >
                       Code
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className="text-xs text-[var(--text-muted)] hover:text-[var(--text)]"
                       onClick={() => {
                         announce('Switched to preview view')
@@ -680,7 +706,7 @@ function DashboardContent() {
                 ) : (
                   <div className="absolute inset-4 rounded-lg border border-[var(--border)] bg-[var(--dark2)]">
                     {/* Project Canvas Content */}
-                    <div 
+                    <div
                       className="w-full h-full"
                       dangerouslySetInnerHTML={{ __html: projectData.htmlcontent || '<div class="p-8 text-center text-[var(--text-muted)]">Start designing your project</div>' }}
                       role="img"
@@ -711,7 +737,7 @@ function DashboardContent() {
                   <div id="ai-prompt-help" className="sr-only">
                     Enter a description of what you want the AI to create or modify in your design
                   </div>
-                  <Button 
+                  <Button
                     className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)] px-4"
                     onClick={async () => {
                       if (!aiPrompt.trim()) {
@@ -722,7 +748,7 @@ function DashboardContent() {
                         })
                         return
                       }
-                      
+
                       announce('Generating AI response...')
                       try {
                         const response = await safeFetch('/api/ai/generate', {
@@ -735,7 +761,7 @@ function DashboardContent() {
                           operationId: `ai-generate-${Date.now()}`,
                           timeout: 30000
                         })
-                        
+
                         toast({
                           title: 'AI Generation Complete',
                           description: 'Your design has been updated with AI assistance.',
@@ -766,11 +792,10 @@ function DashboardContent() {
                     setPropsTab("design")
                     announce('Design properties selected')
                   }}
-                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
-                    propsTab === "design" 
-                      ? "text-[var(--text)] bg-[var(--mid)]" 
+                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${propsTab === "design"
+                      ? "text-[var(--text)] bg-[var(--mid)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                   role="tab"
                   aria-selected={propsTab === "design"}
                   aria-controls="design-properties"
@@ -783,11 +808,10 @@ function DashboardContent() {
                     setPropsTab("shuffle")
                     announce('Shuffle panel selected')
                   }}
-                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
-                    propsTab === "shuffle" 
-                      ? "text-[var(--text)] bg-[var(--mid)]" 
+                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${propsTab === "shuffle"
+                      ? "text-[var(--text)] bg-[var(--mid)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                   role="tab"
                   aria-selected={propsTab === "shuffle"}
                   aria-controls="shuffle-panel"
@@ -800,11 +824,10 @@ function DashboardContent() {
                     setPropsTab("animation")
                     announce('Animation timeline selected')
                   }}
-                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
-                    propsTab === "animation" 
-                      ? "text-[var(--text)] bg-[var(--mid)]" 
+                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${propsTab === "animation"
+                      ? "text-[var(--text)] bg-[var(--mid)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                   role="tab"
                   aria-selected={propsTab === "animation"}
                   aria-controls="animation-panel"
@@ -817,11 +840,10 @@ function DashboardContent() {
                     setPropsTab("export")
                     announce('Export properties selected')
                   }}
-                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
-                    propsTab === "export" 
-                      ? "text-[var(--text)] bg-[var(--mid)]" 
+                  className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${propsTab === "export"
+                      ? "text-[var(--text)] bg-[var(--mid)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                   role="tab"
                   aria-selected={propsTab === "export"}
                   aria-controls="export-properties"
@@ -878,8 +900,8 @@ function DashboardContent() {
                       <div className="space-y-4" role="tabpanel" id="export-properties" aria-labelledby="export-tab">
                         <div className="text-xs font-semibold text-[var(--text-muted)]">EXPORT OPTIONS</div>
                         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Export format options">
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             className="border-[var(--border)] text-[var(--text)] hover:bg-[var(--mid)]"
                             onClick={async () => {
                               announce('Exporting as HTML...')
@@ -890,7 +912,7 @@ function DashboardContent() {
                                   operationId: `export-html-${Date.now()}`,
                                   timeout: 15000
                                 })
-                                
+
                                 // Create download link
                                 const blob = new Blob([response.html], { type: 'text/html' })
                                 const url = URL.createObjectURL(blob)
@@ -899,7 +921,7 @@ function DashboardContent() {
                                 a.download = `${projectData?.name || 'project'}.html`
                                 a.click()
                                 URL.revokeObjectURL(url)
-                                
+
                                 toast({
                                   title: 'Export Successful',
                                   description: 'Project exported as HTML successfully.',
@@ -916,8 +938,8 @@ function DashboardContent() {
                           >
                             HTML
                           </Button>
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             className="border-[var(--border)] text-[var(--text)] hover:bg-[var(--mid)]"
                             onClick={async () => {
                               announce('Exporting as React...')
@@ -928,7 +950,7 @@ function DashboardContent() {
                                   operationId: `export-react-${Date.now()}`,
                                   timeout: 15000
                                 })
-                                
+
                                 // Create download link
                                 const blob = new Blob([response.reactCode], { type: 'application/zip' })
                                 const url = URL.createObjectURL(blob)
@@ -937,7 +959,7 @@ function DashboardContent() {
                                 a.download = `${projectData?.name || 'project'}.zip`
                                 a.click()
                                 URL.revokeObjectURL(url)
-                                
+
                                 toast({
                                   title: 'Export Successful',
                                   description: 'Project exported as React successfully.',
@@ -954,8 +976,8 @@ function DashboardContent() {
                           >
                             React
                           </Button>
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             className="border-[var(--border)] text-[var(--text)] hover:bg-[var(--mid)]"
                             onClick={async () => {
                               announce('Exporting as Next.js...')
@@ -966,7 +988,7 @@ function DashboardContent() {
                                   operationId: `export-nextjs-${Date.now()}`,
                                   timeout: 15000
                                 })
-                                
+
                                 // Create download link
                                 const blob = new Blob([response.nextjsCode], { type: 'application/zip' })
                                 const url = URL.createObjectURL(blob)
@@ -975,7 +997,7 @@ function DashboardContent() {
                                 a.download = `${projectData?.name || 'project'}.zip`
                                 a.click()
                                 URL.revokeObjectURL(url)
-                                
+
                                 toast({
                                   title: 'Export Successful',
                                   description: 'Project exported as Next.js successfully.',
@@ -992,8 +1014,8 @@ function DashboardContent() {
                           >
                             Next.js
                           </Button>
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             className="border-[var(--border)] text-[var(--text)] hover:bg-[var(--mid)]"
                             onClick={async () => {
                               announce('Exporting as Vue...')
@@ -1004,7 +1026,7 @@ function DashboardContent() {
                                   operationId: `export-vue-${Date.now()}`,
                                   timeout: 15000
                                 })
-                                
+
                                 // Create download link
                                 const blob = new Blob([response.vueCode], { type: 'application/zip' })
                                 const url = URL.createObjectURL(blob)
@@ -1013,7 +1035,7 @@ function DashboardContent() {
                                 a.download = `${projectData?.name || 'project'}.zip`
                                 a.click()
                                 URL.revokeObjectURL(url)
-                                
+
                                 toast({
                                   title: 'Export Successful',
                                   description: 'Project exported as Vue successfully.',
@@ -1047,12 +1069,12 @@ function DashboardContent() {
   return (
     <>
       <SkipLink />
-      
+
       {/* Custom Navbar - Sticky */}
       <div className="fixed top-0 left-0 right-0 z-50 bg-[var(--dark)]/95 backdrop-blur-md border-b border-[var(--border)]">
         <Navigation />
       </div>
-      
+
       {/* Mobile menu button */}
       <div className="lg:hidden fixed top-20 left-4 z-40">
         <Button
@@ -1068,14 +1090,14 @@ function DashboardContent() {
 
       <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
         <div className="flex h-[calc(100vh-120px)]">
-          <DashboardSidebar 
+          <DashboardSidebar
             isOpen={sidebarOpen}
             onToggle={() => setSidebarOpen(!sidebarOpen)}
           />
-          
+
           <main className="flex-1 flex flex-col overflow-hidden">
             <Navigation />
-            
+
             <header className="border-b border-[var(--border)] bg-[var(--dark2)]/50 backdrop-blur-sm">
               <div className="flex items-center justify-between h-16 px-6">
                 <div className="flex items-center gap-4">
@@ -1085,7 +1107,7 @@ function DashboardContent() {
                     Ready to design
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-3">
                   <Button
                     variant="outline"
@@ -1107,7 +1129,7 @@ function DashboardContent() {
                     <div className="w-2 h-2 bg-[var(--gold)] rounded-full" aria-hidden="true"></div>
                     Notifications
                   </Button>
-                  
+
                   <div className="flex items-center gap-3">
                     {/* AI Generator Quick Access */}
                     <Button
@@ -1120,7 +1142,7 @@ function DashboardContent() {
                       <Sparkles className="w-4 h-4" />
                       <span className="hidden md:inline">AI Generator</span>
                     </Button>
-                    
+
                     <div className="flex items-center gap-1 bg-[var(--dark)] border border-[var(--border)] rounded-lg p-1">
                       <Button
                         variant={viewMode === 'grid' ? 'default' : 'ghost'}
@@ -1159,11 +1181,10 @@ function DashboardContent() {
                 <div className="flex gap-1 mb-8 border-b border-[var(--border)]">
                   <button
                     onClick={() => setActiveView('projects')}
-                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-                      activeView === 'projects'
+                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeView === 'projects'
                         ? 'text-[var(--text)] border-[var(--gold)]'
                         : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
-                    }`}
+                      }`}
                     role="tab"
                     aria-selected={activeView === 'projects'}
                   >
@@ -1172,11 +1193,10 @@ function DashboardContent() {
                   </button>
                   <button
                     onClick={() => setActiveView('recent')}
-                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-                      activeView === 'recent'
+                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeView === 'recent'
                         ? 'text-[var(--text)] border-[var(--gold)]'
                         : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
-                    }`}
+                      }`}
                     role="tab"
                     aria-selected={activeView === 'recent'}
                   >
@@ -1185,11 +1205,10 @@ function DashboardContent() {
                   </button>
                   <button
                     onClick={() => setActiveView('starred')}
-                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-                      activeView === 'starred'
+                    className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeView === 'starred'
                         ? 'text-[var(--text)] border-[var(--gold)]'
                         : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
-                    }`}
+                      }`}
                     role="tab"
                     aria-selected={activeView === 'starred'}
                   >
@@ -1234,4 +1253,5 @@ function DashboardContent() {
     </>
   )
 }
+
 

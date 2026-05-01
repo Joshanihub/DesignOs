@@ -2,6 +2,9 @@
 
 import React, { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { UnsplashSearchDialog } from '@/components/common/unsplash-search-dialog'
+import { Search, Image as ImageIcon, Plus, Layout, Type, MousePointer } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 interface CanvasElement {
   id: string
@@ -287,6 +290,29 @@ export default function ElementLibrary({ onAddElement, onAddTemplate }: ElementL
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [isDragging, setIsDragging] = useState<string | null>(null)
+  const [showUnsplashDialog, setShowUnsplashDialog] = useState(false)
+
+  const handleAddUnsplashImage = (image: { url: string; author: string }) => {
+    onAddTemplate({
+      id: `unsplash-${Date.now()}`,
+      name: `Unsplash by ${image.author}`,
+      type: 'image',
+      category: 'Media',
+      icon: '🖼️',
+      defaultProps: {
+        width: 400,
+        height: 300,
+        style: {
+          backgroundImage: `url(${image.url})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          borderRadius: '8px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+        }
+      }
+    })
+    setShowUnsplashDialog(false)
+  }
 
   // Filter templates
   const filteredTemplates = elementTemplates.filter(template => {
@@ -339,6 +365,23 @@ export default function ElementLibrary({ onAddElement, onAddTemplate }: ElementL
               </svg>
             </div>
           </div>
+          
+          {/* Unsplash Quick Search Button */}
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="w-full mt-2 bg-[var(--gold)]/10 border-[var(--gold)]/30 text-[var(--gold)] hover:bg-[var(--gold)]/20 flex items-center justify-center gap-2"
+            onClick={() => setShowUnsplashDialog(true)}
+          >
+            <ImageIcon className="w-4 h-4" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Search Unsplash</span>
+          </Button>
+
+          <UnsplashSearchDialog 
+            isOpen={showUnsplashDialog}
+            onClose={() => setShowUnsplashDialog(false)}
+            onSelect={handleAddUnsplashImage}
+          />
         </div>
 
         {/* Category Filter */}

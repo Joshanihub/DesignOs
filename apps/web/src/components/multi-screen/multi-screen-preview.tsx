@@ -3,6 +3,13 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useScreenReader } from '@/hooks/use-accessibility'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface ScreenConfig {
   id: string
@@ -344,18 +351,21 @@ export default function MultiScreenPreview({
               <label className="text-sm font-medium text-[var(--text-muted)]">
                 Layout:
               </label>
-              <select
+              <Select
                 value={layout}
-                onChange={(e) => {
-                  // Layout change would be handled by parent
-                  announce(`Changed to ${e.target.value} layout`)
+                onValueChange={(value) => {
+                  announce(`Changed to ${value} layout`)
                 }}
-                className="px-3 py-1 border border-[var(--border)] rounded-md text-sm dark:bg-gray-700 dark:text-white"
               >
-                <option value="grid">Grid</option>
-                <option value="carousel">Carousel</option>
-                <option value="stack">Stack</option>
-              </select>
+                <SelectTrigger className="w-[120px] bg-[var(--dark2)] border-[var(--border)] h-8 text-xs">
+                  <SelectValue placeholder="Layout" />
+                </SelectTrigger>
+                <SelectContent className="bg-[var(--dark2)] border-[var(--border)]">
+                  <SelectItem value="grid" className="text-xs">Grid</SelectItem>
+                  <SelectItem value="carousel" className="text-xs">Carousel</SelectItem>
+                  <SelectItem value="stack" className="text-xs">Stack</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Viewport Mode */}
@@ -363,14 +373,18 @@ export default function MultiScreenPreview({
               <label className="text-sm font-medium text-[var(--text-muted)]">
                 View:
               </label>
-              <select
+              <Select
                 value={viewportMode}
-                onChange={(e) => setViewportMode(e.target.value as any)}
-                className="px-3 py-1 border border-[var(--border)] rounded-md text-sm dark:bg-gray-700 dark:text-white"
+                onValueChange={(value) => setViewportMode(value as any)}
               >
-                <option value="preview">Preview</option>
-                <option value="actual">Actual Size</option>
-              </select>
+                <SelectTrigger className="w-[120px] bg-[var(--dark2)] border-[var(--border)] h-8 text-xs">
+                  <SelectValue placeholder="View" />
+                </SelectTrigger>
+                <SelectContent className="bg-[var(--dark2)] border-[var(--border)]">
+                  <SelectItem value="preview" className="text-xs">Preview</SelectItem>
+                  <SelectItem value="actual" className="text-xs">Actual Size</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Comparison Mode Toggle */}

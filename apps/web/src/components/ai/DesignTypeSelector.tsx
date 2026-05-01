@@ -9,6 +9,13 @@ import React, { useState, useMemo } from 'react';
 import { Search, Filter, ChevronDown, ChevronRight, Star, Zap, Globe, Smartphone, ShoppingCart, Briefcase, Palette, Mail, Presentation, Utensils, Heart, GraduationCap, Users } from 'lucide-react';
 import { DesignType, DesignCategory, ALL_DESIGN_TYPES, DESIGN_CATEGORIES } from '@/lib/ai-engine';
 import { cn } from '@/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 // Category icons
 const CATEGORY_ICONS: Record<DesignCategory, React.ReactNode> = {
@@ -205,18 +212,22 @@ export function DesignTypeSelector({
             </button>
             
             {showCategories && (
-              <select
+              <Select
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value as DesignCategory | 'all')}
-                className="px-3 py-1 bg-[var(--dark2)] border border-[var(--border)] rounded-lg focus:outline-none focus:border-[var(--gold)] text-[var(--text)]"
+                onValueChange={(value) => setSelectedCategory(value as DesignCategory | 'all')}
               >
-                <option value="all">All Categories</option>
-                {Object.keys(DESIGN_CATEGORIES).map(category => (
-                  <option key={category} value={category}>
-                    {category.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="w-[160px] bg-[var(--dark2)] border-[var(--border)] h-9 text-xs focus:ring-[var(--gold)]/30">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent className="bg-[var(--dark2)] border-[var(--border)]">
+                  <SelectItem value="all" className="text-xs">All Categories</SelectItem>
+                  {Object.keys(DESIGN_CATEGORIES).map(category => (
+                    <SelectItem key={category} value={category} className="text-xs">
+                      {category.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
           </div>
           
