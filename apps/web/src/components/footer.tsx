@@ -30,6 +30,22 @@ export function Footer() {
             <ul className="space-y-2">
               <li>
                 <Link 
+                  href="/video-editor" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Video Studio
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/photo-studio" 
+                  className="text-text-muted hover:text-gold transition-colors text-sm"
+                >
+                  Photo Studio
+                </Link>
+              </li>
+              <li>
+                <Link 
                   href="/ai-generator" 
                   className="text-text-muted hover:text-gold transition-colors text-sm"
                 >

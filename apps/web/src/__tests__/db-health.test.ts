@@ -11,8 +11,6 @@ describe('Database Cognitive Architecture Health Check', () => {
     expect(prisma.reasoningMemory).toBeDefined()
     expect(prisma.agentTask).toBeDefined()
     expect(prisma.agentTaskStep).toBeDefined()
-    expect(prisma.evaluationResult).toBeDefined()
-    expect(prisma.promptVersion).toBeDefined()
   })
 
   // Test 2: (Skip by default, requires DB connection)

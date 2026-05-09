@@ -3,14 +3,25 @@ const path = require('path')
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@react-three/fiber', '@react-three/drei', 'three', 'lucide-react'],
+  transpilePackages: [
+    '@react-three/fiber', 
+    '@react-three/drei', 
+    'three', 
+    'lucide-react', 
+    '@tensorflow-models/body-segmentation',
+    '@mediapipe/selfie_segmentation'
+  ],
   env: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
   },
   serverExternalPackages: ['@prisma/client', '@supabase/supabase-js'],
-  turbopack: {},
+  turbopack: {
+    resolveAlias: {
+      '@mediapipe/selfie_segmentation': './src/lib/mediapipe-shim.ts',
+    },
+  },
 
   async headers() {
     return [

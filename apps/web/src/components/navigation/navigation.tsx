@@ -11,7 +11,7 @@ import { useFlowManager } from '@/lib/flow-system'
 import { 
   BookOpen, Code, HelpCircle, Plus, Layout, Sparkles, Folder, 
   CreditCard, Settings, ChevronDown, Box, Maximize2, Smartphone, 
-  Mail, Workflow 
+  Mail, Workflow, Video, Camera 
 } from 'lucide-react'
 import * as ReactDOM from 'react-dom'
 import { useCanvasStore } from '@/store/canvas-store'
@@ -71,6 +71,8 @@ export function Navigation({ isScrolled, variant = 'default' }: NavigationProps)
   }
 
   const studios = [
+    { name: 'Video Studio', href: '/video-editor', icon: <Video className="w-4 h-4" />, desc: 'Pro-grade NLE & Effects' },
+    { name: 'Photo Studio', href: '/photo-studio', icon: <Camera className="w-4 h-4" />, desc: 'Advanced Image Editing' },
     { name: '3D Workspace', href: '/3d-workspace', icon: <Box className="w-4 h-4" />, desc: 'Spatial Design & Physics' },
     { name: 'Animation Studio', href: '/animation-studio', icon: <Maximize2 className="w-4 h-4" />, desc: 'Keyframe Motion & GSAP' },
     { name: 'Social Studio', href: '/social-media', icon: <Smartphone className="w-4 h-4" />, desc: 'AI Platform Layouts' },

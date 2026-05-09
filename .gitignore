@@ -164,3 +164,32 @@ scratch/
 # Temporary analysis and debug files
 **/tsc_errors.txt
 **/tail.txt
+
+# New feature directories (temporarily untracked)
+**/photo-studio/
+**/video-editor/
+**/hub/
+
+# Development files and services
+**/proxy.ts
+**/workers/
+**/lib/adjustment-engine.ts
+**/lib/binary-container.ts
+**/lib/export-service.ts
+**/lib/mediapipe-shim.ts
+**/lib/persistence-service.ts
+**/lib/plugin-host.ts
+**/lib/plugin-sdk.ts
+**/lib/plugins/
+**/lib/selection-service.ts
+**/lib/vector-engine.ts
+
+# Store files for new features
+**/store/command-system.ts
+**/store/hub-runtime-store.ts
+**/store/layer-cache.ts
+**/store/photo-studio-store.ts
+**/store/video-editor-store.ts
+
+# API endpoints for new features
+**/api/photo/

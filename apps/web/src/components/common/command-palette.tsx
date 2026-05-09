@@ -14,7 +14,9 @@ import {
   LogOut,
   Folder,
   Layers,
-  Palette
+  Palette,
+  Video,
+  Camera
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useShortcut } from '@/components/providers/shortcut-provider';
@@ -177,6 +179,12 @@ export function GlobalCommandPalette() {
                 <Command.Group heading={<span className="px-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Navigation</span>}>
                   <CommandItem onSelect={() => navigate('/dashboard')} icon={<Layout />}>
                     Dashboard
+                  </CommandItem>
+                  <CommandItem onSelect={() => navigate('/video-editor')} icon={<Video className="text-purple-400" />}>
+                    Video Studio
+                  </CommandItem>
+                  <CommandItem onSelect={() => navigate('/photo-studio')} icon={<Camera className="text-blue-400" />}>
+                    Photo Studio
                   </CommandItem>
                   <CommandItem onSelect={() => navigate('/infinite-canvas')} icon={<Zap className="text-gold" />}>
                     Launch Infinite Canvas
