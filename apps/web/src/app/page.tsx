@@ -489,7 +489,6 @@ export default function HomePage() {
         <ul id="nav-links-menu" className="nav-links hidden lg:flex flex-col lg:flex-row absolute lg:relative top-full left-0 right-0 bg-background/95 lg:bg-transparent p-4 lg:p-0 backdrop-blur-md lg:backdrop-blur-none border-b border-border lg:border-none z-10" role="menubar">
           {!isSignedIn ? (
             <>
-              <li><a href="#features" onClick={(e) => handleSmoothScroll(e, '#features')} className="interactive" role="menuitem">Features</a></li>
               <li><a href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="interactive" role="menuitem">Tools</a></li>
               <li><a href="#gallery" onClick={(e) => handleSmoothScroll(e, '#gallery')} className="interactive" role="menuitem">Gallery</a></li>
               <li><a href="#about" onClick={(e) => handleSmoothScroll(e, '#about')} className="interactive" role="menuitem">About</a></li>
@@ -567,15 +566,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Cinematic Transition */}
-      <section className="cinematic-transition">
-        <div className="ct-text reveal" id="ct-block">
-          <div className="ct-eyebrow">New Era</div>
-          <span className="gold-line" />
-          <div className="ct-headline">"Design Without Limits."</div>
-          <div className="ct-sub">Create stunning designs with AI. Generate, edit, and export production-ready websites and applications in minutes, not hours.</div>
-        </div>
-      </section>
+
 
       {/* Latest Project Showcase */}
       <section className="latest-release">
@@ -603,7 +594,7 @@ export default function HomePage() {
                 getButtonText()
               )}
             </button>
-            <Link href="#features" className="btn-ghost-gold">Learn More</Link>
+            <Link href="#tools" className="btn-ghost-gold">Learn More</Link>
           </div>
         </div>
       </section>
@@ -623,26 +614,23 @@ export default function HomePage() {
         <div className="tour-grid">
           {dataLoading ? (
             // Loading skeleton for featured projects
-            Array.from({ length: 3 }).map((_, i) => (
-              <div key={`skeleton-project-${i}`} className="tour-date reveal reveal-delay-${i}">
-                <div>
-                  <div className="td-date h-4 bg-[var(--mid)] rounded animate-pulse w-16" />
-                  <div className="td-day h-4 bg-[var(--mid)] rounded animate-pulse w-20 mt-1" />
-                </div>
-                <div>
-                  <div className="td-venue h-4 bg-[var(--mid)] rounded animate-pulse w-32" />
-                  <div className="td-city h-3 bg-[var(--mid)] rounded animate-pulse w-24 mt-1" />
-                </div>
-                <div className="td-sold">
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={`skeleton-project-${i}`} className={`tour-date reveal reveal-delay-${i}`}>
+                <div className="flex justify-between items-start">
+                  <div className="h-8 w-24 bg-[var(--mid)] rounded animate-pulse" />
                   <div className="h-6 w-16 bg-[var(--mid)] rounded animate-pulse" />
                 </div>
-                <button className="btn-tickets" disabled>
-                  Loading...
-                </button>
+                <div className="space-y-3">
+                  <div className="h-6 w-3/4 bg-[var(--mid)] rounded animate-pulse" />
+                  <div className="h-4 w-1/2 bg-[var(--mid)] rounded animate-pulse" />
+                </div>
+                <div className="mt-auto pt-4">
+                  <div className="h-10 w-full bg-[var(--mid)] rounded animate-pulse" />
+                </div>
               </div>
             ))
           ) : featuredProjects.length > 0 ? (
-            featuredProjects.slice(0, 3).map((project: any, i: number) => (
+            featuredProjects.slice(0, 4).map((project: any, i: number) => (
               <div 
                 key={project.id} 
                 className={`tour-date reveal reveal-delay-${i} interactive ${selectedProject === project.id ? 'expanded' : ''}`}
@@ -685,127 +673,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="features-section">
-        <div className="features-header reveal">
-          <div className="section-eyebrow">Platform Features</div>
-          <div className="section-title">Everything You Need</div>
-          <div className="features-subtitle reveal reveal-delay-1">
-            Powerful features designed to accelerate your design workflow and unleash your creativity
-          </div>
-        </div>
 
-        <div className="features-grid">
-          {dataLoading ? (
-            // Loading skeleton for features
-            Array.from({ length: 6 }).map((_, i) => (
-              <div key={`skeleton-feature-${i}`} className={`feature-card skeleton reveal reveal-delay-${i}`}>
-                <div className="feature-icon-wrapper">
-                  <div className="feature-icon skeleton-shimmer"></div>
-                </div>
-                <div className="feature-content">
-                  <div className="feature-title skeleton-shimmer"></div>
-                  <div className="feature-description skeleton-shimmer"></div>
-                  <div className="feature-list skeleton-shimmer"></div>
-                </div>
-              </div>
-            ))
-          ) : features.map((feature, i) => (
-            <div 
-              key={feature.id} 
-              className={`feature-card reveal reveal-delay-${i} ${feature.highlight ? 'highlight' : ''} interactive`}
-            >
-              <div className="feature-icon-wrapper">
-                <div className="feature-icon">
-                  {feature.icon}
-                </div>
-                {feature.highlight && <div className="feature-icon-glow" />}
-              </div>
-              
-              <div className="feature-content">
-                <h3 className="feature-title">{feature.title}</h3>
-                <p className="feature-description">{feature.description}</p>
-                
-                <div className="feature-list">
-                  {feature.features.map((item: string, idx: number) => (
-                    <div key={idx} className="feature-item">
-                      <div className="feature-bullet" />
-                      <span className="feature-text">{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              
-              <div className="feature-card-border" />
-            </div>
-          ))}
-        </div>
 
-        <div className="features-cta reveal reveal-delay-8">
-          <div className="cta-content">
-            <h3 className="cta-title">Ready to transform your design process?</h3>
-            <p className="cta-description">
-              Join thousands of designers who are already using DesignOS to create amazing work faster than ever.
-            </p>
-            <div className="cta-actions">
-              <button onClick={navigateToDesignFlow} className="btn-primary-gold" disabled={!isLoaded}>
-                {!isLoaded ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  getButtonText()
-                )}
-              </button>
-              <Link href="/build-spec" className="btn-ghost-gold">Read Build Spec</Link>
-              <Link href="#tools" onClick={(e) => handleSmoothScroll(e, '#tools')} className="btn-ghost-gold">Explore Tools</Link>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Design Tools Section */}
-      <section id="tools" className="tools-section">
-        <div className="tools-header reveal">
-          <div className="section-eyebrow">Design Tools</div>
-          <div className="section-title">Professional Features</div>
-          <div className="tools-subtitle reveal reveal-delay-1">
-            Everything you need to create stunning designs with AI-powered precision
-          </div>
-        </div>
-        
-        <div className="tools-grid">
-          {designTools.map((tool, i) => (
-            <div key={i} className={`tool-card reveal reveal-delay-${i + 2} interactive`}>
-              <div className="tool-icon-wrapper">
-                <div className="tool-icon">
-                  {tool.icon}
-                </div>
-                <div className="tool-icon-glow" />
-              </div>
-              
-              <div className="tool-content">
-                <h3 className="tool-title">{tool.title}</h3>
-                <p className="tool-description">{tool.description}</p>
-                
-                <div className="tool-features">
-                  {tool.features.map((feature: string, idx: number) => (
-                    <div key={idx} className="feature-item">
-                      <div className="feature-dot" />
-                      <span className="feature-text">{feature}</span>
-                    </div>
-                  ))}
-                </div>
-                
-                <Link href={tool.link} className="tool-link">
-                  <span className="link-text">Explore Tool</span>
-                  <div className="link-arrow">→</div>
-                </Link>
-              </div>
-              
-              <div className="tool-card-border" />
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* Gallery Section */}
       <section id="gallery" className="gallery-section">

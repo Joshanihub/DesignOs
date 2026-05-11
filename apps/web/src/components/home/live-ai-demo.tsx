@@ -40,17 +40,17 @@ export function LiveAIDemo() {
   }, [prompt, isGenerating])
 
   return (
-    <section className="py-24 px-6 relative overflow-hidden bg-[var(--dark)]" id="live-demo">
+    <section className="py-24 px-6 relative overflow-hidden bg-[var(--dark2)] border-t border-[var(--border)]" id="live-demo">
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gold/5 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="max-w-4xl mx-auto relative z-10">
-        <div className="text-center mb-12">
+        <div className="text-center mb-16">
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/10 border border-gold/20 text-gold text-xs font-bold uppercase tracking-wider mb-4"
+            className="section-eyebrow mb-4 flex items-center justify-center gap-2"
           >
             <Sparkles className="w-3 h-3" />
             Live AI Experience
@@ -60,7 +60,8 @@ export function LiveAIDemo() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
-            className="text-4xl md:text-5xl font-bold text-white mb-6"
+            className="section-title mb-6"
+            style={{ fontFamily: 'var(--font-display)' }}
           >
             See the magic in action.
           </motion.h2>
@@ -69,7 +70,7 @@ export function LiveAIDemo() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.2 }}
-            className="text-[var(--text-muted)] text-lg max-w-2xl mx-auto"
+            className="text-[var(--text-muted)] text-lg max-w-2xl mx-auto font-light"
           >
             Describe your vision and watch DesignOS bring it to life instantly. 
             Experience our next-generation design engine.
@@ -77,28 +78,32 @@ export function LiveAIDemo() {
         </div>
 
         <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.98 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
           transition={{ delay: 0.3 }}
-          className="bg-[#111] border border-white/10 rounded-2xl p-6 md:p-8 shadow-2xl relative group"
+          className="bg-[var(--dark)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-2xl relative group overflow-hidden"
         >
-          {/* Neon Border Effect */}
-          <div className="absolute -inset-[1px] bg-gradient-to-r from-transparent via-gold/20 to-transparent rounded-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+          {/* Subtle Grain Overlay */}
+          <div className="absolute inset-0 opacity-[0.03] pointer-events-none grain" />
+          
+          {/* Glow Effect */}
+          <div className="absolute -inset-[1px] bg-gradient-to-r from-transparent via-gold/10 to-transparent rounded-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
 
-          <form onSubmit={handleGenerate} className="relative mb-8">
+          <form onSubmit={handleGenerate} className="relative mb-8 z-10">
             <input 
               type="text" 
               placeholder="e.g. A premium landing page for a luxury watches brand..." 
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl py-5 px-6 pr-16 text-white focus:outline-none focus:border-gold/50 focus:ring-1 focus:ring-gold/50 transition-all placeholder:text-white/20"
+              className="w-full bg-[var(--mid)] border border-[var(--border)] rounded-xl py-5 px-6 pr-32 text-white focus:outline-none focus:border-gold/50 transition-all placeholder:text-white/20 font-light"
               disabled={isGenerating}
             />
             <button 
               type="submit"
               disabled={isGenerating || !prompt}
-              className="absolute right-2 top-2 bottom-2 px-6 bg-gold hover:bg-gold-light text-black rounded-lg font-bold transition-all disabled:opacity-50 disabled:hover:bg-gold flex items-center gap-2"
+              className="absolute right-2 top-2 bottom-2 btn-primary-gold !py-0 !px-6 rounded-lg flex items-center gap-2"
+              style={{ height: 'calc(100% - 16px)', margin: 'auto' }}
             >
               {isGenerating ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -142,7 +147,7 @@ export function LiveAIDemo() {
                 className="space-y-6"
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="aspect-video relative rounded-xl overflow-hidden border border-white/10 group/preview">
+                  <div className="aspect-video relative rounded-xl overflow-hidden border border-[var(--border)] group/preview">
                     <img 
                       src={result.previewUrl} 
                       alt="Design Preview" 
@@ -158,54 +163,54 @@ export function LiveAIDemo() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col justify-center space-y-4">
-                    <div className="flex items-center gap-3 text-white">
-                      <div className="p-2 rounded-lg bg-white/5 border border-white/10">
+                  <div className="flex flex-col justify-center space-y-5">
+                    <div className="flex items-center gap-4">
+                      <div className="p-2.5 rounded-lg bg-[var(--mid)] border border-[var(--border)]">
                         <Layers className="w-5 h-5 text-gold" />
                       </div>
                       <div>
-                        <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-bold">Architecture</p>
-                        <p className="font-medium">{result.framework} Component Tree</p>
+                        <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-[0.2em] font-medium">Architecture</p>
+                        <p className="font-light text-white">{result.framework} Component Tree</p>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-3 text-white">
-                      <div className="p-2 rounded-lg bg-white/5 border border-white/10">
+                    <div className="flex items-center gap-4">
+                      <div className="p-2.5 rounded-lg bg-[var(--mid)] border border-[var(--border)]">
                         <Palette className="w-5 h-5 text-gold" />
                       </div>
                       <div>
-                        <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-bold">Style System</p>
-                        <p className="font-medium">{result.theme} aesthetic profile</p>
+                        <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-[0.2em] font-medium">Style System</p>
+                        <p className="font-light text-white">{result.theme} aesthetic profile</p>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-3 text-white">
-                      <div className="p-2 rounded-lg bg-white/5 border border-white/10">
+ 
+                    <div className="flex items-center gap-4">
+                      <div className="p-2.5 rounded-lg bg-[var(--mid)] border border-[var(--border)]">
                         <Layout className="w-5 h-5 text-gold" />
                       </div>
                       <div>
-                        <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-bold">Synthesis</p>
-                        <p className="font-medium">{result.components.length} procedural sections</p>
+                        <p className="text-[10px] text-[var(--text-muted)] uppercase tracking-[0.2em] font-medium">Synthesis</p>
+                        <p className="font-light text-white">{result.components.length} procedural sections</p>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-6 border-t border-white/10 flex flex-wrap gap-3 justify-center md:justify-start">
+                <div className="pt-6 border-t border-[var(--border)] flex flex-wrap gap-3 justify-center md:justify-start">
                   {result.components.map((comp: any, idx: number) => (
-                    <span key={idx} className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs text-white/60">
+                    <span key={idx} className="px-3 py-1 bg-[var(--mid)] border border-[var(--border)] rounded-full text-xs text-[var(--text-muted)] font-light">
                       {comp.type}
                     </span>
                   ))}
                 </div>
 
-                <div className="flex justify-center pt-4">
+                <div className="flex justify-center pt-8">
                   <button 
                     onClick={() => window.location.href = '/sign-up'}
-                    className="flex items-center gap-2 group text-gold font-bold text-lg hover:text-white transition-all"
+                    className="btn-ghost-gold group flex items-center gap-2"
                   >
                     Open in Workspace to edit
-                    <ExternalLink className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                    <ExternalLink className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                   </button>
                 </div>
               </motion.div>
@@ -216,12 +221,12 @@ export function LiveAIDemo() {
                 key="empty"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex flex-col items-center justify-center py-20 text-center"
+                className="flex flex-col items-center justify-center py-20 text-center z-10 relative"
               >
-                <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4 text-white/20">
+                <div className="w-16 h-16 rounded-2xl bg-[var(--mid)] border border-[var(--border)] flex items-center justify-center mb-6 text-gold/40">
                   <Layout className="w-8 h-8" />
                 </div>
-                <p className="text-[var(--text-muted)] max-w-xs">
+                <p className="text-[var(--text-muted)] max-w-xs font-light">
                   Enter a prompt above to see our AI design engine in action.
                 </p>
               </motion.div>
@@ -231,7 +236,7 @@ export function LiveAIDemo() {
               <motion.p 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-red-400 text-sm mt-4 text-center"
+                className="text-red-400 text-sm mt-6 text-center font-light z-10 relative"
               >
                 {error}
               </motion.p>

@@ -6,6 +6,7 @@ export async function GET(
 ) {
   try {
     const { type } = await params
+    console.log(`[Config API] Fetching type: ${type}`);
 
     const { createAdminClient } = await import('@/utils/supabase/server');
     const supabase = createAdminClient();
