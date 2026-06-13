@@ -23,6 +23,7 @@ import {
   Tag,
   Star
 } from 'lucide-react'
+import { getProjectEditorPath } from '@/lib/project-routing'
 
 // Project card component
 function ProjectCard({ project, onView, onEdit, onDelete, onDuplicate }: any) {
@@ -273,7 +274,7 @@ export default function DataDrivenProjectsPage() {
   }
 
   const handleViewProject = (project: any) => {
-    router.push(`/editor/${project.id}`)
+    router.push(getProjectEditorPath(project))
   }
 
   const handleSearch = async (query: string) => {

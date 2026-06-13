@@ -21,12 +21,43 @@ export interface Project {
   sortOrder: number
   htmlContent?: string
   componentTree?: any
+  canvasState?: any
+  metadata?: any
+  projectType?: string
+  designType?: string
+  tool?: string
+  assets?: any[]
+  resources?: any[]
   _count?: {
     versions: number
     comments: number
     aiGenerations: number
   }
 }
+
+const normalizeProject = (project: any): Project => ({
+  ...project,
+  thumbnail: project.thumbnail || project.thumbnail_url || null,
+  framework: project.framework || 'HTML',
+  lastModified: project.lastModified || project.updated_at || project.updatedat || project.created_at || new Date().toISOString(),
+  createdat: project.createdat || project.created_at || new Date().toISOString(),
+  isStarred: project.isStarred ?? project.is_starred ?? project.metadata?.isStarred ?? false,
+  isArchived: project.isArchived ?? project.is_archived ?? project.metadata?.isArchived ?? false,
+  folderId: project.folderId || project.folder_id || project.metadata?.folderId,
+  tags: project.tags || project.metadata?.tags || [],
+  sortOrder: project.sortOrder ?? project.sort_order ?? project.metadata?.sortOrder ?? 0,
+  htmlContent: project.htmlContent || project.html_content,
+  componentTree: project.componentTree || project.component_tree,
+  canvasState: project.canvasState || project.canvas_state,
+  metadata: project.metadata || {},
+  projectType: project.projectType || project.metadata?.projectType || project.metadata?.type,
+  designType: project.designType || project.metadata?.designType || project.metadata?.type,
+  tool: project.tool || project.metadata?.tool || project.metadata?.editor || project.metadata?.type,
+  assets: project.assets || project.metadata?.assets || [],
+  resources: project.resources || project.metadata?.resources || project.assets || [],
+})
+
+const unwrapProjectResponse = (response: any): Project => normalizeProject(response?.project || response)
 
 export interface Folder {
   id: string
@@ -104,7 +135,7 @@ export function useProjectManagement(): UseProjectManagementReturn {
         return
       }
       
-      setProjects(data.projects || [])
+      setProjects((data.projects || []).map(normalizeProject))
       announce(`Loaded ${data.projects?.length || 0} projects`)
     } catch (err) {
       // Check if request was cancelled - don't treat as error
@@ -154,17 +185,27 @@ export function useProjectManagement(): UseProjectManagementReturn {
     try {
       announce('Creating project...')
       
-      const project = await safeFetch('/api/projects', {
+      const response = await safeFetch('/api/projects', {
         method: 'POST',
         body: JSON.stringify({
           name: data.name,
           description: data.description,
-          framework: data.framework || 'HTML'
+          framework: data.framework || 'HTML',
+          htmlContent: data.htmlContent,
+          componentTree: data.componentTree,
+          canvasState: data.canvasState,
+          metadata: data.metadata,
+          projectType: data.projectType,
+          designType: data.designType,
+          tool: data.tool,
+          assets: data.assets,
+          resources: data.resources,
         }),
         operationId: 'create-project',
         timeout: 10000
       })
       
+      const project = unwrapProjectResponse(response)
       setProjects(prev => [project, ...prev])
       announce(`Project "${project.name}" created successfully`)
       return project
@@ -183,13 +224,14 @@ export function useProjectManagement(): UseProjectManagementReturn {
     try {
       announce('Updating project...')
       
-      const project = await safeFetch(`/api/projects/${id}`, {
+      const response = await safeFetch(`/api/projects/${id}`, {
         method: 'PUT',
         body: JSON.stringify(data),
         operationId: `update-project-${id}`,
         timeout: 10000
       })
       
+      const project = unwrapProjectResponse(response)
       setProjects(prev => prev.map(p => p.id === id ? { ...p, ...project } : p))
       announce(`Project "${project.name}" updated successfully`)
       return project
@@ -236,19 +278,27 @@ export function useProjectManagement(): UseProjectManagementReturn {
       
       announce(`Duplicating project: ${originalProject.name}`)
       
-      const project = await safeFetch('/api/projects', {
+      const response = await safeFetch('/api/projects', {
         method: 'POST',
         body: JSON.stringify({
           name: `${originalProject.name} (Copy)`,
           description: originalProject.description,
           framework: originalProject.framework,
           htmlContent: originalProject.htmlContent,
-          componentTree: originalProject.componentTree
+          componentTree: originalProject.componentTree,
+          canvasState: originalProject.canvasState,
+          metadata: originalProject.metadata,
+          projectType: originalProject.projectType,
+          designType: originalProject.designType,
+          tool: originalProject.tool,
+          assets: originalProject.assets,
+          resources: originalProject.resources,
         }),
         operationId: `duplicate-project-${id}`,
         timeout: 15000
       })
       
+      const project = unwrapProjectResponse(response)
       setProjects(prev => [project, ...prev])
       announce(`Project "${project.name}" duplicated successfully`)
       return project

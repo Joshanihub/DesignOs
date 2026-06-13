@@ -25,7 +25,11 @@ export default async function AnimationStudioPage({
        const headersList = await headers();
        const host = headersList.get('host') || 'localhost:3000';
        const protocol = host.includes('localhost') ? 'http' : 'https';
-       const res = await fetch(`${protocol}://${host}/api/animation/load?id=${resolvedParams.id}`, { cache: 'no-store' });
+       const cookie = headersList.get('cookie') || '';
+       const res = await fetch(`${protocol}://${host}/api/animation/load?id=${resolvedParams.id}`, {
+         cache: 'no-store',
+         headers: cookie ? { cookie } : undefined,
+       });
        
        if (res.ok) {
           const data = await res.json();

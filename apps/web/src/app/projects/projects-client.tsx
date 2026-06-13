@@ -10,6 +10,7 @@ import { Footer } from '@/components/footer'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { ProjectGridWithFolders } from '@/components/dashboard/ProjectGridWithFolders'
 import type { Project } from '@/hooks/use-project-management'
+import { getProjectEditorPath } from '@/lib/project-routing'
 import { Grid3x3, List, Sparkles } from 'lucide-react'
 
 export function ProjectsClient() {
@@ -24,7 +25,7 @@ export function ProjectsClient() {
 
   const handleProjectSelect = (project: Project) => {
     announce(`Opening project: ${project.name}`)
-    router.push(`/editor/${project.id}`)
+    router.push(getProjectEditorPath(project))
   }
 
   return (

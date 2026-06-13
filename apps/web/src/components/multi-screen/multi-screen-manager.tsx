@@ -7,6 +7,7 @@ import { useScreenReader } from '@/hooks/use-accessibility'
 import { ScreenDefinition, UserJourney, FlowConnection } from '@/lib/multi-screen/screen-generator'
 import { Navigation } from '@/components/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
+import { useSearchParams } from 'next/navigation'
 
 interface ScreenCanvas {
   screen: ScreenDefinition
@@ -15,6 +16,9 @@ interface ScreenCanvas {
 }
 
 export default function MultiScreenManager() {
+  const searchParams = useSearchParams()
+  const initialProjectId = searchParams.get('projectId') || searchParams.get('id')
+  const [projectId, setProjectId] = useState<string | null>(initialProjectId)
   const [journey, setJourney] = useState<UserJourney | null>(null)
   const [selectedScreen, setSelectedScreen] = useState<string | null>(null)
   const [canvases, setCanvases] = useState<ScreenCanvas[]>([])
@@ -26,6 +30,97 @@ export default function MultiScreenManager() {
   
   const { announce } = useScreenReader()
   const generator = new MultiScreenGenerator()
+
+  const buildCanvases = useCallback((screens: ScreenDefinition[]): ScreenCanvas[] => (
+    screens.map((screen, index) => ({
+      screen,
+      position: {
+        x: (index % 3) * 420,
+        y: Math.floor(index / 3) * 300
+      },
+      scale: 0.8
+    }))
+  ), [])
+
+  const persistJourney = useCallback(async (nextJourney: UserJourney) => {
+    try {
+      const response = await fetch(projectId ? `/api/projects/${projectId}` : '/api/projects', {
+        method: projectId ? 'PUT' : 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: nextJourney.name || 'Multi-Screen Journey',
+          description: nextJourney.description,
+          framework: 'HTML',
+          htmlContent: JSON.stringify(nextJourney),
+          canvasState: {
+            type: 'multi-screen',
+            data: nextJourney,
+            version: '1.0',
+          },
+          metadata: {
+            type: 'multi-screen',
+            designType: 'multi-screen',
+            projectType: 'multi-screen',
+          },
+        }),
+      })
+
+      if (!response.ok) return
+
+      const payload = await response.json()
+      const savedProject = payload.project || payload
+      if (!projectId && savedProject?.id) {
+        setProjectId(savedProject.id)
+        const url = new URL(window.location.href)
+        url.searchParams.set('projectId', savedProject.id)
+        window.history.replaceState({}, '', url.toString())
+      }
+    } catch (error) {
+      console.warn('[MultiScreen] Failed to save journey:', error)
+    }
+  }, [projectId])
+
+  useEffect(() => {
+    if (!projectId) return
+
+    let cancelled = false
+
+    async function loadSavedProject() {
+      try {
+        const response = await fetch(`/api/projects/${projectId}`, {
+          credentials: 'include',
+          cache: 'no-store',
+        })
+
+        if (!response.ok) return
+
+        const project = await response.json()
+        const savedJourney =
+          project.canvasState?.data ||
+          project.canvas_state?.data ||
+          project.componentTree?.data ||
+          project.component_tree?.data
+
+        if (!cancelled && savedJourney?.screens) {
+          setJourney(savedJourney)
+          setCanvases(buildCanvases(savedJourney.screens))
+          setPrompt(savedJourney.description || '')
+          setTargetPlatform(savedJourney.screens[0]?.type || 'mobile')
+          setScreenCount(savedJourney.screens.length)
+          announce(`Loaded journey: ${savedJourney.name || 'Untitled journey'}`)
+        }
+      } catch (error) {
+        console.warn('[MultiScreen] Failed to restore project state:', error)
+      }
+    }
+
+    loadSavedProject()
+
+    return () => {
+      cancelled = true
+    }
+  }, [projectId, buildCanvases, announce])
   
   // Generate complete user journey
   const generateJourney = useCallback(async () => {
@@ -47,16 +142,8 @@ export default function MultiScreenManager() {
       setJourney(generatedJourney)
       
       // Create canvases for each screen
-      const newCanvases: ScreenCanvas[] = generatedJourney.screens.map((screen, index) => ({
-        screen,
-        position: {
-          x: (index % 3) * 420,
-          y: Math.floor(index / 3) * 300
-        },
-        scale: 0.8
-      }))
-      
-      setCanvases(newCanvases)
+      setCanvases(buildCanvases(generatedJourney.screens))
+      persistJourney(generatedJourney)
       announce(`Generated ${generatedJourney.screens.length} screens for your journey`)
       
     } catch (error) {
@@ -65,7 +152,7 @@ export default function MultiScreenManager() {
     } finally {
       setIsGenerating(false)
     }
-  }, [prompt, screenCount, targetPlatform, announce, generator])
+  }, [prompt, screenCount, targetPlatform, announce, generator, buildCanvases, persistJourney])
   
   // Handle screen selection
   const handleScreenSelect = useCallback((screenId: string) => {
@@ -97,10 +184,11 @@ export default function MultiScreenManager() {
         journey.screens
       )
       
-      setJourney(prev => prev ? {
-        ...prev,
-        screens: [...prev.screens, newScreen]
-      } : null)
+      const nextJourney = {
+        ...journey,
+        screens: [...journey.screens, newScreen]
+      }
+      setJourney(nextJourney)
       
       // Add canvas for new screen
       const newCanvas: ScreenCanvas = {
@@ -113,6 +201,7 @@ export default function MultiScreenManager() {
       }
       
       setCanvases(prev => [...prev, newCanvas])
+      persistJourney(nextJourney)
       announce(`Added screen: ${newScreen.name}`)
       
     } catch (error) {
@@ -121,7 +210,7 @@ export default function MultiScreenManager() {
     } finally {
       setIsGenerating(false)
     }
-  }, [journey, targetPlatform, announce, generator])
+  }, [journey, targetPlatform, announce, generator, persistJourney])
   
   // Generate flows between screens
   const generateFlows = useCallback(async () => {
@@ -139,10 +228,9 @@ export default function MultiScreenManager() {
         journey.description
       )
       
-      setJourney(prev => prev ? {
-        ...prev,
-        flows
-      } : null)
+      const nextJourney = { ...journey, flows }
+      setJourney(nextJourney)
+      persistJourney(nextJourney)
       
       announce(`Generated ${flows.length} flow connections`)
       

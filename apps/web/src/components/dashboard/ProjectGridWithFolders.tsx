@@ -25,7 +25,10 @@ import {
   GripVertical,
   Folder as FolderIcon,
   Zap,
-  Sparkles
+  Sparkles,
+  ShieldAlert,
+  RefreshCcw,
+  LogIn
 } from "lucide-react"
 
 interface ProjectGridWithFoldersProps {
@@ -188,6 +191,7 @@ export function ProjectGridWithFolders({
   }
 
   const handleCreateProject = (name?: string) => {
+    onCreateProject()
     if (name) {
       setInitialProjectName(name)
     } else {
@@ -220,14 +224,35 @@ export function ProjectGridWithFolders({
   }
 
   if (error) {
+    const sessionExpired = /session|sign in|expired|unauthorized/i.test(error)
+
     return (
-      <div className="text-center py-12">
-        <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Trash2 className="w-6 h-6 text-red-400" />
+      <div className="mx-auto max-w-lg rounded-xl border border-[var(--gold)]/20 bg-[#0a0a0a] p-8 text-center shadow-2xl">
+        <div className="w-12 h-12 bg-[var(--gold)]/10 rounded-full flex items-center justify-center mx-auto mb-4">
+          <ShieldAlert className="w-6 h-6 text-[var(--gold)]" />
         </div>
-        <h3 className="text-lg font-medium text-[var(--text)] mb-2">Error loading projects</h3>
-        <p className="text-[var(--text-muted)] mb-4">{error}</p>
-        <Button onClick={refreshProjects}>Try Again</Button>
+        <h3 className="text-lg font-semibold text-[var(--text)] mb-2">
+          {sessionExpired ? 'Session refresh needed' : 'Projects could not load'}
+        </h3>
+        <p className="text-sm text-[var(--text-muted)] mb-6">
+          {sessionExpired
+            ? 'Your secure session has expired. Sign in again to reload your projects, folders, and recent work.'
+            : error}
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <Button onClick={refreshProjects} variant="outline" className="border-[var(--border)]">
+            <RefreshCcw className="w-4 h-4 mr-2" />
+            Try Again
+          </Button>
+          {sessionExpired && (
+            <Button asChild className="bg-[var(--gold)] text-black hover:bg-[var(--gold-light)]">
+              <a href="/sign-in">
+                <LogIn className="w-4 h-4 mr-2" />
+                Sign In
+              </a>
+            </Button>
+          )}
+        </div>
       </div>
     )
   }
@@ -288,7 +313,7 @@ export function ProjectGridWithFolders({
           </Button>
           <Button
             className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)]"
-            onClick={onCreateProject}
+            onClick={() => handleCreateProject()}
             aria-label="Create new project"
           >
             <Plus className="w-4 h-4 mr-1" />
@@ -417,7 +442,7 @@ export function ProjectGridWithFolders({
               {!searchQuery && (
                 <Button
                   className="bg-[var(--gold)] hover:bg-[var(--gold-light)] text-[var(--dark)]"
-                  onClick={onCreateProject}
+                  onClick={() => handleCreateProject()}
                 >
                   <Plus className="w-4 h-4 mr-1" />
                   Create Project

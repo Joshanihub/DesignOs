@@ -36,10 +36,14 @@
   "dependencies": {
     "@algolia/client-search": "^5.50.0",
     "@anthropic-ai/sdk": "^0.32.0",
+    "@codesandbox/sandpack-react": "^2.20.0",
     "@designos/db": "file:../../packages/db/dist",
     "@designos/supabase": "file:../../packages/supabase/dist",
     "@designos/types": "file:../../packages/types/dist",
     "@designos/ui": "file:../../packages/ui/dist",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@gsap/react": "^2.1.2",
@@ -206,6 +210,7 @@
     "tailwindcss": "^3.4.14",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.58.0",
+    "vite": "^8.0.14",
     "vitest": "^4.1.4"
   }
 }

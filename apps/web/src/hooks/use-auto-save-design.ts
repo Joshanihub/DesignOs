@@ -52,7 +52,19 @@ export function useAutoSaveDesign() {
         name: getProjectName(),
         description: getDescription(),
         framework: 'HTML', // Default framework
-        htmlContent: typeof generatedContent === 'string' ? generatedContent : JSON.stringify(generatedContent)
+        htmlContent: typeof generatedContent === 'string' ? generatedContent : JSON.stringify(generatedContent),
+        canvasState: {
+          type: designType,
+          prompt,
+          content: generatedContent,
+          version: '1.0',
+        },
+        metadata: {
+          ...metadata,
+          type: designType,
+          designType,
+          prompt,
+        },
       })
 
       if (projectResult) {

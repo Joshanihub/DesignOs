@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { Navigation } from '@/components/navigation'
+import { Footer } from '@/components/footer'
 import { useToast } from '@/components/ui/use-toast'
 import { SubscriptionManager } from '@/components/billing/subscription-manager'
 import { useBillingData } from '@/hooks/use-billing-data'
@@ -258,13 +259,15 @@ function BillingPageContent() {
                         ? 'bg-[var(--gold)] text-[var(--dark)] hover:bg-[var(--gold-light)]' 
                         : 'bg-[var(--mid)] text-[var(--text)] border-[var(--border)]'
                   }`}
-                  disabled={currentPlan?.id === plan.id || loading}
+                  disabled={currentPlan?.id === plan.id || loading || (plan.price > 0 && !config.stripeConfigured)}
                   onClick={() => plan.price > 0 && plan.priceId && handleSubscribe(plan.priceId)}
                 >
                   {loading ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : currentPlan?.id === plan.id ? (
                     'Current Plan'
+                  ) : plan.price > 0 && !config.stripeConfigured ? (
+                    'Payments Unavailable'
                   ) : plan.price > 0 ? (
                     <>
                       <CreditCard className="w-4 h-4 mr-2" />
@@ -335,6 +338,7 @@ function BillingPageContent() {
           </CardContent>
         </Card>
       </div>
+      <Footer />
     </div>
     </RouteGuard>
   )

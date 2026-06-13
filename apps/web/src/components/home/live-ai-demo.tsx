@@ -26,14 +26,15 @@ export function LiveAIDemo() {
       })
 
       if (!response.ok) {
-        throw new Error('Generation failed')
+        const payload = await response.json().catch(() => null)
+        throw new Error(payload?.error || 'Generation failed')
       }
 
       const data = await response.json()
       setResult(data.design)
     } catch (err) {
       console.error('Demo error:', err)
-      setError('Something went wrong. Please try again.')
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setIsGenerating(false)
     }
@@ -233,13 +234,23 @@ export function LiveAIDemo() {
             )}
 
             {error && (
-              <motion.p 
+              <motion.div 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-red-400 text-sm mt-6 text-center font-light z-10 relative"
+                className="mt-6 rounded-xl border border-[var(--gold)]/20 bg-[var(--dark)]/70 p-5 text-center z-10 relative"
               >
-                {error}
-              </motion.p>
+                <p className="text-sm font-semibold text-[var(--gold)]">Live demo unavailable</p>
+                <p className="mt-2 text-sm text-[var(--text-muted)]">
+                  {error}. Open the full AI Generator to use your signed-in workspace and saved provider keys.
+                </p>
+                <button
+                  onClick={() => window.location.href = '/ai-generator'}
+                  className="mt-4 btn-ghost-gold inline-flex items-center gap-2"
+                >
+                  Open AI Generator
+                  <ExternalLink className="w-4 h-4" />
+                </button>
+              </motion.div>
             )}
           </AnimatePresence>
         </motion.div>

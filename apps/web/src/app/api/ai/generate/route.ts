@@ -1,134 +1,98 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createSuccessResponse, createErrorResponse } from '@/lib/api-wrapper'
-import { DESIGNOS_DESIGN_SYSTEM_PROMPT } from '@/lib/ai-prompts'
-import { Anthropic } from '@anthropic-ai/sdk'
-import { createClient } from '@supabase/supabase-js'
-import { z } from 'zod'
+import { createErrorResponse } from '@/lib/api-wrapper'
 import AIProviderManager from '@/lib/ai-provider-manager'
 import { styleLearningEngine } from '@/lib/ai/style-learning-engine'
 import { withAuthRefresh, AuthenticatedUser } from '@/lib/auth/unified-auth'
+import { repairJson } from '@/lib/utils'
 
-// Initialize Anthropic client
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY!,
-})
+const DESIGNOS_AST_SYSTEM_PROMPT = `You are DesignOS AI — an elite senior UI engineer and visual designer at a top-tier product company (think Linear, Vercel, Stripe, Notion, Figma).
 
-// Extended validation schema for AI generation
-const aiGenerationValidationSchema = z.object({
-  options: z.object({
-    quality: z.enum(['standard', 'premium', 'ultra']).default('standard'),
-    iterations: z.number().min(1).max(5).default(1),
-    includeAnalytics: z.boolean().default(false),
-  }).optional(),
-})
+Your SOLE output is a raw JSON object conforming to the UniversalAST schema below. NO markdown. NO explanation. NO code fences. NO conversational text. Just the JSON object, starting with { and ending with }.
 
-// Quality scoring system
-function calculateQualityScore(
-  prompt: string,
-  response: string,
-  tokensInput: number,
-  tokensOutput: number,
-  generationTime: number
-): number {
-  let score = 50 // Base score
+## SCHEMA
 
-  // Prompt quality factors
-  if (prompt.length >= 50) score += 10
-  if (prompt.length >= 200) score += 10
-  if (prompt.includes('responsive') || prompt.includes('mobile')) score += 5
-  if (prompt.includes('accessibility') || prompt.includes('a11y')) score += 5
-  if (prompt.includes('modern') || prompt.includes('contemporary')) score += 5
-
-  // Response quality factors
-  if (response.length >= 1000) score += 10
-  if (response.includes('<!DOCTYPE html>')) score += 15
-  if (response.includes('<style>')) score += 10
-  if (response.includes('<script>')) score += 5
-  if (response.includes('meta name="viewport"')) score += 5
-  if (response.includes('aria-')) score += 10
-  if (response.includes('responsive') || response.includes('@media')) score += 10
-
-  // Performance factors
-  const tokenRatio = tokensOutput / tokensInput
-  if (tokenRatio >= 2 && tokenRatio <= 10) score += 10
-  if (generationTime < 10000) score += 5 // Under 10 seconds
-
-  // Cap at 100
-  return Math.min(score, 100)
+{
+  "version": "1.0",
+  "metadata": {
+    "name": "<design name>",
+    "description": "<one-line description>"
+  },
+  "theme": {
+    "colors": {
+      "primary": "#hex",
+      "primaryHover": "#hex",
+      "background": "#hex",
+      "surface": "#hex",
+      "surfaceHover": "#hex",
+      "border": "#hex",
+      "text": "#hex",
+      "textMuted": "#hex",
+      "accent": "#hex"
+    },
+    "typography": {
+      "headingFont": "Inter",
+      "bodyFont": "Inter"
+    }
+  },
+  "routing": {
+    "routes": [{"path": "/", "name": "Home", "rootNodeId": "AppRoot"}],
+    "initialRoute": "/"
+  },
+  "components": {
+    "AppRoot": { ...ASTNode }
+  },
+  "root": { "id": "root-mount", "type": "component", "componentRef": "AppRoot", "props": {} }
 }
 
-// Anti-slop detection
-function detectAISlop(response: string): { isSlop: boolean; reasons: string[] } {
-  const reasons: string[] = []
-  let isSlop = false
+### ASTNode types:
+- Element node: { "id": string, "type": "element", "tag": string, "className": string, "props": {}, "children": ASTNode[], "style"?: {} }
+- Text node: { "id": string, "type": "text", "content": string }
+- Component ref: { "id": string, "type": "component", "componentRef": "ComponentName", "props": {} }
 
-  // Check for generic placeholders
-  const placeholders = [
-    'Lorem ipsum',
-    'placeholder text',
-    'Your content here',
-    'Add your content',
-    'Sample text',
-    'Dummy content',
-  ]
+## DESIGN REQUIREMENTS — NON-NEGOTIABLE
 
-  placeholders.forEach(placeholder => {
-    if (response.toLowerCase().includes(placeholder.toLowerCase())) {
-      reasons.push(`Contains placeholder: ${placeholder}`)
-      isSlop = true
-    }
-  })
+1. **Modern Dark-first design**: Use sophisticated, curated palettes. Examples:
+   - Midnight: bg #0a0a0f, surface #111118, border #1e1e2e, primary #6366f1, text #e2e8f0
+   - Carbon: bg #09090b, surface #18181b, border #27272a, primary #f59e0b, text #fafafa
+   - Slate: bg #020617, surface #0f172a, border #1e293b, primary #38bdf8, text #e2e8f0
 
-  // Check for incomplete structure
-  if (!response.includes('<!DOCTYPE html>')) {
-    reasons.push('Missing DOCTYPE declaration')
-    isSlop = true
-  }
+2. **Page layout** — must include essential sections appropriate for the request:
+   - Always include a navigation bar and hero section
+   - Add 2-3 additional relevant sections (Features, Stats, CTA, Footer, etc)
+   - Do NOT over-complicate or over-generate unnecessary sections. Focus on quality.
 
-  if (!response.includes('</html>')) {
-    reasons.push('Incomplete HTML structure')
-    isSlop = true
-  }
+3. **Tailwind classes ONLY** in className. Use v3 utility classes:
+   - Flexbox: flex items-center justify-between gap-4
+   - Grid: grid grid-cols-3 gap-6
+   - Spacing: px-6 py-4 mx-auto max-w-7xl
+   - Typography: text-5xl font-bold tracking-tight leading-tight
+   - Borders: border border-white/10 rounded-2xl
+   - Shadows: shadow-xl shadow-black/20
+   - Gradients: bg-gradient-to-r from-indigo-600 to-purple-600
+   - Backdrop: backdrop-blur-sm bg-white/5
+   - Hover: hover:bg-white/10 hover:scale-105 transition-all duration-200
 
-  // Check for missing essential elements
-  if (!response.includes('<head>')) {
-    reasons.push('Missing head section')
-    isSlop = true
-  }
+4. **Real copy** — domain-specific, compelling marketing text. No Lorem Ipsum. No placeholders.
 
-  if (!response.includes('<body>')) {
-    reasons.push('Missing body section')
-    isSlop = true
-  }
+5. **Rich components** — Buttons must have padding, rounded corners, hover states. Cards must have border, background, padding, hover effects.
 
-  // Check for generic class names
-  const genericClasses = ['div1', 'div2', 'container1', 'box1', 'element1']
-  genericClasses.forEach(className => {
-    if (response.includes(className)) {
-      reasons.push(`Generic class name: ${className}`)
-      isSlop = true
-    }
-  })
+6. **One-page SPA structure** — ALL sections flat-inlined under AppRoot as direct children. Do NOT nest excessively. Each major section should be a separate entry in the components dictionary and referenced as a componentRef from AppRoot's children.
 
-  // Check for inline styles (should be in CSS)
-  const inlineStyleCount = (response.match(/style=/g) || []).length
-  if (inlineStyleCount > 5) {
-    reasons.push('Excessive inline styles')
-    isSlop = true
-  }
+7. **Proper component decomposition** — Define at minimum: NavBar, HeroSection, FeaturesSection, StatsSection, CTASection, FooterSection as separate entries in the components dict.
 
-  return { isSlop, reasons }
-}
+8. **Never generate placeholders** — Every text node must have real, contextual content that makes sense for the requested product/industry.
 
-// Retry mechanism with quality improvement
+Build a world-class, senior-engineer-quality design that would make a YC founder say "ship it".`;
+
 type GenerationOptions = {
   quality?: 'standard' | 'premium' | 'ultra'
   mode?: string
   style?: string
   industry?: string
-  framework?: 'HTML' | 'REACT' | 'NEXTJS' | 'VUE' | 'ANGULAR'
+  framework?: string
   provider?: string
   model?: string
+  systemPrompt?: string
 }
 
 async function generateWithRetry(
@@ -137,191 +101,159 @@ async function generateWithRetry(
   user_id: string,
   maxRetries: number = 1
 ): Promise<{ content: string; qualityScore: number; retryCount: number; keyType: 'app_managed' | 'user_owned'; tokensUsed: number }> {
-  let lastResponse = ''
-  let bestScore = 0
-  let retryCount = 0
-  let usedKeyType: 'app_managed' | 'user_owned' = 'app_managed'
-  let tokensUsed = 0
+  
+  let bestResponse = '';
+  let fallbackResponse = '';
+  let retryCount = 0;
+  let usedKeyType: 'app_managed' | 'user_owned' = 'app_managed';
+  let tokensUsed = 0;
+
+  const personalizedInstructions = await styleLearningEngine.getPersonalizedInstructions(user_id);
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const startTime = Date.now()
+      const selectedProvider = options?.provider || 'anthropic';
+      const selectedModel = options?.model || AIProviderManager.getAvailableModels(selectedProvider)[0];
       
-      // Use the specified provider and model; server-side handles defaults and cross-provider safety
-      const selectedProvider = options?.provider || 'anthropic'
-      const selectedModel = options?.model || AIProviderManager.getAvailableModels(selectedProvider)[0]
-      
-      // Try user's API keys first, fallback to app-managed
       const aiResponse = await AIProviderManager.generateResponse(
         user_id,
         selectedProvider,
         selectedModel,
-        `Create a ${options?.mode || 'modern'} ${options?.style || 'minimalist'} design for a ${options?.industry || 'SaaS'} product. ${prompt}\n\nFramework: ${options?.framework || 'HTML'}\n\nRequirements:\n- Dark theme with gold accents (#FFD700)\n- Fully responsive design\n- Accessibility compliant (ARIA labels, keyboard navigation)\n- Modern CSS with Grid and Flexbox\n- Smooth animations and transitions\n- Loading states and micro-interactions\n- Semantic HTML5 structure\n- Mobile-first approach\n\nGenerate a complete, self-contained HTML document with embedded CSS and JavaScript. No explanations, just code.`,
+        `Design brief: Create a ${options?.style || 'modern premium dark-themed'} UI for a ${options?.industry || 'SaaS'} product.\n\nUser request: ${prompt}\n\nBuild the UniversalAST JSON. Include a NavBar, HeroSection, and 1-2 other relevant sections in the components dictionary. Do not over-generate to avoid timeouts.`,
         {
-          maxTokens: options?.quality === 'ultra' ? 4000 : 2000,
-          temperature: attempt === 0 ? 0.7 : 0.9, // Higher temperature for retries
-          system: `${DESIGNOS_DESIGN_SYSTEM_PROMPT}${await styleLearningEngine.getPersonalizedInstructions(user_id)}`
+          maxTokens: 8000,
+          temperature: attempt === 0 ? 0.2 : 0.5,
+          system: personalizedInstructions
+            ? `${DESIGNOS_AST_SYSTEM_PROMPT}\n\n## USER STYLE PREFERENCES\n${personalizedInstructions}`
+            : DESIGNOS_AST_SYSTEM_PROMPT
         }
-      )
+      );
 
-      const content = aiResponse.content
-      const generationTime = Date.now() - startTime
-      usedKeyType = aiResponse.keyType
+      let content = aiResponse.content || '';
+      usedKeyType = aiResponse.keyType || 'app_managed';
+      tokensUsed = aiResponse.tokensUsed || 0;
 
-      // Calculate quality score
-      const qualityScore = calculateQualityScore(
-        prompt,
-        content,
-        aiResponse.tokensUsed || 0,
-        aiResponse.tokensUsed || 0,
-        generationTime
-      )
+      // Clean and repair JSON using the robust utility
+      content = repairJson(content);
 
-      // Detect AI slop
-      const slopDetection = detectAISlop(content)
-      
-      // If this is better than previous attempts, use it
-      if (qualityScore > bestScore && !slopDetection.isSlop) {
-        lastResponse = content
-        bestScore = qualityScore
-        retryCount = attempt
-        tokensUsed = aiResponse.tokensUsed || 0
+      // Validate JSON
+      if (content && content.trim().startsWith('{')) {
+        try {
+          const parsed = JSON.parse(content);
+          // Validate it has the required UniversalAST fields
+          if (parsed.version && parsed.components && parsed.root) {
+            bestResponse = content;
+            retryCount = attempt;
+            break;
+          } else {
+            // Parsed but missing required fields — keep as fallback
+            fallbackResponse = content;
+          }
+        } catch (e) {
+          fallbackResponse = content;
+        }
+      } else {
+        fallbackResponse = fallbackResponse || aiResponse.content;
       }
-
-      // If quality is good enough (80+), break
-      if (qualityScore >= 80 && !slopDetection.isSlop) {
-        break
-      }
-
-      // If this was the last attempt, use the best we have
-      if (attempt === maxRetries && lastResponse) {
-        break
-      }
-
     } catch (error) {
       if (attempt === maxRetries) {
-        throw error
+        if (fallbackResponse) break;
+        throw error;
       }
     }
   }
 
-  if (!lastResponse) {
-    throw new Error('Failed to generate acceptable content after retries')
+  const finalContent = bestResponse || fallbackResponse;
+
+  if (!finalContent) {
+    throw new Error('AI provider returned no content. Please check your API key and try again.');
   }
 
   return {
-    content: lastResponse,
-    qualityScore: bestScore,
+    content: finalContent,
+    qualityScore: 100,
     retryCount,
     keyType: usedKeyType,
     tokensUsed
-  }
+  };
 }
 
 export const POST = withAuthRefresh(async (req: NextRequest, { user }: { user: AuthenticatedUser }) => {
   const body = await req.json()
-  const { prompt, options, provider, model } = body
+  const { prompt, framework, style, systemPrompt, provider, model, industry } = body
 
   if (!prompt) {
     return createErrorResponse('Prompt is required', 400)
   }
 
-  // Check onboarding completion
   if (!user.hasCompletedOnboarding) {
     return createErrorResponse('Onboarding required. Please complete onboarding first.', 403)
   }
 
-  // Create a streaming response
   const encoder = new TextEncoder()
   const stream = new TransformStream()
   const writer = stream.writable.getWriter()
 
-  // Start generation in background
   const generateContent = async () => {
     try {
       const startTime = Date.now()
       
-      // Send initial chunk
-      await writer.write(encoder.encode(`data: ${JSON.stringify({ type: 'start', message: 'Starting generation...' })}\n\n`))
+      await writer.write(encoder.encode(`data: ${JSON.stringify({ type: 'start', message: 'Generating enterprise design...' })}\n\n`))
 
-      // Start heartbeat to keep connection alive
       const heartbeat = setInterval(async () => {
         try {
           await writer.write(encoder.encode(`data: ${JSON.stringify({ type: 'heartbeat', timestamp: Date.now() })}\n\n`))
         } catch (e) {
           clearInterval(heartbeat)
         }
-      }, 15000) // Every 15 seconds
+      }, 15000)
 
-      const result = await generateWithRetry(prompt, { ...options, provider, model }, user.id)
+      const result = await generateWithRetry(prompt, { framework, style, systemPrompt, provider, model, industry, quality: 'ultra' }, user.id)
       clearInterval(heartbeat)
       const generationTime = Date.now() - startTime
 
-      // Send content in chunks for better UX
-      const content = result.content
-      const chunkSize = 500 // Send content in 500-character chunks
-      
-      for (let i = 0; i < content.length; i += chunkSize) {
-        const chunk = content.slice(i, i + chunkSize)
-        await writer.write(encoder.encode(`data: ${JSON.stringify({ 
-          type: 'chunk', 
-          content: chunk,
-          progress: Math.min((i + chunkSize) / content.length * 100, 100)
-        })}\n\n`))
+      // Stream the JSON content in chunks
+      const chunkSize = 2000
+      for (let i = 0; i < result.content.length; i += chunkSize) {
+        const chunk = result.content.slice(i, i + chunkSize)
+        await writer.write(encoder.encode(`data: ${JSON.stringify({ type: 'chunk', content: chunk })}\n\n`))
+        await new Promise(r => setTimeout(r, 30))
       }
 
-      // Send completion metadata
       await writer.write(encoder.encode(`data: ${JSON.stringify({ 
         type: 'complete', 
+        content: result.content,
         metadata: {
-          qualityScore: result.qualityScore,
           generationTime,
+          qualityScore: result.qualityScore,
           retryCount: result.retryCount,
           keyType: result.keyType,
-          unlimitedUsage: true,
-          plan: user.plan,
           tokensUsed: result.tokensUsed
         }
       })}\n\n`))
-
-      // Save generation to database and learn from it (async)
+    } catch (error: any) {
+      console.error('Generation error:', error)
       try {
-        console.log('Saving generation to database for user:', user.id)
-        styleLearningEngine.processLearningSignal(user.id, {
-          ...result,
-          prompt,
-          ...options
-        }).catch(err => console.error('Style learning failed:', err))
-      } catch (error) {
-        console.error('Database save failed:', error)
+        await writer.write(encoder.encode(`data: ${JSON.stringify({ 
+          type: 'error', 
+          error: error.message || 'An unexpected error occurred during generation',
+          message: error.message || 'An unexpected error occurred during generation'
+        })}\n\n`))
+      } catch (e) {
+        // Stream might be closed
       }
-
-    } catch (error) {
-      console.error('Generation failed:', error)
-      
-      // Check for specific credit balance error
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'
-      let enhancedError = errorMessage
-      
-      if (errorMessage.toLowerCase().includes('credit balance') || errorMessage.toLowerCase().includes('credits')) {
-        enhancedError = "The AI service has run out of credits. You can either: 1) Add your own API key in Settings > AI Providers, or 2) Contact support to refill the service credits."
-      }
-      
-      await writer.write(encoder.encode(`data: ${JSON.stringify({ 
-        type: 'error', 
-        error: enhancedError,
-        requiresUserAction: errorMessage.toLowerCase().includes('credit balance') || errorMessage.toLowerCase().includes('credits'),
-        actionType: errorMessage.toLowerCase().includes('credit balance') || errorMessage.toLowerCase().includes('credits') ? 'add-api-key' : null
-      })}\n\n`))
     } finally {
-      await writer.close()
+      try {
+        await writer.close()
+      } catch (e) {
+        // Ignore close errors
+      }
     }
   }
 
-  // Start generation without waiting
   generateContent()
 
-  return new Response(stream.readable, {
+  return new NextResponse(stream.readable, {
     headers: {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',

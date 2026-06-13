@@ -12,13 +12,15 @@ out/
 build/
 dist/
 
-# Production
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.test
+# Environment files with real local secrets
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env*.example
+
+# App-specific local env (extra explicit safety)
+apps/web/.env
+apps/web/.env.*
 
 # Debug
 npm-debug.log*
@@ -26,8 +28,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # Local env files
-.env*.local
-.env.ai-providers
+**/.env*.local
+**/.env.ai-providers
 
 # Vercel
 .vercel

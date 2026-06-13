@@ -190,31 +190,42 @@ export default function MoodBoardCreator({ initialData }: { initialData?: any })
     
     setIsSaving(true)
     try {
-      const response = await fetch('/api/ai-docs/save', {
-        method: 'POST',
+      const response = await fetch(docId ? `/api/projects/${docId}` : '/api/projects', {
+        method: docId ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          id: docId || undefined,
-          title: generatedMoodBoard.title || 'Untitled Mood Board',
-          type: 'mood_board',
-          content: generatedMoodBoard
+          name: generatedMoodBoard.title || 'Untitled Mood Board',
+          description: generatedMoodBoard.description,
+          framework: 'HTML',
+          htmlContent: JSON.stringify(generatedMoodBoard),
+          canvasState: {
+            type: 'mood-board',
+            content: generatedMoodBoard,
+            version: '1.0',
+          },
+          metadata: {
+            type: 'mood-board',
+            designType: 'mood-board',
+            keywords: generatedMoodBoard.styleTags,
+          },
         })
       })
 
       if (!response.ok) throw new Error('Save failed')
       
       const data = await response.json()
-      if (data.success) {
-        setDocId(data.id)
+      const project = data.project || data
+      if (project?.id) {
+        setDocId(project.id)
         toast({
           title: 'Mood Board Saved',
           description: 'Your mood board has been securely saved to the cloud.'
         })
         // Update URL with ID without full refresh
         const url = new URL(window.location.href)
-        url.searchParams.set('id', data.id)
+        url.searchParams.set('id', project.id)
         window.history.replaceState({}, '', url.toString())
       }
     } catch (error) {

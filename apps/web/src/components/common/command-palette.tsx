@@ -23,6 +23,7 @@ import { useShortcut } from '@/components/providers/shortcut-provider';
 import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useFocusManagement } from '@/hooks/use-accessibility';
+import { getProjectEditorPath } from '@/lib/project-routing';
 
 export function GlobalCommandPalette() {
   const [open, setOpen] = useState(false);
@@ -133,7 +134,7 @@ export function GlobalCommandPalette() {
                 {results.projects.map((project) => (
                   <CommandItem 
                     key={project.id} 
-                    onSelect={() => navigate(`/infinite-canvas?id=${project.id}`, 'project', project.id)} 
+                    onSelect={() => navigate(getProjectEditorPath(project), 'project', project.id)} 
                     icon={<Folder />}
                   >
                     <div className="flex flex-col">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { SupabaseDB } from '@/lib/database/supabase-db'
 import { z } from 'zod'
 import { compileEmailBlocksToHTML } from '@/lib/email-compiler'
+import { withAuthRefresh, type AuthenticatedUser } from '@/lib/auth/unified-auth'
 
 // Supabase connection handled by SupabaseDB
 
@@ -36,14 +37,12 @@ const SaveEmailSchema = z.object({
   blocks: z.array(EmailBlockSchema)
 })
 
-export async function POST(request: NextRequest) {
+export const POST = withAuthRefresh(async (
+  request: NextRequest,
+  { user }: { user: AuthenticatedUser }
+) => {
   try {
-    // Basic Auth Check (In a real scenario, integrate tightly with robust Next-Auth/JWT here)
-    const userId = request.headers.get('x-user-id') || 'dev-local-user' // Stub handling for Tier B
-    
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const userId = user.id
 
     const payload = await request.json()
     const validated = SaveEmailSchema.parse(payload)
@@ -61,9 +60,16 @@ export async function POST(request: NextRequest) {
            name: validated.name,
            component_tree: validated.blocks as any,
            html_content: compiledHTML,
-           updated_at: new Date().toISOString()
+           updated_at: new Date().toISOString(),
+           metadata: {
+             type: 'email-designer',
+             projectType: 'email_template',
+             designType: 'email-template',
+             clientCompatible: true
+           },
          })
          .eq('id', validated.projectId)
+         .eq('user_id', userId)
          .select()
          .single();
        
@@ -78,7 +84,9 @@ export async function POST(request: NextRequest) {
           description: validated.description || 'Email Template generated from Visual Builder',
           framework: 'HTML',
           metadata: {
+            type: 'email-designer',
             projectType: 'email_template',
+            designType: 'email-template',
             clientCompatible: true
           },
           component_tree: validated.blocks as any,
@@ -106,4 +114,4 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
   }
-}
+})

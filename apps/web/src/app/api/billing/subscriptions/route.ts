@@ -12,7 +12,7 @@ export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user
       return NextResponse.json({ 
         subscriptions: [],
         invoices: [],
-        error: 'Billing is not configured' 
+        configured: false
       }, { status: 200 });
     }
 
@@ -28,6 +28,7 @@ export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user
       return NextResponse.json({ 
         subscriptions: [],
         invoices: [],
+        configured: true,
         message: 'No Stripe customer associated with user'
       }, { status: 200 });
     }
@@ -48,6 +49,7 @@ export const GET = withAuthRefresh(async (request: NextRequest, { user }: { user
     return NextResponse.json({
       subscriptions: subscriptions.data,
       invoices: invoices.data,
+      configured: true,
     });
   } catch (error) {
     console.error('[BILLING_SUBSCRIPTIONS_ERROR]:', error);

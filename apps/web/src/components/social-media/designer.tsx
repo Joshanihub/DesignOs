@@ -332,30 +332,41 @@ export default function SocialMediaDesigner({ initialData }: { initialData?: any
     
     setIsSaving(true)
     try {
-      const response = await fetch('/api/ai-docs/save', {
-        method: 'POST',
+      const response = await fetch(docId ? `/api/projects/${docId}` : '/api/projects', {
+        method: docId ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          id: docId || undefined,
-          title: generatedDesign.design.title || 'Untitled Social Design',
-          type: 'social_media',
-          content: generatedDesign
+          name: generatedDesign.design.title || 'Untitled Social Design',
+          description: generatedDesign.design.description,
+          framework: 'HTML',
+          htmlContent: JSON.stringify(generatedDesign),
+          canvasState: {
+            type: 'social-media',
+            content: generatedDesign,
+            version: '1.0',
+          },
+          metadata: {
+            type: 'social-media',
+            designType: 'social-media',
+            platform: generatedDesign.design.platform,
+          },
         })
       })
 
       if (!response.ok) throw new Error('Save failed')
       
       const data = await response.json()
-      if (data.success) {
-        setDocId(data.id)
+      const project = data.project || data
+      if (project?.id) {
+        setDocId(project.id)
         toast({
           title: 'Design Saved',
           description: 'Your social media design has been securely saved to the cloud.'
         })
         const url = new URL(window.location.href)
-        url.searchParams.set('id', data.id)
+        url.searchParams.set('id', project.id)
         window.history.replaceState({}, '', url.toString())
       }
     } catch (error) {

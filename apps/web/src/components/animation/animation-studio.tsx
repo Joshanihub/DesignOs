@@ -33,6 +33,23 @@ export default function AnimationStudio({ project }: AnimationStudioProps) {
     }
   }, [project]);
 
+  const saveCurrentProject = async (note: string) => {
+    const res = await fetch('/api/animation/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project: useStudioStore.getState().project, note }),
+    });
+
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data?.project?.id) {
+      useStudioStore.setState({ project: data.project });
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', data.project.id);
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
   useGlobalShortcuts();
 
   useEffect(() => {
@@ -78,13 +95,8 @@ export default function AnimationStudio({ project }: AnimationStudioProps) {
     if (!isSignedIn) return;
 
     const interval = window.setInterval(async () => {
-      const state = useStudioStore.getState();
       try {
-        await fetch('/api/animation/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ project: state.project, note: 'Auto-save 60s' }),
-        });
+        await saveCurrentProject('Auto-save 60s');
       } catch {
         // local persisted state remains source of truth if API sync fails
       }
@@ -107,11 +119,7 @@ export default function AnimationStudio({ project }: AnimationStudioProps) {
     const [first] = aiSuggestions;
     applyPresetToLayer(selectedLayerId, first, currentFrame);
     try {
-      await fetch('/api/animation/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project: useStudioStore.getState().project, note: `AI prompt: ${aiPromptText}` }),
-      });
+      await saveCurrentProject(`AI prompt: ${aiPromptText}`);
     } catch {}
     toggleAiPrompt(false);
     setAiPromptText('');

@@ -55,6 +55,7 @@ export async function GET(
     return NextResponse.json({ [finalKey]: data || [] });
   } catch (error) {
     console.error(`Error fetching config:`, error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    // Return empty array instead of 500 to keep the app running
+    return NextResponse.json({ [type.replace(/-./g, x => x[1].toUpperCase())]: [] });
   }
 }

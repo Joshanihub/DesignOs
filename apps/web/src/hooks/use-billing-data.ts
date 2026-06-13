@@ -47,6 +47,11 @@ export function useBillingData(): UseBillingDataReturn {
 
       const data = await response.json()
       
+      if (data.error === 'Stripe is not configured') {
+        setPlans(getDefaultBillingPlans())
+        return
+      }
+
       if (data.error) {
         throw new Error(data.error)
       }
@@ -95,8 +100,9 @@ export function useBillingData(): UseBillingDataReturn {
 
       setPlans(updatedPlans)
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch billing plans'
       console.error('Failed to fetch billing plans:', err)
-      setError(err instanceof Error ? err.message : 'Failed to fetch billing plans')
+      setError(message)
       // Fall back to default plans only on real errors
       setPlans(getDefaultBillingPlans())
     } finally {

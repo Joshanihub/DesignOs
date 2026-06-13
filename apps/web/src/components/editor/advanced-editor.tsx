@@ -688,7 +688,7 @@ export function AdvancedEditor({ projectId }: { projectId: string }) {
     };
 
     if (props.fontFamily) {
-      loadFont(props.fontFamily, () => {
+      loadFont(props.fontFamily).then(() => {
         activeObjects.forEach(applyProps)
         state.canvas?.requestRenderAll()
         if (state.canvas) {

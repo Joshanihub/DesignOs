@@ -69,13 +69,60 @@ export default function ShowcaseStudioPage() {
   const [assetEditorId, setAssetEditorId] = useState<string | null>(null)
 
   const { triggerSave, status: saveStatus, lastSaved } = useAutoSave(projectId, {
-    debounceMs: 1500
+    debounceMs: 1500,
+    createName: 'Showcase Studio Project',
+    createDescription: 'Brand showcase created in Showcase Studio',
+    metadata: { type: 'showcase-studio', designType: 'showcase-studio' },
+    onProjectCreated: (id) => {
+      const url = new URL(window.location.href)
+      url.searchParams.set('projectId', id)
+      window.history.replaceState({}, '', url.toString())
+    },
   })
+
+  useEffect(() => {
+    if (!projectId) return
+
+    let cancelled = false
+
+    async function loadSavedProject() {
+      try {
+        const response = await fetch(`/api/projects/${projectId}`, {
+          credentials: 'include',
+          cache: 'no-store',
+        })
+
+        if (!response.ok) return
+
+        const project = await response.json()
+        const savedState =
+          project.canvasState?.data ||
+          project.canvas_state?.data ||
+          project.componentTree?.data ||
+          project.component_tree?.data
+
+        if (!cancelled && savedState) {
+          setState({ ...DEFAULT_STATE, ...savedState })
+        }
+      } catch (error) {
+        console.warn('[ShowcaseStudio] Failed to restore project state:', error)
+      }
+    }
+
+    loadSavedProject()
+
+    return () => {
+      cancelled = true
+    }
+  }, [projectId])
 
   const updateState = (updates: Partial<ShowcaseState>) => {
     const newState = { ...state, ...updates }
     setState(newState)
-    triggerSave({ componentTree: { type: 'showcase', data: newState } })
+    triggerSave({
+      componentTree: { type: 'showcase', data: newState },
+      canvasState: { type: 'showcase-studio', data: newState, version: '1.0' },
+    })
   }
 
   const addLogo = () => {

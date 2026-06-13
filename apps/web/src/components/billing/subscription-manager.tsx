@@ -64,10 +64,16 @@ export function SubscriptionManager() {
     if (isSignedIn) {
       fetchSubscriptionData()
     }
-  }, [isSignedIn])
+  }, [isSignedIn, config.stripeConfigured])
 
   const fetchSubscriptionData = async () => {
     try {
+      if (!config.stripeConfigured) {
+        setSubscriptions([])
+        setInvoices([])
+        return
+      }
+
       const response = await fetch('/api/billing/subscriptions', {
         credentials: 'include',
         headers: {
@@ -81,6 +87,12 @@ export function SubscriptionManager() {
       }
       
       const data = await response.json()
+
+      if (data.error === 'Billing is not configured') {
+        setSubscriptions([])
+        setInvoices([])
+        return
+      }
       
       if (data.error) {
         throw new Error(data.error)

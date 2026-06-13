@@ -37,18 +37,15 @@ export default async function EmailDesignerPage({
       const headersList = await headers();
       const host = headersList.get('host') || 'localhost:3000';
       const protocol = host.includes('localhost') ? 'http' : 'https';
-      const res = await fetch(`${protocol}://${host}/api/projects/load?id=${resolvedParams.id}`, { 
+      const cookie = headersList.get('cookie') || '';
+      const res = await fetch(`${protocol}://${host}/api/projects/${resolvedParams.id}`, { 
         cache: 'no-store',
-        headers: {
-          'x-user-id': 'dev-local-user'
-        }
+        headers: cookie ? { cookie } : undefined
       });
       
       if (res.ok) {
         const data = await res.json();
-        if (data.success) {
-          initialData = data.project;
-        }
+        initialData = data.project || data;
       }
     } catch (e) {
       console.error("Failed to load Email Template Server Side", e);

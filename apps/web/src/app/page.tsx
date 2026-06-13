@@ -27,7 +27,6 @@ export default function HomePage() {
   // State management with hydration prevention
   const [mounted, setMounted] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
-  const [eyeContactTriggered, setEyeContactTriggered] = useState(false)
   const [selectedProject, setSelectedProject] = useState<string | null>(null)
   const [newsletterEmail, setNewsletterEmail] = useState('')
   const [isSubscribing, setIsSubscribing] = useState(false)
@@ -113,12 +112,10 @@ export default function HomePage() {
     }
   }, [selectedProject, featuredProjects])
   
-  const filmFrameRef = useRef<HTMLDivElement>(null)
   const heroOverlayRef = useRef<HTMLDivElement>(null)
   const dofRingRef = useRef<HTMLDivElement>(null)
-  const figureEyesRef = useRef<HTMLDivElement>(null)
   const progressFillRef = useRef<HTMLDivElement>(null)
-  const [windowState, setWindowState] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed')
+  const brandMarkRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     // Letterbox opening animation
@@ -127,14 +124,6 @@ export default function HomePage() {
       const letterboxBottom = document.getElementById('letterbox-bottom')
       if (letterboxTop) letterboxTop.classList.add('open')
       if (letterboxBottom) letterboxBottom.classList.add('open')
-      
-      // Start background animation after letterbox opens
-      setTimeout(() => {
-        if (filmFrameRef.current) {
-          filmFrameRef.current.classList.add('loaded')
-          setWindowState('open')
-        }
-      }, 300)
     }, 300)
   }, [announce])
 
@@ -265,10 +254,13 @@ export default function HomePage() {
       // Only animate within hero scroll zone
       const progress = Math.min(scrollY / heroH, 1)
 
-      // Camera zoom
-      if (filmFrameRef.current) {
-        const scale = 1 + progress * 1.4
-        filmFrameRef.current.style.transform = `scale(${scale})`
+
+      // Dissolve brand mark
+      if (brandMarkRef.current) {
+        const opacity = Math.max(0, 1 - progress * 2.5)
+        const blur = progress * 15
+        brandMarkRef.current.style.opacity = opacity.toString()
+        brandMarkRef.current.style.filter = `blur(${blur}px)`
       }
 
       // Fade out hero title
@@ -282,54 +274,6 @@ export default function HomePage() {
         dofRingRef.current.style.opacity = dofOpacity.toString()
       }
 
-      // Window closing/opening effect for figure
-      if (filmFrameRef.current) {
-        const windowCloseThreshold = 0.3 // Start closing at 30% scroll
-        const windowOpenThreshold = 0.1 // Start opening when back to 10% scroll
-        
-        if (progress > windowCloseThreshold && windowState === 'open') {
-          // Start closing window
-          setWindowState('closing')
-          filmFrameRef.current?.classList.remove('loaded', 'window-opening')
-          filmFrameRef.current?.classList.add('window-closing')
-          
-          setTimeout(() => {
-            setWindowState('closed')
-            filmFrameRef.current?.classList.remove('window-closing')
-          }, 300)
-        } else if (progress < windowOpenThreshold && windowState === 'closed' && !isScrollingDown) {
-          // Start opening window (only when scrolling up)
-          setWindowState('opening')
-          filmFrameRef.current.classList.add('window-opening')
-          
-          setTimeout(() => {
-            setWindowState('open')
-            filmFrameRef.current?.classList.remove('window-opening')
-            filmFrameRef.current?.classList.add('loaded')
-          }, 300)
-        }
-      }
-
-      // Eye contact moment
-      if (progress > 0.72 && !eyeContactTriggered) {
-        setEyeContactTriggered(true)
-        if (figureEyesRef.current) {
-          figureEyesRef.current.classList.add('revealed')
-        }
-        // Brief golden flash
-        const eyeFlash = document.getElementById('eye-flash')
-        if (eyeFlash) {
-          eyeFlash.style.opacity = '1'
-          setTimeout(() => {
-            eyeFlash.style.opacity = '0'
-          }, 200)
-        }
-      } else if (progress < 0.65 && eyeContactTriggered) {
-        setEyeContactTriggered(false)
-        if (figureEyesRef.current) {
-          figureEyesRef.current.classList.remove('revealed')
-        }
-      }
     })
   }
 
@@ -369,7 +313,7 @@ export default function HomePage() {
       clearTimeout(scrollTimer)
       window.removeEventListener('scroll', handleScroll)
     }
-  }, [eyeContactTriggered])
+  }, [])
 
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -531,25 +475,10 @@ export default function HomePage() {
         <div className="letterbox-top" id="letterbox-top" aria-hidden="true" />
         <div className="letterbox-bottom" id="letterbox-bottom" aria-hidden="true" />
 
-        <div className="film-frame" ref={filmFrameRef} aria-hidden="true">
-          <div className="scene">
-            <div className="scene-wall" />
-            <div className="scene-light" />
-            <div className="figure-spotlight" />
-            <div className="figure-wrap">
-              <div className="figure">
-                <div className="figure-hair" />
-                <div className="figure-face" />
-                <div className="figure-eyes" ref={figureEyesRef}>
-                  <div className="eye" />
-                  <div className="eye" />
-                </div>
-                <div className="figure-shoulder" />
-                <div className="figure-body" />
-                <div className="figure-shadow" />
-              </div>
-            </div>
-          </div>
+
+        <div className="brand-mark-wrap" ref={brandMarkRef} aria-hidden="true" style={{ zIndex: 10, pointerEvents: 'none' }}>
+          <div className="brand-mark">DS</div>
+          <div className="brand-mark-caption">Design System</div>
         </div>
 
         <div className="vignette" aria-hidden="true" />

@@ -20,6 +20,7 @@ import { ShufflePanel } from '@/components/shuffle/ShufflePanel'
 import { AnimationTimeline } from '@/components/animation/AnimationTimeline'
 import { ShuffleVersion } from '@/lib/shuffle-engine'
 import { UnsplashSearchDialog } from '@/components/common/unsplash-search-dialog'
+import { getProjectEditorPath } from '@/lib/project-routing'
 import {
   Plus,
   Sparkles,
@@ -170,7 +171,7 @@ function DashboardContent() {
   const handleProjectSelect = (project: any) => {
     announce(`Opening project: ${project.name}`)
     setSelectedProject(project)
-    router.push(`/editor/${project.id}`)
+    router.push(getProjectEditorPath(project))
   }
 
   const checkAndCreateProject = async () => {
@@ -1221,7 +1222,7 @@ function DashboardContent() {
                 {activeView === 'projects' && (
                   <ProjectGridWithFolders
                     viewMode={viewMode}
-                    onCreateProject={handleCreateProject}
+                    onCreateProject={() => announce('Opening create project modal')}
                     onProjectSelect={handleProjectSelect}
                     projectFilter="all"
                   />
@@ -1230,7 +1231,7 @@ function DashboardContent() {
                 {activeView === 'recent' && (
                   <ProjectGridWithFolders
                     viewMode={viewMode}
-                    onCreateProject={handleCreateProject}
+                    onCreateProject={() => announce('Opening create project modal')}
                     onProjectSelect={handleProjectSelect}
                     projectFilter="recent"
                   />
@@ -1239,7 +1240,7 @@ function DashboardContent() {
                 {activeView === 'starred' && (
                   <ProjectGridWithFolders
                     viewMode={viewMode}
-                    onCreateProject={handleCreateProject}
+                    onCreateProject={() => announce('Opening create project modal')}
                     onProjectSelect={handleProjectSelect}
                     projectFilter="starred"
                   />

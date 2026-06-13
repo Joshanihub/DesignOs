@@ -35,18 +35,18 @@ export default async function SocialMediaPage({
       const headersList = await headers();
       const host = headersList.get('host') || 'localhost:3000';
       const protocol = host.includes('localhost') ? 'http' : 'https';
-      const res = await fetch(`${protocol}://${host}/api/ai-docs/load?id=${resolvedParams.id}`, { 
+      const cookie = headersList.get('cookie') || '';
+      const res = await fetch(`${protocol}://${host}/api/projects/${resolvedParams.id}`, { 
         cache: 'no-store',
-        headers: {
-          'x-user-id': 'dev-local-user' // Auth stub
-        }
+        headers: cookie ? { cookie } : undefined
       });
       
       if (res.ok) {
-        const data = await res.json();
-        if (data.success) {
-          initialData = data.document;
-        }
+        const project = await res.json();
+        initialData = {
+          id: project.id,
+          content: project.canvas_state?.content || project.canvas_state || project.metadata?.content,
+        };
       }
     } catch (e) {
       console.error("Failed to load social design Server Side", e);

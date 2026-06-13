@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -78,6 +78,7 @@ import { SkipLink } from '@/components/accessibility/skip-link'
 import { Navigation } from '@/components/navigation'
 import { useScreenReader, useReducedMotion, useKeyboardNavigation } from '@/hooks/use-accessibility'
 import { useToast } from '@/components/ui/use-toast'
+import { repairJson } from '@/lib/utils'
 import { SkeletonAIGenerator, SkeletonDesignPreview, SkeletonGenerationProgress, SkeletonShuffleOptions } from '@/components/loading'
 import { FallbackDialog } from '@/components/ai/fallback-dialog'
 import ProviderSwitcher from '@/components/ai/provider-switcher'
@@ -92,6 +93,8 @@ import { useAIProviders } from '@/hooks/use-ai-providers'
 import { aiBriefGenerator } from '@/lib/ai/brief-generator'
 import { StylePreferences } from '@/components/ai/style-preferences'
 import { TrendDashboard } from '@/components/trends/trend-dashboard'
+import { UniversalAST, TranspiledFiles, astToReact, astToVue, astToHtml } from './adapters'
+import { InfiniteCanvas, InfiniteCanvasHandle } from './sandbox/InfiniteCanvas'
 
 import {
   Tabs,
@@ -160,6 +163,82 @@ interface ShuffleVersion {
   time: Date
 }
 
+const PREVIEW_BASE_URL = 'https://designos-preview.invalid/'
+
+const toCssLength = (value: string | number | undefined, fallback: number) => {
+  if (typeof value === 'number') return `${value}px`
+  if (!value) return `${fallback}px`
+  return /^\d+(\.\d+)?$/.test(value) ? `${value}px` : value
+}
+
+const createIsolatedPreviewHtml = (html: string) => {
+  const source = html?.trim() || '<!DOCTYPE html><html><body></body></html>'
+  const baseTag = `<base href="${PREVIEW_BASE_URL}" />`
+  const previewGuard = `
+<script>
+(() => {
+  const isHashLink = (href) => href && href.trim().startsWith('#');
+  const scrollToHash = (hash) => {
+    if (!hash || hash === '#') return;
+    try {
+      const target = document.querySelector(hash);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', hash);
+    } catch (_) {}
+  };
+
+  document.addEventListener('click', (event) => {
+    const anchor = event.target?.closest?.('a[href], area[href]');
+    if (!anchor) return;
+
+    const href = anchor.getAttribute('href') || '';
+    if (isHashLink(href)) {
+      event.preventDefault();
+      scrollToHash(href);
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    window.parent?.postMessage({ type: 'preview-navigation-blocked', href }, '*');
+  }, true);
+
+  document.addEventListener('submit', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
+  for (const method of ['pushState', 'replaceState']) {
+    const original = history[method];
+    history[method] = function(state, title, url) {
+      if (typeof url === 'string' && !isHashLink(url)) {
+        return original.call(history, state, title, location.hash || '#');
+      }
+      return original.apply(history, arguments);
+    };
+  }
+})();
+</script>`
+  const previewCss = `
+<style id="designos-preview-isolation">
+  html, body { width: 100%; min-height: 100%; margin: 0; }
+  body { overflow: auto; }
+  *, *::before, *::after { box-sizing: border-box; }
+  img, video, canvas, svg { max-width: 100%; }
+</style>`
+
+  let next = source
+  if (/<head[^>]*>/i.test(next)) {
+    next = next.replace(/<head([^>]*)>/i, `<head$1>${baseTag}${previewCss}${previewGuard}`)
+  } else if (/<html[^>]*>/i.test(next)) {
+    next = next.replace(/<html([^>]*)>/i, `<html$1><head>${baseTag}${previewCss}${previewGuard}</head>`)
+  } else {
+    next = `<!DOCTYPE html><html><head>${baseTag}${previewCss}${previewGuard}</head><body>${next}</body></html>`
+  }
+
+  return next
+}
+
 export default function AIGeneratorPage() {
   const { isSignedIn } = useUnifiedAuth()
   const router = useRouter()
@@ -214,6 +293,7 @@ export default function AIGeneratorPage() {
     error: dataError
   } = useDataProvider()
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const canvasRef = useRef<InfiniteCanvasHandle>(null)
 
   // Accessibility hooks
   const { announce, announcement } = useScreenReader()
@@ -256,6 +336,8 @@ export default function AIGeneratorPage() {
   const [framework, setFramework] = useState('html')
   const [style, setStyle] = useState('modern')
   const [generatedCode, setGeneratedCode] = useState('')
+  const [generatedAST, setGeneratedAST] = useState<UniversalAST | null>(null)
+  const [transpiledFiles, setTranspiledFiles] = useState<TranspiledFiles | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [activeTab, setActiveTab] = useState('ai')
   const { profile, sendLearningSignal } = useStyleLearning()
@@ -296,6 +378,7 @@ export default function AIGeneratorPage() {
   const [streamProgress, setStreamProgress] = useState(0)
   const [streamPreview, setStreamPreview] = useState('')
   const [generationMetadata, setGenerationMetadata] = useState<any>(null)
+  const previewHtml = useMemo(() => createIsolatedPreviewHtml(generatedCode), [generatedCode])
 
   // Interactive editing state
   const [selectedElement, setSelectedElement] = useState<any>(null)
@@ -361,6 +444,8 @@ export default function AIGeneratorPage() {
   const fitScreen = useCallback(() => {
     setZoomLevel(68)
     setCurrentDevice(DEVICE_PRESETS[0])
+    // Also reset the infinite canvas view if available
+    canvasRef.current?.fitToScreen()
   }, [])
 
   // Helper functions
@@ -445,6 +530,28 @@ export default function AIGeneratorPage() {
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [generatedCode, handleCopy, handleDownload, fitScreen, handleShuffle])
+
+  // AST Transpilation Effect
+  useEffect(() => {
+    if (!generatedAST) {
+      setTranspiledFiles(null)
+      return
+    }
+    
+    const htmlFiles = astToHtml(generatedAST)
+    let files: TranspiledFiles = htmlFiles
+
+    if (framework === 'react-tailwind' || framework === 'react') {
+      files = astToReact(generatedAST)
+    } else if (framework === 'vue') {
+      files = astToVue(generatedAST)
+    }
+
+    // The live design preview must always use deterministic HTML. Sandpack is
+    // useful for exports, but runtime compile errors there should not blank the canvas.
+    setGeneratedCode(htmlFiles['/index.html']?.code || '')
+    setTranspiledFiles(files)
+  }, [generatedAST, framework])
 
   // Scroll-based navigation hiding/revealing
   useEffect(() => {
@@ -610,9 +717,12 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
 
     setIsGenerating(true)
     setGeneratedCode('')
+    setGeneratedAST(null)
+    setTranspiledFiles(null)
     setShowPreview(false)
     setStreamProgress(0)
     setStreamPreview('')
+    const startTime = Date.now()
     announce('Starting AI design generation...')
 
     // 1. Generate Intelligent Brief Expansion
@@ -639,6 +749,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     try {
       let result = ''
       let progress = 0
+      let tokensGenerated = 0
 
       await safeStreamFetch('/api/ai/generate', {
         method: 'POST',
@@ -655,7 +766,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
           model: aiModel,
         }),
         operationId: 'ai-generation',
-        timeout: 120000, // 2 minute timeout
+        timeout: 300000, // 5 minute timeout for enterprise AST generation
         onChunk: (data) => {
           if (data.type === 'start') {
             toast({
@@ -671,7 +782,11 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
             setStreamProgress(progress)
           }
           if (data.type === 'complete') {
-            setTotalTokens(data.metadata?.tokensUsed || 0)
+            if (typeof data.content === 'string' && data.content.trim()) {
+              result = data.content
+            }
+            tokensGenerated = data.metadata?.tokensUsed || 0
+            setTotalTokens(tokensGenerated)
             // Store metadata for later use
             setGenerationMetadata(data.metadata)
           }
@@ -692,44 +807,24 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
       setStreamProgress(100)
       announce('Design generation completed!')
 
-      // Clean response
-      const cleaned = cleanHtml(result)
-
-      // Inject interactive script for partial component editing
-      const injectedScript = `
-<script>
-  document.addEventListener('mouseover', (e) => {
-    if(e.target === document.body || e.target === document.documentElement) return;
-    e.target.dataset.originalOutline = e.target.style.outline || '';
-    e.target.style.outline = '2px solid #D4AF37';
-    e.target.style.outlineOffset = '-2px';
-    e.target.style.cursor = 'crosshair';
-  });
-  document.addEventListener('mouseout', (e) => {
-    if(e.target === document.body || e.target === document.documentElement) return;
-    e.target.style.outline = e.target.dataset.originalOutline || '';
-  });
-  document.addEventListener('click', (e) => {
-    if(e.target === document.body || e.target === document.documentElement) return;
-    e.preventDefault();
-    e.stopPropagation();
-    window.parent.postMessage({
-      type: 'element-clicked',
-      tagName: e.target.tagName,
-      className: e.target.className,
-      outerHTML: e.target.outerHTML,
-      textContent: e.target.textContent?.slice(0, 50)
-    }, '*');
-  });
-</script>
-`;
-      const htmlWithScript = cleaned.includes('</body>')
-        ? cleaned.replace('</body>', `${injectedScript}</body>`)
-        : cleaned + injectedScript;
-
-      console.log('🎨 Generated code length:', cleaned.length)
-      console.log('🎨 Generated code preview:', cleaned.slice(0, 200))
-      setGeneratedCode(htmlWithScript)
+      // Parse AST JSON
+      let parsedAST: UniversalAST | null = null
+      let finalHtml = ''
+      const cleanedResult = cleanHtml(result)
+      
+      try {
+        parsedAST = JSON.parse(repairJson(result)) as UniversalAST
+        setGeneratedAST(parsedAST)
+        finalHtml = astToHtml(parsedAST)['/index.html']?.code || createFallbackDesignHtml(inputPrompt)
+        setGeneratedCode(finalHtml)
+      } catch (err) {
+        console.error('Failed to parse AST JSON, falling back to HTML:', err)
+        setGeneratedAST(null)
+        finalHtml = looksLikeHtml(cleanedResult)
+          ? injectPreviewScript(cleanedResult)
+          : createFallbackDesignHtml(inputPrompt, result)
+        setGeneratedCode(finalHtml)
+      }
 
       // Add AI response to conversation
       setConversationHistory(prev => [...prev, {
@@ -742,26 +837,27 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
 
       // If we're modifying an existing design, update the project instead of creating a new one
       if (currentDesignId && (prompt !== inputPrompt || generatedCode)) {
-        await updateProjectFromDesign(inputPrompt, cleaned)
+        await updateProjectFromDesign(inputPrompt, finalHtml)
       } else {
         // Create new design and project
-        const designId = await saveDesignToDatabase(inputPrompt, cleaned)
+        const designId = await saveDesignToDatabase(inputPrompt, finalHtml)
         if (designId) setCurrentDesignId(designId)
       }
 
-      saveShuffleVersion(inputPrompt)
+      saveShuffleVersion(inputPrompt, finalHtml)
 
       announce('Design ready and saved to gallery')
+      const generationDuration = ((Date.now() - startTime) / 1000).toFixed(1)
       toast({
         title: "✅ Design ready!",
-        description: `Generated in ${((Date.now() - (performance.now() - 5000)) / 1000).toFixed(1)}s using ${totalTokens.toLocaleString()} tokens`,
+        description: `Generated in ${generationDuration}s using ${tokensGenerated.toLocaleString()} tokens`,
       })
 
       // Send learning signal to Style DNA
       if (isSignedIn) {
         sendLearningSignal({
           prompt: inputPrompt,
-          content: cleaned,
+          content: finalHtml,
           framework,
           style: activeStyles[0] || style,
           industry,
@@ -872,6 +968,150 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     return clean
   }
 
+  const looksLikeHtml = (value: string) => {
+    const trimmed = value.trim().toLowerCase()
+    return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html') || trimmed.includes('<body') || trimmed.includes('<section')
+  }
+
+  const injectPreviewScript = (html: string) => {
+    const injectedScript = `
+<script>
+  document.addEventListener('mouseover', (e) => {
+    if(e.target === document.body || e.target === document.documentElement) return;
+    e.target.dataset.originalOutline = e.target.style.outline || '';
+    e.target.style.outline = '2px solid #D4AF37';
+    e.target.style.outlineOffset = '-2px';
+    e.target.style.cursor = 'crosshair';
+  });
+  document.addEventListener('mouseout', (e) => {
+    if(e.target === document.body || e.target === document.documentElement) return;
+    e.target.style.outline = e.target.dataset.originalOutline || '';
+  });
+  document.addEventListener('click', (e) => {
+    if(e.target === document.body || e.target === document.documentElement) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.parent.postMessage({
+      type: 'element-clicked',
+      tagName: e.target.tagName,
+      className: e.target.className,
+      outerHTML: e.target.outerHTML,
+      textContent: e.target.textContent?.slice(0, 50)
+    }, '*');
+  });
+</script>
+`
+
+    return html.includes('</body>')
+      ? html.replace('</body>', `${injectedScript}</body>`)
+      : html + injectedScript
+  }
+
+  const createFallbackDesignHtml = (promptText: string, rawOutput = '') => {
+    const titleMatch = rawOutput.match(/"name"\s*:\s*"([^"]+)"/)
+    const descriptionMatch = rawOutput.match(/"description"\s*:\s*"([^"]+)"/)
+    const title = escapeHtml(titleMatch?.[1] || generateDesignName(promptText) || 'Generated Design')
+    const description = escapeHtml(
+      descriptionMatch?.[1] ||
+      `A polished landing page generated from: ${promptText.slice(0, 120)}${promptText.length > 120 ? '...' : ''}`
+    )
+
+    return injectPreviewScript(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-50 antialiased">
+  <main class="min-h-screen overflow-hidden">
+    <nav class="sticky top-0 z-50 border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-zinc-950 font-black">D</div>
+          <span class="text-sm font-semibold tracking-wide">${title}</span>
+        </div>
+        <div class="hidden items-center gap-8 text-sm text-zinc-400 md:flex">
+          <a href="#features" class="hover:text-white">Features</a>
+          <a href="#proof" class="hover:text-white">Results</a>
+          <a href="#start" class="hover:text-white">Start</a>
+        </div>
+        <a href="#start" class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-300">Get started</a>
+      </div>
+    </nav>
+
+    <section class="mx-auto grid max-w-7xl items-center gap-12 px-6 py-24 lg:grid-cols-[1.05fr_.95fr]">
+      <div>
+        <div class="mb-6 inline-flex rounded-full border border-amber-400/20 bg-amber-400/10 px-4 py-2 text-sm text-amber-200">AI-generated production preview</div>
+        <h1 class="max-w-4xl text-5xl font-black leading-tight tracking-tight md:text-7xl">${title}</h1>
+        <p class="mt-6 max-w-2xl text-lg leading-8 text-zinc-400">${description}</p>
+        <div class="mt-10 flex flex-col gap-3 sm:flex-row">
+          <a href="#start" class="rounded-xl bg-amber-400 px-6 py-3 text-center font-semibold text-zinc-950 shadow-xl shadow-amber-400/20 hover:bg-amber-300">Launch now</a>
+          <a href="#features" class="rounded-xl border border-white/10 px-6 py-3 text-center font-semibold text-zinc-100 hover:bg-white/5">Explore features</a>
+        </div>
+      </div>
+      <div class="rounded-3xl border border-white/10 bg-white/[0.03] p-4 shadow-2xl shadow-black/40">
+        <div class="rounded-2xl border border-white/10 bg-zinc-900 p-5">
+          <div class="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
+            <span class="text-sm font-semibold text-zinc-200">Workspace</span>
+            <span class="rounded-full bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">Live</span>
+          </div>
+          <div class="grid gap-3">
+            ${['Plan product launch', 'Review customer insights', 'Publish campaign', 'Measure conversion lift'].map((item, index) => `
+              <div class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <div class="flex h-6 w-6 items-center justify-center rounded-md ${index === 1 ? 'bg-amber-400 text-zinc-950' : 'border border-white/20 text-zinc-500'}">${index === 1 ? '✓' : ''}</div>
+                <span class="text-sm text-zinc-200">${item}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="mx-auto max-w-7xl px-6 py-20">
+      <div class="grid gap-6 md:grid-cols-3">
+        ${[
+          ['Fast setup', 'Move from idea to a credible, usable page without staring at a blank canvas.'],
+          ['Responsive layout', 'Sections are structured to scan well on desktop, tablet, and mobile.'],
+          ['Editable foundation', 'The generated project is saved as real HTML so it can reopen and be modified.']
+        ].map(([heading, copy]) => `
+          <article class="rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:-translate-y-1 hover:bg-white/[0.05]">
+            <div class="mb-5 h-10 w-10 rounded-xl bg-amber-400/10"></div>
+            <h2 class="text-xl font-bold">${heading}</h2>
+            <p class="mt-3 text-sm leading-6 text-zinc-400">${copy}</p>
+          </article>
+        `).join('')}
+      </div>
+    </section>
+
+    <section id="proof" class="border-y border-white/10 bg-white/[0.02]">
+      <div class="mx-auto grid max-w-7xl gap-6 px-6 py-12 text-center md:grid-cols-3">
+        <div><div class="text-4xl font-black text-amber-300">3x</div><p class="mt-2 text-sm text-zinc-400">faster first draft</p></div>
+        <div><div class="text-4xl font-black text-amber-300">100%</div><p class="mt-2 text-sm text-zinc-400">editable project output</p></div>
+        <div><div class="text-4xl font-black text-amber-300">24/7</div><p class="mt-2 text-sm text-zinc-400">creative iteration</p></div>
+      </div>
+    </section>
+
+    <section id="start" class="mx-auto max-w-4xl px-6 py-24 text-center">
+      <h2 class="text-4xl font-black tracking-tight">Ready to refine this design?</h2>
+      <p class="mx-auto mt-4 max-w-2xl text-zinc-400">This fallback was created because the AI returned incomplete JSON. The app now prevents raw JSON from appearing and keeps the canvas usable.</p>
+      <a href="#" class="mt-8 inline-flex rounded-xl bg-amber-400 px-6 py-3 font-semibold text-zinc-950 hover:bg-amber-300">Continue editing</a>
+    </section>
+  </main>
+</body>
+</html>`)
+  }
+
+  const escapeHtml = (value: string) => (
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
+  )
+
 
   const handleQuickEdit = (instruction: string) => {
     if (!generatedCode) {
@@ -894,7 +1134,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     return words.charAt(0).toUpperCase() + words.slice(1)
   }
 
-  const saveShuffleVersion = (label: string) => {
+  const saveShuffleVersion = (label: string, html = generatedCode) => {
     const colors = [
       'linear-gradient(135deg,#3B82F6,#8B5CF6)',
       'linear-gradient(135deg,#10B981,#06B6D4)',
@@ -905,7 +1145,7 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
     const version: ShuffleVersion = {
       id: 'v-' + Date.now(),
       label: label.slice(0, 35) + (label.length > 35 ? '...' : ''),
-      html: generatedCode,
+      html,
       color: colors[shuffleHistory.length % colors.length],
       time: new Date(),
     }
@@ -999,7 +1239,23 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
         name: projectName,
         description: `AI-generated design: ${promptText.slice(0, 100)}${promptText.length > 100 ? '...' : ''}`,
         framework: framework.toUpperCase() as any,
-        htmlContent: html
+        htmlContent: html,
+        canvasState: {
+          type: 'ai-generator',
+          content: html,
+          ast: generatedAST,
+          prompt: promptText,
+          version: '1.0',
+        },
+        metadata: {
+          type: 'ai-generator',
+          designType: 'ai-generator',
+          projectType: 'ai-generator',
+          prompt: promptText,
+          framework,
+          mode: currentMode,
+          styles: activeStyles,
+        },
       })
 
       console.log('💾 Design save result:', designResult)
@@ -1082,7 +1338,23 @@ OUTPUT: Return ONLY the complete HTML document. Start with <!DOCTYPE html>`
         name: projectName,
         description: `Updated AI-generated design: ${promptText.slice(0, 100)}${promptText.length > 100 ? '...' : ''}`,
         framework: framework.toUpperCase() as any,
-        htmlContent: html
+        htmlContent: html,
+        canvasState: {
+          type: 'ai-generator',
+          content: html,
+          ast: generatedAST,
+          prompt: promptText,
+          version: '1.0',
+        },
+        metadata: {
+          type: 'ai-generator',
+          designType: 'ai-generator',
+          projectType: 'ai-generator',
+          prompt: promptText,
+          framework,
+          mode: currentMode,
+          styles: activeStyles,
+        },
       })
 
       if (projectResult) {
@@ -1659,7 +1931,7 @@ export default {
                               <div className="w-full h-full p-2 grayscale group-hover:grayscale-0 transition-all duration-700 opacity-60 group-hover:opacity-100">
                                 <div className="w-full h-full rounded-lg bg-[var(--dark3)] overflow-hidden">
                                   <iframe
-                                    srcDoc={design.html}
+                                    srcDoc={createIsolatedPreviewHtml(design.html)}
                                     className="w-full h-full scale-[0.35] origin-top-left pointer-events-none"
                                     style={{
                                       width: '285%', // 100% / 0.35 to compensate for scaling
@@ -1882,7 +2154,7 @@ export default {
 
                       {/* Stats */}
                       <div className="flex items-center gap-3 text-xs text-[var(--text-muted)]">
-                        <span>{currentDevice.width}</span>
+                        <span>{toCssLength(currentDevice.width, 1280)}</span>
                         <span>•</span>
                         <span>{zoomLevel}%</span>
                         {totalTokens > 0 && (
@@ -2053,22 +2325,14 @@ export default {
                           className="absolute inset-0 z-10"
                         >
                           {currentView === 'design' ? (
-                            <div className="w-full h-full flex items-center justify-center p-4">
+                            <div className="w-full h-full">
                               <div className="w-full h-full overflow-hidden rounded-xl border border-white/5 shadow-2xl relative">
                                 <iframe
                                   ref={iframeRef}
-                                  srcDoc={generatedCode}
+                                  srcDoc={previewHtml}
                                   className="w-full h-full border-0 bg-white"
-                                  style={{
-                                    transform: `scale(${zoomLevel / 100})`,
-                                    transformOrigin: 'top left',
-                                    width: `${currentDevice.width}px`,
-                                    height: `${currentDevice.height}px`,
-                                    minWidth: `${currentDevice.width}px`,
-                                    minHeight: `${currentDevice.height}px`,
-                                  }}
                                   title="Design Preview"
-                                  sandbox="allow-scripts allow-same-origin"
+                                  sandbox="allow-scripts"
                                 />
                               </div>
                             </div>
@@ -2098,22 +2362,27 @@ export default {
                               </div>
                             </div>
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center p-8 bg-[var(--dark)]">
+                            <div className="w-full h-full flex items-center justify-center overflow-hidden p-8 bg-[var(--dark)]">
                               <div
                                 className="shadow-[0_50px_100px_rgba(0,0,0,0.8)] border border-white/10 rounded-2xl overflow-hidden bg-white"
                                 style={{
-                                  width: `${currentDevice.width}px`,
-                                  height: `${currentDevice.height}px`,
-                                  transform: `scale(${currentDevice.scale})`,
+                                  width: toCssLength(currentDevice.width, 1280),
+                                  height: toCssLength(currentDevice.height, 720),
+                                  maxWidth: '100%',
+                                  maxHeight: '100%',
+                                  transform: `scale(${Math.min(
+                                    currentDevice.scale,
+                                    1
+                                  )})`,
                                   transformOrigin: 'center center'
                                 }}
                               >
                                 <iframe
                                   ref={iframeRef}
-                                  srcDoc={generatedCode}
+                                  srcDoc={previewHtml}
                                   className="w-full h-full border-0"
                                   title="Responsive Preview"
-                                  sandbox="allow-scripts allow-same-origin"
+                                  sandbox="allow-scripts"
                                 />
                               </div>
                             </div>

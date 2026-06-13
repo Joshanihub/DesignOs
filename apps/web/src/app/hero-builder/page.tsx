@@ -64,13 +64,60 @@ export default function HeroBuilderPage() {
 
   const { triggerSave, status: saveStatus, lastSaved } = useAutoSave(projectId, {
     debounceMs: 1500,
-    onSaveSuccess: () => console.log('Hero state saved!')
+    createName: 'Hero Builder Project',
+    createDescription: 'Hero section created in Hero Builder',
+    metadata: { type: 'hero-builder', designType: 'hero-builder' },
+    onSaveSuccess: () => console.log('Hero state saved!'),
+    onProjectCreated: (id) => {
+      const url = new URL(window.location.href)
+      url.searchParams.set('projectId', id)
+      window.history.replaceState({}, '', url.toString())
+    },
   })
+
+  useEffect(() => {
+    if (!projectId) return
+
+    let cancelled = false
+
+    async function loadSavedProject() {
+      try {
+        const response = await fetch(`/api/projects/${projectId}`, {
+          credentials: 'include',
+          cache: 'no-store',
+        })
+
+        if (!response.ok) return
+
+        const project = await response.json()
+        const savedState =
+          project.canvasState?.data ||
+          project.canvas_state?.data ||
+          project.componentTree?.data ||
+          project.component_tree?.data
+
+        if (!cancelled && savedState) {
+          setState({ ...DEFAULT_STATE, ...savedState })
+        }
+      } catch (error) {
+        console.warn('[HeroBuilder] Failed to restore project state:', error)
+      }
+    }
+
+    loadSavedProject()
+
+    return () => {
+      cancelled = true
+    }
+  }, [projectId])
 
   const updateState = (updates: Partial<HeroState>) => {
     const newState = { ...state, ...updates }
     setState(newState)
-    triggerSave({ componentTree: { type: 'hero', data: newState } })
+    triggerSave({
+      componentTree: { type: 'hero', data: newState },
+      canvasState: { type: 'hero-builder', data: newState, version: '1.0' },
+    })
   }
 
   return (

@@ -29,16 +29,9 @@ export async function GET(req: NextRequest) {
     const encodedStateData = btoa(JSON.stringify(stateData))
     const fullState = `${encodedStateData}|google|${codeVerifier}`
 
-    console.log('=== OAuth Initiation Debug ===')
-    console.log('Generated state:', state)
-    console.log('Generated code verifier:', codeVerifier)
-    console.log('Generated code challenge:', codeChallenge)
-    console.log('Combined full state:', fullState)
-
     // Generate authorization URL with PKCE
     // Pass the full state (including provider and code verifier) to Google
     const authUrl = generateAuthUrl('google', fullState, codeChallenge)
-    console.log('Generated auth URL:', authUrl)
 
     // Create response and set cookies
     const response = NextResponse.json({ url: authUrl })
@@ -52,18 +45,6 @@ export async function GET(req: NextRequest) {
       path: '/', // Explicit path for development
       // NO DOMAIN - let browser handle automatically
     })
-
-    console.log('=== Cookie Debug ===')
-    console.log('Setting oauth_state cookie with value:', fullState)
-    console.log('Cookie options:', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 600,
-      path: '/'
-    })
-
-    console.log('Set oauth_state cookie:', fullState)
 
     return response
 

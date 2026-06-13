@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { Navigation } from '@/components/navigation'
+import { Footer } from '@/components/footer'
 import { 
   Play, 
   Clock, 
@@ -573,6 +574,7 @@ export default function TutorialsPage() {
           </div>
         </div>
       )}
+      <Footer />
     </div>
   )
 }

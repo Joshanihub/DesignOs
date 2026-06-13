@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { Navigation } from '@/components/navigation'
+import { Footer } from '@/components/footer'
 import { 
   Crown, 
   Check, 
@@ -497,6 +498,7 @@ export default function SubscriptionsPage() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   )
 }

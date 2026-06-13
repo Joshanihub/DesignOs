@@ -3,6 +3,7 @@
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { Navigation } from '@/components/navigation'
+import { Footer } from '@/components/footer'
 import { useState, useEffect } from 'react'
 
 export default function PrivacyPolicy() {
@@ -321,24 +322,9 @@ export default function PrivacyPolicy() {
               </div>
             </section>
 
-            {/* Footer */}
-            <footer className="mt-16 pt-8 border-t border-[var(--gold)]/20">
-              <div className="text-center">
-                <p className="text-[var(--text-muted)] text-sm mb-4">
-                  This Privacy Policy was last updated on {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}.
-                </p>
-                <nav className="space-x-6">
-                  <a href="/terms-of-service" className="text-[var(--gold)] hover:text-[var(--gold)]-light underline">
-                    Terms of Service
-                  </a>
-                  <a href="/" className="text-[var(--gold)] hover:text-[var(--gold)]-light underline">
-                    Home
-                  </a>
-                </nav>
-              </div>
-            </footer>
           </div>
         </div>
+        <Footer />
       </div>
     </>
   )

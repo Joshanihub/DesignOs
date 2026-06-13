@@ -97,7 +97,7 @@ export const PropertiesPanel: React.FC = () => {
 
   const handleTextUpdate = (updates: Partial<TextNode>) => {
     if (updates.fontFamily) {
-      loadFont(updates.fontFamily, () => {
+      loadFont(updates.fontFamily).then(() => {
         updateNode(activeNode.id, updates);
       });
     } else {

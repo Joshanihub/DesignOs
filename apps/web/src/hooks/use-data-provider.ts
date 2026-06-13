@@ -14,6 +14,32 @@ import {
 } from '@/lib/dynamic-data'
 import type { ProjectData, DesignData } from '@/lib/flow-system'
 
+const normalizeProjectResponse = (response: any) => {
+  const project = response?.project || response?.data?.project || response?.data || response
+  if (!project) return null
+
+  return {
+    ...project,
+    htmlContent: project.htmlContent || project.html_content,
+    componentTree: project.componentTree || project.component_tree,
+    canvasState: project.canvasState || project.canvas_state,
+    lastModified: project.lastModified || project.updated_at || project.updatedAt,
+    createdat: project.createdat || project.created_at || project.createdAt,
+    isStarred: project.isStarred ?? project.is_starred ?? project.metadata?.isStarred ?? false,
+    isArchived: project.isArchived ?? project.is_archived ?? project.metadata?.isArchived ?? false,
+    folderId: project.folderId || project.folder_id || project.metadata?.folderId,
+    sortOrder: project.sortOrder ?? project.sort_order ?? project.metadata?.sortOrder ?? 0,
+    tags: project.tags || project.metadata?.tags || [],
+    thumbnail: project.thumbnail || project.thumbnail_url || project.metadata?.thumbnail,
+    metadata: project.metadata || {},
+    projectType: project.projectType || project.metadata?.projectType || project.metadata?.type,
+    designType: project.designType || project.metadata?.designType || project.metadata?.type,
+    tool: project.tool || project.metadata?.tool || project.metadata?.editor || project.metadata?.type,
+    assets: project.assets || project.metadata?.assets || [],
+    resources: project.resources || project.metadata?.resources || project.assets || [],
+  }
+}
+
 // Data Provider Hook
 export const useDataProvider = () => {
   const { isSignedIn, user } = useUnifiedAuth()
@@ -67,7 +93,7 @@ export const useDataProvider = () => {
       })
       
       // Extract the project data from the API response
-      return response?.data?.project || null
+      return normalizeProjectResponse(response)
     }, 'Failed to save design')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
 
@@ -129,8 +155,7 @@ export const useDataProvider = () => {
         timeout: 15000
       })
       
-      // Extract the project data from the API response
-      return response?.data?.project || null
+      return normalizeProjectResponse(response)
     }, 'Failed to update design')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
 
@@ -141,8 +166,9 @@ export const useDataProvider = () => {
     }
 
     return fetchData(async () => {
-      const response = await safeFetch('/api/projects', {
-        method: 'POST',
+      const projectId = (project as any).id
+      const response = await safeFetch(projectId ? `/api/projects/${projectId}` : '/api/projects', {
+        method: projectId ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -155,8 +181,7 @@ export const useDataProvider = () => {
         timeout: 15000
       })
       
-      // Extract the project data from the API response
-      return response?.data?.project || null
+      return normalizeProjectResponse(response)
     }, 'Failed to save project')
   }, [isSignedIn, user?.id, fetchData, safeFetch])
 
@@ -175,9 +200,9 @@ export const useDataProvider = () => {
         timeout: 15000
       })
       
-      return response?.data?.project || null
+      return normalizeProjectResponse(response)
     }, 'Failed to load project')
-  }, [isSignedIn, user?.id, safeFetch])
+  }, [isSignedIn, user?.id, fetchData, safeFetch])
 
   // Gallery and featured content
   const getGalleryData = useCallback(async () => {

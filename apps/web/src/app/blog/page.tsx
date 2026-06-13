@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { useScreenReader } from '@/hooks/use-accessibility'
 import { Navigation } from '@/components/navigation'
+import { Footer } from '@/components/footer'
 import { 
   Calendar, 
   User, 
@@ -831,6 +832,7 @@ export default function BlogPage() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   )
 }

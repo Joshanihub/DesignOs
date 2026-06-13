@@ -54,7 +54,7 @@ try {
         $envFile = "config\secrets\.env.local"
         if (Test-Path $envFile) {
             $content = Get-Content $envFile
-            $updatedContent = $content -replace 'STRIPE_WEBHOOK_SECRET=".*"', "STRIPE_WEBHOOK_SECRET=`"whsec_your_webhook_secret_here`""
+            $updatedContent = $content -replace 'STRIPE_WEBHOOK_SECRET=".*"', "STRIPE_WEBHOOK_SECRET=`"replace-me-stripe-webhook-secret`""
             $updatedContent = $updatedContent -replace 'NEXT_PUBLIC_APP_URL=".*"', "NEXT_PUBLIC_APP_URL=`"$httpsUrl`""
             Set-Content -Path $envFile -Value $updatedContent
             Write-Host "📝 Updated .env.local with ngrok URL" -ForegroundColor Green

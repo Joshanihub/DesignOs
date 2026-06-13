@@ -2,6 +2,7 @@ import MultiScreenManager from '@/components/multi-screen/multi-screen-manager'
 import { Metadata } from 'next'
 import { SkipLink } from '@/components/accessibility/skip-link'
 import { Navigation } from '@/components/navigation'
+import { Suspense } from 'react'
 
 export const metadata: Metadata = {
   title: 'Multi-Screen Journey Designer | DesignOS',
@@ -15,7 +16,9 @@ export default function MultiScreenPage() {
       <SkipLink />
       <Navigation />
       <div className="pt-20 min-h-screen bg-[var(--dark)] text-[var(--text)]">
-        <MultiScreenManager />
+        <Suspense fallback={<div className="p-6 text-sm text-[var(--text-muted)]">Loading multi-screen workspace...</div>}>
+          <MultiScreenManager />
+        </Suspense>
       </div>
     </>
   )

@@ -343,6 +343,7 @@ export class AIProviderManager {
       body: JSON.stringify({
         model,
         max_tokens: options.maxTokens || 4000,
+        ...(options.system ? { system: options.system } : {}),
         messages: [{ role: 'user', content: prompt }],
         temperature: options.temperature || 0.7
       })
@@ -379,7 +380,10 @@ export class AIProviderManager {
       body: JSON.stringify({
         model,
         max_tokens: options.maxTokens || 4000,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [
+          ...(options.system ? [{ role: 'system' as const, content: options.system }] : []),
+          { role: 'user', content: prompt }
+        ],
         temperature: options.temperature || 0.7
       })
     });
@@ -417,6 +421,7 @@ export class AIProviderManager {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...(options.system ? { systemInstruction: { parts: [{ text: options.system }] } } : {}),
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           maxOutputTokens: options.maxTokens || 8192,
@@ -435,6 +440,7 @@ export class AIProviderManager {
     return {
       content: data.candidates?.[0]?.content?.parts?.[0]?.text || '',
       model: modelId,
+      tokensUsed: data.usageMetadata?.totalTokenCount,
       provider: 'google',
       keyType: 'user_owned'
     };
@@ -454,7 +460,7 @@ export class AIProviderManager {
       },
       body: JSON.stringify({
         model,
-        prompt,
+        prompt: options.system ? `${options.system}\n\n${prompt}` : prompt,
         max_tokens: options.maxTokens || 4000,
         temperature: options.temperature || 0.7
       })
@@ -470,6 +476,7 @@ export class AIProviderManager {
     return {
       content: data.generations[0]?.text || '',
       model,
+      tokensUsed: (data.meta?.billed_tokens?.input_tokens || 0) + (data.meta?.billed_tokens?.output_tokens || 0) || data.meta?.billed_tokens?.tokens || 0,
       provider: 'cohere',
       keyType: 'user_owned'
     };
@@ -490,7 +497,10 @@ export class AIProviderManager {
       body: JSON.stringify({
         model,
         max_tokens: options.maxTokens || 4000,
-        messages: [{ role: 'user', content: prompt }],
+        messages: [
+          ...(options.system ? [{ role: 'system' as const, content: options.system }] : []),
+          { role: 'user', content: prompt }
+        ],
         temperature: options.temperature || 0.7
       })
     });

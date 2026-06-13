@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
     if (!isStripeConfigured || !stripe) {
       return NextResponse.json({ 
         products: [],
-        error: 'Stripe is not configured' 
+        configured: false
       }, { status: 200 }); // Return empty success to allow fallback
     }
 
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ products: productsWithPrices });
+    return NextResponse.json({ products: productsWithPrices, configured: true });
   } catch (error) {
     console.error('Failed to fetch Stripe products:', error);
     return NextResponse.json({ 

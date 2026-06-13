@@ -33,10 +33,16 @@ export function NotificationCenter() {
   
   const [isOpen, setIsOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (buttonRef.current && !buttonRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      if (
+        buttonRef.current &&
+        !buttonRef.current.contains(target) &&
+        (!panelRef.current || !panelRef.current.contains(target))
+      ) {
         setIsOpen(false)
       }
     }
@@ -75,11 +81,14 @@ export function NotificationCenter() {
 
       <AnimatePresence>
         {isOpen && (
+          createPortal(
+          <div className="fixed top-16 right-4 z-[9999] isolate sm:right-5" style={{ position: 'fixed', top: '60px' }}>
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+            ref={panelRef}
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-            className="absolute right-0 mt-2 w-80 sm:w-96 z-[100] origin-top-right overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--dark2)] shadow-2xl"
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            className="w-[calc(100vw-2rem)] max-w-sm origin-top-right overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--dark2)] shadow-lg"
           >
             <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--dark)]/50 px-4 py-3">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -108,7 +117,7 @@ export function NotificationCenter() {
               </div>
             </div>
 
-            <div className="max-h-[400px] overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--border)]">
+            <div className="max-h-[min(420px,calc(100vh-130px))] overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--border)]">
               {isLoading && notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 px-4 space-y-3">
                   <div className="w-8 h-8 border-2 border-[var(--gold)] border-t-transparent rounded-full animate-spin" />
@@ -205,6 +214,9 @@ export function NotificationCenter() {
               </Link>
             )}
           </motion.div>
+          </div>,
+          document.body
+          )
         )}
       </AnimatePresence>
     </div>

@@ -73,7 +73,7 @@ const BLOCK_TEMPLATES: Record<BlockType, EmailBlock> = {
 }
 
 export default function VisualBuilder({ initialData }: { initialData?: any }) {
-  const [blocks, setBlocks] = useState<EmailBlock[]>(initialData?.componentTree || [])
+  const [blocks, setBlocks] = useState<EmailBlock[]>(initialData?.componentTree || initialData?.component_tree || [])
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null)
   const [projectId, setProjectId] = useState<string | null>(initialData?.id || null)
   const [isSaving, setIsSaving] = useState(false)
